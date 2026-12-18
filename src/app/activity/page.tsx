@@ -27,6 +27,7 @@ const MINE_TYPES = new Set([
   'savings_deposit',
   'savings_withdraw',
   'savings_payout',
+  'shop_sale',
 ]);
 const KEY_TYPES = new Set(['allowance_spend', 'agent_spend']);
 /** Internal Test Dollar moves — not income or spending, so excluded from the net summary. */

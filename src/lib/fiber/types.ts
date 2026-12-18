@@ -41,7 +41,8 @@ export interface WalletTransaction {
     | 'card_spend'
     | 'savings_deposit'
     | 'savings_withdraw'
-    | 'savings_payout';
+    | 'savings_payout'
+    | 'shop_sale';
   title: string; // e.g., "Sam -> Campus Cafe"
   memo?: string;
   amountUsd: number; // Negative outbound; positive inbound (balance unchanged if refused)

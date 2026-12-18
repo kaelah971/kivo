@@ -22,7 +22,7 @@ function Splash() {
 export default function MobileShell({ children }: { children: ReactNode }) {
   const { hydrated, unlocked, toast } = useWallet();
   const pathname = usePathname();
-  const isJoinRoute = pathname === '/join';
+  const isPublicRoute = pathname === '/join' || pathname === '/stall';
 
   return (
     <div className="relative min-h-dvh w-full">
@@ -37,7 +37,7 @@ export default function MobileShell({ children }: { children: ReactNode }) {
         {!hydrated ? (
           <Splash />
         ) : !unlocked ? (
-          isJoinRoute ? (
+          isPublicRoute ? (
             <main className="relative z-10 flex-1 px-5 pb-10 pt-5">{children}</main>
           ) : (
             <PasskeyGate />

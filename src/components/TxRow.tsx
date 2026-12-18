@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowDownLeft, ArrowUpRight, CreditCard, PiggyBank, ShieldAlert } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, CreditCard, PiggyBank, ShieldAlert, Store } from 'lucide-react';
 import type { CurrencyCode, WalletTransaction } from '@/lib/fiber/types';
 import { formatMoney } from '@/lib/currency';
 import { cn, timeAgo } from '@/lib/format';
@@ -19,6 +19,7 @@ export default function TxRow({
   const isCard = tx.type === 'card_spend' || tx.type === 'card_topup';
   const isSavings =
     tx.type === 'savings_deposit' || tx.type === 'savings_withdraw' || tx.type === 'savings_payout';
+  const isShop = tx.type === 'shop_sale';
 
   return (
     <button
@@ -31,17 +32,21 @@ export default function TxRow({
           'flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border',
           refused
             ? 'border-danger/25 bg-danger/10 text-danger'
-            : isSavings
-              ? 'border-mint/25 bg-mint/10 text-mint'
-              : isCard
-                ? 'border-butter/25 bg-butter/10 text-butter-300'
-                : inbound
-                  ? 'border-mint/25 bg-mint/10 text-mint'
-                  : 'border-white/[0.08] bg-white/[0.04] text-cream-dim',
+            : isShop
+              ? 'border-[#C9E4FF]/25 bg-[#C9E4FF]/10 text-[#C9E4FF]'
+              : isSavings
+                ? 'border-mint/25 bg-mint/10 text-mint'
+                : isCard
+                  ? 'border-butter/25 bg-butter/10 text-butter-300'
+                  : inbound
+                    ? 'border-mint/25 bg-mint/10 text-mint'
+                    : 'border-white/[0.08] bg-white/[0.04] text-cream-dim',
         )}
       >
         {refused ? (
           <ShieldAlert className="h-[18px] w-[18px]" />
+        ) : isShop ? (
+          <Store className="h-[18px] w-[18px]" />
         ) : isSavings ? (
           <PiggyBank className="h-[18px] w-[18px]" />
         ) : isCard ? (
@@ -87,9 +92,11 @@ export default function TxRow({
             : tx.mode === 'live'
               ? 'Live'
               : tx.mode === 'test'
-                ? isSavings
-                  ? 'Savings'
-                  : 'Test card'
+                ? isShop
+                  ? 'Shop'
+                  : isSavings
+                    ? 'Savings'
+                    : 'Test card'
                 : 'Sandbox'}
         </span>
       </span>

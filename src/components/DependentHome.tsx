@@ -11,6 +11,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   Snowflake,
+  Store,
 } from 'lucide-react';
 import ModeBadge from '@/components/ModeBadge';
 import KivoMark from '@/components/KivoMark';
@@ -40,6 +41,9 @@ export default function DependentHome() {
     switchToOwner,
     openReceipt,
     savings,
+    isShopHelper,
+    shop,
+    shopSalesTodayUsd,
   } = useWallet();
 
   const key = profile.key;
@@ -257,6 +261,35 @@ export default function DependentHome() {
           <ChevronRight className="h-4 w-4 shrink-0 text-cream-mute" />
         </Link>
       </section>
+
+      {/* Paired shop helper */}
+      {isShopHelper && shop ? (
+        <section aria-label="Shop helper">
+          <Link
+            href="/shop"
+            className="card flex items-center justify-between gap-3 p-4 transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
+          >
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-butter/25 bg-butter/10 text-butter-300">
+                <Store className="h-[18px] w-[18px]" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-butter-300">
+                  Shop helper · {shop.name}
+                </p>
+                <p className="mt-0.5 text-[13.5px] font-bold text-cream">
+                  Take payments at the till
+                </p>
+                <p className="mt-0.5 text-[11px] leading-snug text-cream-mute">
+                  {formatUsd(shopSalesTodayUsd)} taken today · money goes to {ownerName}’s Kivo
+                  wallet
+                </p>
+              </div>
+            </div>
+            <ChevronRight className="h-4 w-4 shrink-0 text-cream-mute" />
+          </Link>
+        </section>
+      ) : null}
 
       {/* My spending */}
       <section aria-labelledby="dep-recent-title">

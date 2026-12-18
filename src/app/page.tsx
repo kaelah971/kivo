@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { ChevronRight, CreditCard, PiggyBank, Plus, Snowflake, SlidersHorizontal } from 'lucide-react';
+import { ChevronRight, CreditCard, PiggyBank, Plus, Snowflake, SlidersHorizontal, Store } from 'lucide-react';
 import BalanceCard from '@/components/BalanceCard';
 import CurrencySelector from '@/components/CurrencySelector';
 import DependentHome from '@/components/DependentHome';
@@ -29,7 +29,19 @@ export default function HomePage() {
 }
 
 function OwnerHome() {
-  const { keys, rules, txs, openReceipt, currency, card, subscriptions, savings } = useWallet();
+  const {
+    keys,
+    rules,
+    txs,
+    openReceipt,
+    currency,
+    card,
+    subscriptions,
+    savings,
+    shop,
+    shopSalesTodayUsd,
+    shopSalesTodayCount,
+  } = useWallet();
 
   const allowances = keys.filter((k) => k.kind === 'allowance');
   const featured =
@@ -130,6 +142,46 @@ function OwnerHome() {
             </div>
             <span className="inline-flex shrink-0 items-center gap-0.5 text-[12px] font-bold text-butter-300">
               Open <ChevronRight className="h-4 w-4" />
+            </span>
+          </div>
+        </Link>
+      </section>
+
+      {/* Kivo Shop (test shop) */}
+      <section aria-labelledby="shop-home-title">
+        <Link
+          href="/shop"
+          className="card relative block overflow-hidden p-4 transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
+        >
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-10 -top-12 h-36 w-36 rounded-full bg-[#C9E4FF]/[0.12] blur-[38px]"
+          />
+          <div className="relative flex items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[#C9E4FF]/25 bg-[#C9E4FF]/10 text-[#C9E4FF]">
+                <Store className="h-5 w-5" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#C9E4FF]/80">
+                  Kivo Shop · Test shop
+                </p>
+                <h2 id="shop-home-title" className="mt-0.5 truncate text-[14px] font-bold text-cream">
+                  {shop
+                    ? `${shop.name} · ${formatUsd(shopSalesTodayUsd)} taken today`
+                    : 'Open a shop while family helps'}
+                </h2>
+                <p className="mt-0.5 truncate text-[11px] leading-snug text-cream-mute">
+                  {shop
+                    ? `${shopSalesTodayCount} payment${shopSalesTodayCount === 1 ? '' : 's'} today · ${
+                        shop.paused ? 'Paused' : 'Open'
+                      } · ${shop.helperKeyId ? 'helper paired' : 'no helper yet'}`
+                    : 'Take payments with limits · money lands in your Kivo wallet · real acquiring coming soon'}
+                </p>
+              </div>
+            </div>
+            <span className="inline-flex shrink-0 items-center gap-0.5 text-[12px] font-bold text-butter-300">
+              {shop ? 'Open' : 'Set up'} <ChevronRight className="h-4 w-4" />
             </span>
           </div>
         </Link>

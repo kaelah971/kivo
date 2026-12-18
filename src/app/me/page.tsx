@@ -18,6 +18,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   SlidersHorizontal,
+  Store,
 } from 'lucide-react';
 import CurrencySelector from '@/components/CurrencySelector';
 import KivoMark from '@/components/KivoMark';
@@ -95,6 +96,8 @@ export default function MePage() {
     switchToOwner,
     card,
     savings,
+    shop,
+    shopSalesTodayUsd,
   } = useWallet();
   const router = useRouter();
 
@@ -318,6 +321,25 @@ export default function MePage() {
                 <span className="block text-[11px] text-cream-mute">
                   Personal {formatUsd(savings.personal.balanceUsd)} · Family{' '}
                   {formatUsd(savings.family.balanceUsd)} · test yield, not a promise
+                </span>
+              </span>
+            </span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-cream-mute" />
+          </Link>
+
+          {/* Shop shortcut */}
+          <Link
+            href="/shop"
+            className="card-soft mt-3 flex items-center justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
+          >
+            <span className="flex min-w-0 items-center gap-3">
+              <Store className="h-[18px] w-[18px] shrink-0 text-[#C9E4FF]" />
+              <span className="min-w-0">
+                <span className="block text-[13px] font-bold text-cream">Kivo Shop</span>
+                <span className="block text-[11px] text-cream-mute">
+                  {shop
+                    ? `${shop.name} · ${formatUsd(shopSalesTodayUsd)} taken today · ${shop.paused ? 'Paused' : 'Open'}`
+                    : 'Open a shop while family helps · test shop · real acquiring coming soon'}
                 </span>
               </span>
             </span>

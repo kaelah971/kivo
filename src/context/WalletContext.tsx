@@ -31,6 +31,14 @@ import {
   type SavingsScope,
   type SavingsState,
 } from '@/lib/savings';
+import {
+  SHOP_DEFAULT_DAILY_USD,
+  SHOP_DEFAULT_PER_SALE_USD,
+  SHOP_MAX_PRODUCTS,
+  shopSalesToday,
+  type ShopProduct,
+  type ShopState,
+} from '@/lib/shop';
 import { shortName } from '@/lib/format';
 import {
   createPasskey,
@@ -135,6 +143,8 @@ interface WalletData {
   subscriptions: CardSubscription[];
   /** Personal + Family savings pots with simulated test yield. */
   savings: SavingsState;
+  /** Kivo Shop (test) — owner shop with limits + optional paired helper key. */
+  shop: ShopState | null;
 }
 
 export interface InvitePeek {
@@ -215,6 +225,30 @@ export interface WalletContextValue {
     error?: string;
     earned?: number;
   };
+
+  /* Kivo Shop (test shop with limits + helper key) */
+  shop: ShopState | null;
+  isShopHelper: boolean;
+  shopSalesTodayUsd: number;
+  shopSalesTodayCount: number;
+  shopSalesTodayAverageUsd: number;
+  openShop: (input: {
+    name: string;
+    tagline?: string;
+    perSaleLimitUsd?: number;
+    dailyLimitUsd?: number;
+  }) => { ok: boolean; error?: string };
+  updateShopSettings: (patch: {
+    name?: string;
+    tagline?: string;
+    perSaleLimitUsd?: number;
+    dailyLimitUsd?: number;
+  }) => { ok: boolean; error?: string };
+  setShopPaused: (paused: boolean) => void;
+  addShopProduct: (input: { name: string; priceUsd: number }) => { ok: boolean; error?: string };
+  removeShopProduct: (productId: string) => void;
+  setShopHelper: (keyId: string | null) => { ok: boolean; error?: string };
+  recordShopSale: (input: { amountUsd: number; note?: string }) => CardPayResult;
 
   rules: WalletRules;
   updateRules: (patch: Partial<WalletRules>) => void;
@@ -328,6 +362,7 @@ function createDemoData(): WalletData {
     card: null,
     subscriptions: [],
     savings: emptySavings(),
+    shop: null,
     keys: [
       {
         id: 'key_sam_seed',
@@ -414,6 +449,7 @@ function createFreshWalletData(name: string, currency: CurrencyCode): WalletData
     card: null,
     subscriptions: [],
     savings: emptySavings(),
+    shop: null,
   };
 }
 
@@ -438,6 +474,7 @@ function createInvitedWalletData(invite: InvitePayload, currency: CurrencyCode):
     card: null,
     subscriptions: [],
     savings: emptySavings(),
+    shop: null,
   };
 }
 
@@ -580,6 +617,48 @@ function normalizeSavings(raw: unknown): SavingsState {
   return { personal, family, familyPlan };
 }
 
+function normalizeShop(raw: unknown): ShopState | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const s = raw as Partial<ShopState>;
+  if (typeof s.id !== 'string' || typeof s.name !== 'string' || !s.name.trim()) return null;
+  const perSale = Number(s.perSaleLimitUsd);
+  const daily = Number(s.dailyLimitUsd);
+  const perSaleLimitUsd =
+    Number.isFinite(perSale) && perSale > 0
+      ? Math.min(10000, round2(perSale))
+      : SHOP_DEFAULT_PER_SALE_USD;
+  const dailyLimitUsd =
+    Number.isFinite(daily) && daily > 0
+      ? Math.min(100000, round2(daily))
+      : SHOP_DEFAULT_DAILY_USD;
+  const products: ShopProduct[] = [];
+  if (Array.isArray(s.products)) {
+    for (const item of s.products) {
+      if (!item || typeof item !== 'object') continue;
+      const p = item as Partial<ShopProduct>;
+      if (typeof p.id !== 'string' || typeof p.name !== 'string') continue;
+      const price = Number(p.priceUsd);
+      if (!Number.isFinite(price) || price <= 0) continue;
+      const name = p.name.trim().slice(0, 40);
+      if (!name) continue;
+      products.push({ id: p.id, name, priceUsd: Math.min(10000, round2(price)) });
+      if (products.length >= SHOP_MAX_PRODUCTS) break;
+    }
+  }
+  return {
+    id: s.id,
+    name: s.name.trim().slice(0, 40),
+    tagline: typeof s.tagline === 'string' ? s.tagline.trim().slice(0, 80) : '',
+    openedAt:
+      typeof s.openedAt === 'string' && s.openedAt ? s.openedAt : new Date().toISOString(),
+    paused: Boolean(s.paused),
+    perSaleLimitUsd,
+    dailyLimitUsd: Math.max(perSaleLimitUsd, dailyLimitUsd),
+    products,
+    helperKeyId: typeof s.helperKeyId === 'string' && s.helperKeyId ? s.helperKeyId : null,
+  };
+}
+
 function normalizeData(raw: unknown, fallbackMode: WalletMode): WalletData | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Partial<WalletData>;
@@ -611,6 +690,7 @@ function normalizeData(raw: unknown, fallbackMode: WalletMode): WalletData | nul
     card: normalizeCard(r.card),
     subscriptions: normalizeSubscriptions(r.subscriptions),
     savings: normalizeSavings(r.savings),
+    shop: normalizeShop(r.shop),
   };
 }
 
@@ -1920,6 +2000,266 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     [accrueSavingsData, notify],
   );
 
+  /* ---------- Kivo Shop (test shop with limits + helper key) ---------- */
+
+  const openShop = useCallback(
+    (input: {
+      name: string;
+      tagline?: string;
+      perSaleLimitUsd?: number;
+      dailyLimitUsd?: number;
+    }): { ok: boolean; error?: string } => {
+      if (activeProfileRef.current.role !== 'owner') {
+        return { ok: false, error: 'Only the owner wallet can open a shop.' };
+      }
+      const current = dataRef.current;
+      if (current.shop) return { ok: false, error: 'Your shop is already open.' };
+      const name = input.name.trim().slice(0, 40);
+      if (name.length < 2) {
+        return { ok: false, error: 'Give your shop a name (at least 2 characters).' };
+      }
+      const tagline = (input.tagline ?? '').trim().slice(0, 80);
+      const perSale = round2(input.perSaleLimitUsd ?? SHOP_DEFAULT_PER_SALE_USD);
+      const daily = round2(input.dailyLimitUsd ?? SHOP_DEFAULT_DAILY_USD);
+      if (!Number.isFinite(perSale) || perSale <= 0) {
+        return { ok: false, error: 'Enter a per-sale limit greater than $0.00.' };
+      }
+      if (!Number.isFinite(daily) || daily <= 0) {
+        return { ok: false, error: 'Enter a daily sales limit greater than $0.00.' };
+      }
+      if (daily < perSale) {
+        return { ok: false, error: 'Daily sales limit must be at least the per-sale limit.' };
+      }
+      const shop: ShopState = {
+        id: makeId('shop'),
+        name,
+        tagline,
+        openedAt: new Date().toISOString(),
+        paused: false,
+        perSaleLimitUsd: Math.min(10000, perSale),
+        dailyLimitUsd: Math.min(100000, daily),
+        products: [],
+        helperKeyId: null,
+      };
+      setData({ ...current, shop });
+      notify(`${name} is open`);
+      return { ok: true };
+    },
+    [notify],
+  );
+
+  const updateShopSettings = useCallback(
+    (patch: {
+      name?: string;
+      tagline?: string;
+      perSaleLimitUsd?: number;
+      dailyLimitUsd?: number;
+    }): { ok: boolean; error?: string } => {
+      if (activeProfileRef.current.role !== 'owner') {
+        return { ok: false, error: 'Only the shop owner can change shop settings.' };
+      }
+      const current = dataRef.current;
+      if (!current.shop) return { ok: false, error: 'Open a shop first.' };
+      const existing = current.shop;
+      const name = patch.name !== undefined ? patch.name.trim().slice(0, 40) : existing.name;
+      if (name.length < 2) {
+        return { ok: false, error: 'Give your shop a name (at least 2 characters).' };
+      }
+      const tagline =
+        patch.tagline !== undefined ? patch.tagline.trim().slice(0, 80) : existing.tagline;
+      const perSale =
+        patch.perSaleLimitUsd !== undefined
+          ? round2(patch.perSaleLimitUsd)
+          : existing.perSaleLimitUsd;
+      const daily =
+        patch.dailyLimitUsd !== undefined ? round2(patch.dailyLimitUsd) : existing.dailyLimitUsd;
+      if (!Number.isFinite(perSale) || perSale <= 0) {
+        return { ok: false, error: 'Enter a per-sale limit greater than $0.00.' };
+      }
+      if (!Number.isFinite(daily) || daily <= 0) {
+        return { ok: false, error: 'Enter a daily sales limit greater than $0.00.' };
+      }
+      if (daily < perSale) {
+        return { ok: false, error: 'Daily sales limit must be at least the per-sale limit.' };
+      }
+      setData({
+        ...current,
+        shop: {
+          ...existing,
+          name,
+          tagline,
+          perSaleLimitUsd: Math.min(10000, perSale),
+          dailyLimitUsd: Math.min(100000, daily),
+        },
+      });
+      notify('Shop settings saved');
+      return { ok: true };
+    },
+    [notify],
+  );
+
+  const setShopPaused = useCallback(
+    (paused: boolean) => {
+      if (activeProfileRef.current.role !== 'owner') return;
+      const current = dataRef.current;
+      if (!current.shop) return;
+      setData({ ...current, shop: { ...current.shop, paused } });
+      notify(paused ? 'Shop paused — charging blocked' : 'Shop reopened — charging restored');
+    },
+    [notify],
+  );
+
+  const addShopProduct = useCallback(
+    (input: { name: string; priceUsd: number }): { ok: boolean; error?: string } => {
+      if (activeProfileRef.current.role !== 'owner') {
+        return { ok: false, error: 'Only the shop owner can edit the menu.' };
+      }
+      const current = dataRef.current;
+      if (!current.shop) return { ok: false, error: 'Open a shop first.' };
+      const name = input.name.trim().slice(0, 40);
+      if (name.length < 2) {
+        return { ok: false, error: 'Give the item a name (at least 2 characters).' };
+      }
+      const price = round2(input.priceUsd);
+      if (!Number.isFinite(price) || price <= 0) {
+        return { ok: false, error: 'Enter a price greater than $0.00.' };
+      }
+      if (price > 10000) {
+        return { ok: false, error: 'Keep the price at $10,000.00 or less.' };
+      }
+      if (current.shop.products.length >= SHOP_MAX_PRODUCTS) {
+        return { ok: false, error: `Your menu is full (${SHOP_MAX_PRODUCTS} items max).` };
+      }
+      const product: ShopProduct = { id: makeId('item'), name, priceUsd: price };
+      setData({
+        ...current,
+        shop: { ...current.shop, products: [...current.shop.products, product] },
+      });
+      notify('Product added to the stall');
+      return { ok: true };
+    },
+    [notify],
+  );
+
+  const removeShopProduct = useCallback(
+    (productId: string) => {
+      if (activeProfileRef.current.role !== 'owner') return;
+      const current = dataRef.current;
+      if (!current.shop) return;
+      setData({
+        ...current,
+        shop: {
+          ...current.shop,
+          products: current.shop.products.filter((p) => p.id !== productId),
+        },
+      });
+      notify('Product removed');
+    },
+    [notify],
+  );
+
+  const setShopHelper = useCallback(
+    (keyId: string | null): { ok: boolean; error?: string } => {
+      if (activeProfileRef.current.role !== 'owner') {
+        return { ok: false, error: 'Only the shop owner can pair a helper.' };
+      }
+      const current = dataRef.current;
+      if (!current.shop) return { ok: false, error: 'Open a shop first.' };
+      if (keyId === null) {
+        setData({ ...current, shop: { ...current.shop, helperKeyId: null } });
+        notify('Helper access removed');
+        return { ok: true };
+      }
+      const key = current.keys.find((k) => k.id === keyId && k.kind === 'allowance');
+      if (!key) {
+        return { ok: false, error: 'Pick a Family Allowance key to pair as helper.' };
+      }
+      setData({ ...current, shop: { ...current.shop, helperKeyId: key.id } });
+      notify(`${shortName(key.label)} paired as shop helper`);
+      return { ok: true };
+    },
+    [notify],
+  );
+
+  const recordShopSale = useCallback(
+    (input: { amountUsd: number; note?: string }): CardPayResult => {
+      const current = dataRef.current;
+      const shop = current.shop;
+      if (!shop) return { ok: false, error: 'Open a shop first.' };
+      const active = activeProfileRef.current;
+      let sellerLabel: string | null = null;
+      if (active.role === 'dependent') {
+        if (!shop.helperKeyId || active.keyId !== shop.helperKeyId) {
+          return { ok: false, error: 'This profile isn’t a paired shop helper.' };
+        }
+        const helperKey = current.keys.find((k) => k.id === active.keyId);
+        sellerLabel = helperKey ? shortName(helperKey.label) : 'Helper';
+      }
+      const amount = round2(input.amountUsd);
+      if (!Number.isFinite(amount) || amount <= 0) {
+        return { ok: false, error: 'Enter an amount greater than $0.00.' };
+      }
+      const cleanNote = (input.note ?? '').trim().slice(0, 80);
+      const now = new Date();
+      const nowIso = now.toISOString();
+      const title = `${shop.name} · Shop sale`;
+      const memoBase = `Till sale${sellerLabel ? ` · by ${sellerLabel}` : ''}${
+        cleanNote ? ` · ${cleanNote}` : ''
+      }`;
+      const spentToday = shopSalesToday(current.txs, now).totalUsd;
+
+      let refusalReason: string | null = null;
+      if (shop.paused) {
+        refusalReason = `Blocked: ${shop.name} is paused — reopen the shop to take payments.`;
+      } else if (amount > shop.perSaleLimitUsd) {
+        refusalReason = `Blocked: Exceeds shop’s ${formatUsd(shop.perSaleLimitUsd)} per-sale limit.`;
+      } else if (round2(spentToday + amount) > shop.dailyLimitUsd) {
+        const left = Math.max(0, round2(shop.dailyLimitUsd - spentToday));
+        refusalReason = `Blocked: Exceeds shop’s ${formatUsd(shop.dailyLimitUsd)} daily sales limit (${formatUsd(left)} left today).`;
+      }
+
+      if (refusalReason) {
+        const tx: WalletTransaction = {
+          id: makeId('tx'),
+          status: 'refused',
+          type: 'shop_sale',
+          title,
+          memo: memoBase,
+          amountUsd: -amount,
+          routingFeeUsd: 0,
+          latencyMs: 0,
+          timestamp: nowIso,
+          refusalReason,
+          mode: 'test',
+        };
+        setData((prev) => ({ ...prev, txs: [tx, ...prev.txs] }));
+        return { ok: false, refused: true, reason: refusalReason, transaction: tx };
+      }
+
+      const tx: WalletTransaction = {
+        id: makeId('tx'),
+        status: 'settled',
+        type: 'shop_sale',
+        title,
+        memo: memoBase,
+        amountUsd: amount,
+        routingFeeUsd: 0,
+        latencyMs: 0,
+        timestamp: nowIso,
+        mode: 'test',
+      };
+      setData((prev) => ({
+        ...prev,
+        balanceUsd: round2(prev.balanceUsd + amount),
+        txs: [tx, ...prev.txs],
+      }));
+      setActiveReceipt(tx);
+      notify(`Test sale +${formatUsd(amount)} · ${shop.name}`);
+      return { ok: true, transaction: tx };
+    },
+    [notify],
+  );
+
   const resetDemo = useCallback(() => {
     if (activeProfileRef.current.role === 'dependent') return;
     if (dataRef.current.mode !== 'demo') return;
@@ -1956,6 +2296,12 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const cardRemainingTodayUsd = Math.max(
     0,
     round2((data.card?.dailyLimitUsd ?? CARD_DAILY_LIMIT_USD) - cardSpentTodayUsd),
+  );
+  const shopTotals = useMemo(() => shopSalesToday(data.txs), [data.txs]);
+  const isShopHelper = Boolean(
+    data.shop?.helperKeyId &&
+      activeProfile.role === 'dependent' &&
+      activeProfile.keyId === data.shop.helperKeyId,
   );
 
   const value = useMemo<WalletContextValue>(
@@ -2006,6 +2352,18 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       clearFamilyPayoutPlan,
       releaseFamilyPayoutNow,
       simulateSavingsYield,
+      shop: data.shop,
+      isShopHelper,
+      shopSalesTodayUsd: shopTotals.totalUsd,
+      shopSalesTodayCount: shopTotals.count,
+      shopSalesTodayAverageUsd: shopTotals.averageUsd,
+      openShop,
+      updateShopSettings,
+      setShopPaused,
+      addShopProduct,
+      removeShopProduct,
+      setShopHelper,
+      recordShopSale,
       rules: data.rules,
       updateRules,
       resetRules,
@@ -2065,6 +2423,15 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       clearFamilyPayoutPlan,
       releaseFamilyPayoutNow,
       simulateSavingsYield,
+      shopTotals,
+      isShopHelper,
+      openShop,
+      updateShopSettings,
+      setShopPaused,
+      addShopProduct,
+      removeShopProduct,
+      setShopHelper,
+      recordShopSale,
       updateRules,
       resetRules,
       addKey,
