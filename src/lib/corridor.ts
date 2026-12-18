@@ -1,4 +1,10 @@
-import type { CorridorTransfer, CurrencyCode, FiberMode } from './fiber/types';
+import type {
+  CorridorTransfer,
+  CurrencyCode,
+  FiberMode,
+  PayoutMethod,
+  SavedContact,
+} from './fiber/types';
 import { CURRENCY_MAP, formatLocal, round2 } from './currency';
 
 /**
@@ -32,24 +38,80 @@ export const CORRIDOR_PRESETS: CorridorPreset[] = [
   { id: 'eu-ng', label: 'EU → Nigeria', sendCurrency: 'EUR', receiveCurrency: 'NGN' },
 ];
 
-export interface CorridorContact {
-  name: string;
-  city: string;
-  country: string;
-  currency: CurrencyCode;
-}
+export const PAYOUT_METHOD_LABEL: Record<PayoutMethod, string> = {
+  bank: 'Bank account',
+  mobile_money: 'Mobile money',
+};
 
-/** Saved contacts with their corridor tag (e.g. Ada · Lagos · NGN). */
-export const CORRIDOR_CONTACTS: CorridorContact[] = [
-  { name: 'Sam', city: 'Lagos', country: 'Nigeria', currency: 'NGN' },
-  { name: 'Ada', city: 'Lagos', country: 'Nigeria', currency: 'NGN' },
-  { name: 'Budi', city: 'Jakarta', country: 'Indonesia', currency: 'IDR' },
-  { name: 'Wanjiku', city: 'Nairobi', country: 'Kenya', currency: 'KES' },
+/**
+ * Seeded contacts for the **demo wallet only** (the judge's "Try the demo"
+ * playground). Real wallets start with no saved contacts — the owner saves
+ * their own contacts with real payout details on the Send screen.
+ */
+export const DEMO_SEED_CONTACTS: Array<Omit<SavedContact, 'id' | 'createdAt'>> = [
+  {
+    name: 'Sam',
+    city: 'Lagos',
+    country: 'Nigeria',
+    currency: 'NGN',
+    method: 'mobile_money',
+    provider: 'OPay',
+    accountNumber: '0803 555 0142',
+  },
+  {
+    name: 'Ada',
+    city: 'Lagos',
+    country: 'Nigeria',
+    currency: 'NGN',
+    method: 'bank',
+    provider: 'GTBank',
+    accountNumber: '0123456789',
+  },
+  {
+    name: 'Budi',
+    city: 'Jakarta',
+    country: 'Indonesia',
+    currency: 'IDR',
+    method: 'bank',
+    provider: 'BCA',
+    accountNumber: '1234567890',
+  },
+  {
+    name: 'Wanjiku',
+    city: 'Nairobi',
+    country: 'Kenya',
+    currency: 'KES',
+    method: 'mobile_money',
+    provider: 'M-Pesa',
+    accountNumber: '0712 345 678',
+  },
 ];
 
-export function contactCorridor(name: string): CorridorContact | null {
-  const key = name.trim().toLowerCase();
-  return CORRIDOR_CONTACTS.find((c) => c.name.toLowerCase() === key) ?? null;
+/** Last 4 characters of an account/mobile-money number. */
+export function accountLast4(accountNumber: string): string {
+  return accountNumber.replace(/[^0-9A-Za-z]/g, '').slice(-4);
+}
+
+/** `•••• 6789` style mask — full numbers never leave the saved contact record. */
+export function maskAccount(accountNumber: string): string {
+  return `•••• ${accountLast4(accountNumber)}`;
+}
+
+/** `Lagos · NGN` tag (or just `NGN` when no city was saved). */
+export function contactTag(contact: { city?: string; currency: CurrencyCode }): string {
+  return contact.city ? `${contact.city} · ${contact.currency}` : contact.currency;
+}
+
+/** `Bank account · GTBank · •••• 6789` */
+export function payoutSummary(contact: {
+  method: PayoutMethod;
+  provider?: string;
+  accountNumber: string;
+}): string {
+  const parts = [PAYOUT_METHOD_LABEL[contact.method]];
+  if (contact.provider) parts.push(contact.provider);
+  parts.push(maskAccount(contact.accountNumber));
+  return parts.join(' · ');
 }
 
 export function isSenderCurrency(code: CurrencyCode): boolean {

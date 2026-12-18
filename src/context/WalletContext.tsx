@@ -46,7 +46,7 @@ import {
   type ShopTerminal,
 } from '@/lib/shop';
 import { generateFiberAddress, isValidFiberAddress } from '@/lib/address';
-import { sanitizeCorridor } from '@/lib/corridor';
+import { DEMO_SEED_CONTACTS, accountLast4, sanitizeCorridor } from '@/lib/corridor';
 import { shortName } from '@/lib/format';
 import {
   createPasskey,
@@ -63,6 +63,9 @@ import type {
   FiberStatusResponse,
   KeyKind,
   PayApiResponse,
+  PayoutMethod,
+  PayoutSnapshot,
+  SavedContact,
   SpendingKey,
   WalletRules,
   WalletTransaction,
@@ -158,6 +161,19 @@ interface WalletData {
   savings: SavingsState;
   /** Kivo Shop (test) — owner shop with limits + optional paired helper key. */
   shop: ShopState | null;
+  /** Recipients saved by the owner (bank / mobile money details). Demo wallet gets seeded contacts. */
+  contacts: SavedContact[];
+}
+
+/** Input for saving or updating a recipient contact. */
+export interface ContactInput {
+  name: string;
+  city?: string;
+  country?: string;
+  currency: CurrencyCode;
+  method: PayoutMethod;
+  provider?: string;
+  accountNumber: string;
 }
 
 export interface InvitePeek {
@@ -294,6 +310,8 @@ export interface WalletContextValue {
     memo?: string,
     /** Optional cross-border corridor display metadata (reference-rate quote). */
     corridor?: CorridorTransfer,
+    /** Optional masked payout snapshot of the saved contact being paid. */
+    payout?: PayoutSnapshot,
   ) => Promise<SpendResult>;
   ownerSend: (
     amountUsd: number,
@@ -301,8 +319,19 @@ export interface WalletContextValue {
     memo?: string,
     /** Optional cross-border corridor display metadata (reference-rate quote). */
     corridor?: CorridorTransfer,
+    /** Optional masked payout snapshot of the saved contact being paid. */
+    payout?: PayoutSnapshot,
   ) => Promise<SpendResult>;
   addTestDollars: (amountUsd: number) => WalletTransaction | null;
+
+  /* Saved contacts (owner wallet; demo wallet starts with seeded demo contacts) */
+  contacts: SavedContact[];
+  addContact: (input: ContactInput) => { ok: boolean; contact?: SavedContact; error?: string };
+  updateContact: (
+    contactId: string,
+    input: ContactInput,
+  ) => { ok: boolean; contact?: SavedContact; error?: string };
+  removeContact: (contactId: string) => void;
   /**
    * Credits the owner's Kivo balance after the recipient Fiber node confirms a
    * receive invoice was paid (`Paid`). Idempotent per Fiber payment hash.
@@ -408,6 +437,12 @@ function createDemoData(): WalletData {
     subscriptions: [],
     savings: emptySavings(),
     shop: null,
+    // Seeded demo contacts live ONLY in the demo wallet (the judge's playground).
+    contacts: DEMO_SEED_CONTACTS.map((contact, index) => ({
+      ...contact,
+      id: `contact_demo_${index + 1}`,
+      createdAt: hoursAgo(72 - index * 4),
+    })),
     keys: [
       {
         id: 'key_sam_seed',
@@ -497,6 +532,7 @@ function createFreshWalletData(name: string, currency: CurrencyCode): WalletData
     subscriptions: [],
     savings: emptySavings(),
     shop: null,
+    contacts: [],
   };
 }
 
@@ -524,6 +560,7 @@ function createInvitedWalletData(invite: InvitePayload, currency: CurrencyCode):
     subscriptions: [],
     savings: emptySavings(),
     shop: null,
+    contacts: [],
   };
 }
 
@@ -799,6 +836,84 @@ function normalizeShop(raw: unknown): ShopState | null {
   };
 }
 
+const MAX_SAVED_CONTACTS = 40;
+
+function normalizeContacts(raw: unknown): SavedContact[] {
+  if (!Array.isArray(raw)) return [];
+  const out: SavedContact[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const c = item as Partial<SavedContact>;
+    const name = typeof c.name === 'string' ? c.name.trim().replace(/\s+/g, ' ').slice(0, 40) : '';
+    const currency = c.currency as CurrencyCode;
+    const accountNumber =
+      typeof c.accountNumber === 'string' ? c.accountNumber.trim().replace(/\s+/g, ' ').slice(0, 40) : '';
+    const accountChars = accountNumber.replace(/[^0-9A-Za-z]/g, '').length;
+    if (!name || !CURRENCY_CODES.includes(currency) || accountChars < 4) continue;
+    out.push({
+      id: typeof c.id === 'string' && c.id ? c.id : makeId('contact'),
+      name,
+      city: typeof c.city === 'string' && c.city.trim() ? c.city.trim().slice(0, 40) : undefined,
+      country:
+        typeof c.country === 'string' && c.country.trim() ? c.country.trim().slice(0, 40) : undefined,
+      currency,
+      method: c.method === 'mobile_money' ? 'mobile_money' : 'bank',
+      provider:
+        typeof c.provider === 'string' && c.provider.trim() ? c.provider.trim().slice(0, 40) : undefined,
+      accountNumber,
+      createdAt:
+        typeof c.createdAt === 'string' && !Number.isNaN(new Date(c.createdAt).getTime())
+          ? c.createdAt
+          : new Date().toISOString(),
+    });
+    if (out.length >= MAX_SAVED_CONTACTS) break;
+  }
+  return out;
+}
+
+function sanitizeContactInput(
+  input: ContactInput,
+): { value: Omit<SavedContact, 'id' | 'createdAt'> } | { error: string } {
+  const name = (input.name ?? '').trim().replace(/\s+/g, ' ').slice(0, 40);
+  if (!name) return { error: 'Add the contact’s name.' };
+  if (!CURRENCY_CODES.includes(input.currency)) return { error: 'Pick the contact’s currency.' };
+  const method: PayoutMethod = input.method === 'mobile_money' ? 'mobile_money' : 'bank';
+  const accountNumber = (input.accountNumber ?? '').trim().replace(/\s+/g, ' ').slice(0, 40);
+  if (accountNumber.replace(/[^0-9A-Za-z]/g, '').length < 4) {
+    return {
+      error:
+        method === 'mobile_money'
+          ? 'Add the mobile money number (at least 4 digits).'
+          : 'Add the bank account number (at least 4 digits).',
+    };
+  }
+  if (!/^[0-9A-Za-z +-]+$/.test(accountNumber)) {
+    return { error: 'Account number can use letters, digits, spaces, + and -.' };
+  }
+  return {
+    value: {
+      name,
+      city: (input.city ?? '').trim().slice(0, 40) || undefined,
+      country: (input.country ?? '').trim().slice(0, 40) || undefined,
+      currency: input.currency,
+      method,
+      provider: (input.provider ?? '').trim().slice(0, 40) || undefined,
+      accountNumber,
+    },
+  };
+}
+
+/** Only a masked snapshot (last 4) of payout details is ever stored on a transaction. */
+function sanitizePayout(raw: unknown): PayoutSnapshot | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const r = raw as Partial<PayoutSnapshot>;
+  const last4 = typeof r.last4 === 'string' ? accountLast4(r.last4) : '';
+  if (last4.length !== 4) return undefined;
+  const provider =
+    typeof r.provider === 'string' && r.provider.trim() ? r.provider.trim().slice(0, 40) : undefined;
+  return { method: r.method === 'mobile_money' ? 'mobile_money' : 'bank', provider, last4 };
+}
+
 function normalizeData(raw: unknown, fallbackMode: WalletMode): WalletData | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Partial<WalletData>;
@@ -836,6 +951,7 @@ function normalizeData(raw: unknown, fallbackMode: WalletMode): WalletData | nul
     subscriptions: normalizeSubscriptions(r.subscriptions),
     savings: normalizeSavings(r.savings),
     shop: normalizeShop(r.shop),
+    contacts: normalizeContacts(r.contacts),
   };
 }
 
@@ -1362,6 +1478,65 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     [notify],
   );
 
+  /* ---------- Saved contacts (owner saves real payout details; demo wallet seeded) ---------- */
+
+  const addContact = useCallback(
+    (input: ContactInput): { ok: boolean; contact?: SavedContact; error?: string } => {
+      if (activeProfileRef.current.role === 'dependent') {
+        return { ok: false, error: 'Saved contacts belong to the owner wallet.' };
+      }
+      const clean = sanitizeContactInput(input);
+      if ('error' in clean) return { ok: false, error: clean.error };
+      if (dataRef.current.contacts.length >= MAX_SAVED_CONTACTS) {
+        return { ok: false, error: `You can save up to ${MAX_SAVED_CONTACTS} contacts.` };
+      }
+      const contact: SavedContact = {
+        id: makeId('contact'),
+        ...clean.value,
+        createdAt: new Date().toISOString(),
+      };
+      setData((prev) => ({ ...prev, contacts: [contact, ...prev.contacts] }));
+      notify(`${contact.name} saved to contacts`);
+      return { ok: true, contact };
+    },
+    [notify],
+  );
+
+  const updateContact = useCallback(
+    (contactId: string, input: ContactInput): { ok: boolean; contact?: SavedContact; error?: string } => {
+      if (activeProfileRef.current.role === 'dependent') {
+        return { ok: false, error: 'Saved contacts belong to the owner wallet.' };
+      }
+      const existing = dataRef.current.contacts.find((c) => c.id === contactId);
+      if (!existing) return { ok: false, error: 'That contact no longer exists.' };
+      const clean = sanitizeContactInput(input);
+      if ('error' in clean) return { ok: false, error: clean.error };
+      const updated: SavedContact = {
+        id: existing.id,
+        ...clean.value,
+        createdAt: existing.createdAt,
+      };
+      setData((prev) => ({
+        ...prev,
+        contacts: prev.contacts.map((c) => (c.id === contactId ? updated : c)),
+      }));
+      notify(`${updated.name} updated`);
+      return { ok: true, contact: updated };
+    },
+    [notify],
+  );
+
+  const removeContact = useCallback(
+    (contactId: string) => {
+      if (activeProfileRef.current.role === 'dependent') return;
+      const existing = dataRef.current.contacts.find((c) => c.id === contactId);
+      if (!existing) return;
+      setData((prev) => ({ ...prev, contacts: prev.contacts.filter((c) => c.id !== contactId) }));
+      notify(`${existing.name} removed from contacts`);
+    },
+    [notify],
+  );
+
   const openReceipt = useCallback((tx: WalletTransaction) => setActiveReceipt(tx), []);
   const closeReceipt = useCallback(() => setActiveReceipt(null), []);
 
@@ -1372,9 +1547,11 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       payee: string,
       memo?: string,
       corridor?: CorridorTransfer,
+      payout?: PayoutSnapshot,
     ): Promise<SpendResult> => {
       const current = dataRef.current;
       const cleanCorridor = sanitizeCorridor(corridor);
+      const cleanPayout = sanitizePayout(payout);
       const active = activeProfileRef.current;
       if (active.role === 'dependent' && active.keyId !== keyId) {
         return { ok: false, error: 'This allowance wallet can only spend from its own key.' };
@@ -1461,6 +1638,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
             paymentHash: json.paymentHash,
             keyId,
             ...(cleanCorridor ? { corridor: cleanCorridor } : {}),
+            ...(cleanPayout ? { payout: cleanPayout } : {}),
             mode: json.mode,
           };
           setData((prev) => ({
@@ -1497,6 +1675,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       payee: string,
       memo?: string,
       corridor?: CorridorTransfer,
+      payout?: PayoutSnapshot,
     ): Promise<SpendResult> => {
       if (activeProfileRef.current.role === 'dependent') {
         return { ok: false, error: 'Allowance wallets can only pay with their allowance key.' };
@@ -1506,6 +1685,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       const cleanPayee = payee.trim().slice(0, 120);
       const cleanMemo = memo?.trim().slice(0, 160) || undefined;
       const cleanCorridor = sanitizeCorridor(corridor);
+      const cleanPayout = sanitizePayout(payout);
       if (!Number.isFinite(cents) || cents <= 0) {
         return { ok: false, error: 'Enter an amount greater than $0.00.' };
       }
@@ -1571,6 +1751,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
             timestamp: nowIso,
             paymentHash: json.paymentHash,
             ...(cleanCorridor ? { corridor: cleanCorridor } : {}),
+            ...(cleanPayout ? { payout: cleanPayout } : {}),
             mode: json.mode,
           };
           setData((prev) => ({
@@ -2801,6 +2982,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       spendWithKey,
       ownerSend,
       addTestDollars,
+      contacts: data.contacts,
+      addContact,
+      updateContact,
+      removeContact,
       creditFiberReceive,
       fiberStatus,
       fiberMode,
@@ -2872,6 +3057,9 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       spendWithKey,
       ownerSend,
       addTestDollars,
+      addContact,
+      updateContact,
+      removeContact,
       creditFiberReceive,
       fiberStatus,
       fiberMode,

@@ -16,6 +16,7 @@ import {
   Copy,
   Fingerprint,
   Loader2,
+  Plus,
   QrCode,
   RefreshCw,
   ScanLine,
@@ -24,8 +25,11 @@ import {
   ShieldAlert,
   ShieldCheck,
   TriangleAlert,
+  UserPlus,
   Zap,
 } from 'lucide-react';
+import ContactFormSheet from '@/components/ContactFormSheet';
+import ContactsSheet from '@/components/ContactsSheet';
 import ModeBadge from '@/components/ModeBadge';
 import PageHeader from '@/components/PageHeader';
 import ScanTab from '@/components/ScanTab';
@@ -35,20 +39,20 @@ import { Sheet } from '@/components/ui';
 import { useWallet } from '@/context/WalletContext';
 import { shortAddress } from '@/lib/address';
 import {
-  CORRIDOR_CONTACTS,
   CORRIDOR_PRESETS,
   RECEIVE_CURRENCIES,
   SEND_CURRENCIES,
+  accountLast4,
   buildCorridorQuote,
-  contactCorridor,
+  contactTag,
   corridorFromQuote,
+  payoutSummary,
   senderCurrencyFor,
   settleNote,
-  type CorridorContact,
   type CorridorPreset,
 } from '@/lib/corridor';
 import { CURRENCY_MAP, formatLocal, formatMoney, formatRuleUsd, formatUsd, round2 } from '@/lib/currency';
-import { avatarFor, cn, keyRemaining } from '@/lib/format';
+import { avatarFor, cn, initials, keyRemaining } from '@/lib/format';
 import {
   buildKivoCodeLink,
   parseKivoCode,
@@ -56,7 +60,12 @@ import {
   type KivoCodeSource,
 } from '@/lib/kivo-code';
 import { describePasskeyError, verifyPasskey } from '@/lib/webauthn';
-import type { CurrencyCode, InvoiceApiResponse } from '@/lib/fiber/types';
+import type {
+  CurrencyCode,
+  InvoiceApiResponse,
+  PayoutSnapshot,
+  SavedContact,
+} from '@/lib/fiber/types';
 
 const QUICK_AMOUNTS = [1, 2, 5, 10, 25];
 
@@ -68,25 +77,43 @@ const TABS: Array<{ id: Tab; label: string; icon: typeof ScanLine }> = [
   { id: 'receive', label: 'Receive', icon: QrCode },
 ];
 
+function contactAriaLabel(contact: SavedContact): string {
+  return `${contact.name} · ${contact.city ? `${contact.city} (${contact.currency})` : contact.currency}`;
+}
+
+function payoutFromContact(contact: SavedContact | null): PayoutSnapshot | undefined {
+  if (!contact) return undefined;
+  const last4 = accountLast4(contact.accountNumber);
+  if (last4.length !== 4) return undefined;
+  return { method: contact.method, provider: contact.provider, last4 };
+}
+
 function resolvePayEntry(params: URLSearchParams): {
   tab: Tab;
   payee: string;
   scanned: { payload: KivoCodePayload; source: KivoCodeSource } | null;
+  addContact: boolean;
 } {
   const tabParam = params.get('tab');
   const to = (params.get('to') ?? '').trim();
   const amountParam = params.get('amount');
+  const addContact = params.get('add') === '1';
 
   // Opening a Kivo Code link directly (?to=…&amount=…) behaves like a scan.
   if (to && amountParam !== null) {
     const parsed = parseKivoCode(`https://kivo.local/pay?${params.toString()}`);
     if (parsed.ok) {
-      return { tab: 'scan', payee: '', scanned: { payload: parsed.payload, source: 'link' } };
+      return {
+        tab: 'scan',
+        payee: '',
+        scanned: { payload: parsed.payload, source: 'link' },
+        addContact: false,
+      };
     }
   }
-  if (tabParam === 'receive') return { tab: 'receive', payee: to, scanned: null };
-  if (tabParam === 'send' || to) return { tab: 'send', payee: to, scanned: null };
-  return { tab: 'scan', payee: '', scanned: null };
+  if (tabParam === 'receive') return { tab: 'receive', payee: to, scanned: null, addContact };
+  if (tabParam === 'send' || to) return { tab: 'send', payee: to, scanned: null, addContact };
+  return { tab: 'scan', payee: '', scanned: null, addContact };
 }
 
 /* ------------------------------------------------------------------ */
@@ -634,16 +661,28 @@ function PayContent() {
     notify,
     profile,
     isStandalone,
+    contacts,
   } = useWallet();
 
   const [tab, setTab] = useState<Tab>(entry.tab);
   const [payee, setPayee] = useState(entry.payee);
   const [amount, setAmount] = useState('');
+  const entryContact =
+    contacts.find((c) => c.name.toLowerCase() === entry.payee.trim().toLowerCase()) ?? null;
   const [sendCurrency, setSendCurrency] = useState<CurrencyCode>(() =>
     senderCurrencyFor(currency),
   );
   const [receiveCurrency, setReceiveCurrency] = useState<CurrencyCode>(
-    () => contactCorridor(entry.payee)?.currency ?? 'NGN',
+    () => entryContact?.currency ?? 'NGN',
+  );
+  const [selectedContactId, setSelectedContactId] = useState<string | null>(
+    () => entryContact?.id ?? null,
+  );
+  const [contactsOpen, setContactsOpen] = useState(false);
+  const [contactFormOpen, setContactFormOpen] = useState(entry.addContact);
+  const [editingContact, setEditingContact] = useState<SavedContact | null>(null);
+  const [contactDefaultCurrency, setContactDefaultCurrency] = useState<CurrencyCode>(
+    () => entryContact?.currency ?? 'NGN',
   );
   const [memo, setMemo] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -664,11 +703,22 @@ function PayContent() {
     setTab(next.tab);
     if (next.payee) {
       setPayee(next.payee);
-      const contact = contactCorridor(next.payee);
-      if (contact) setReceiveCurrency(contact.currency);
+      const contact =
+        contacts.find((c) => c.name.toLowerCase() === next.payee.trim().toLowerCase()) ?? null;
+      if (contact) {
+        setReceiveCurrency(contact.currency);
+        setSelectedContactId(contact.id);
+      } else {
+        setSelectedContactId(null);
+      }
     }
     if (next.scanned) setScanned(next.scanned);
-  }, [searchParams]);
+    if (next.addContact) {
+      setEditingContact(null);
+      setContactDefaultCurrency('NGN');
+      setContactFormOpen(true);
+    }
+  }, [searchParams, contacts]);
 
   const handleDecoded = useCallback((payload: KivoCodePayload, source: KivoCodeSource) => {
     setScanned({ payload, source });
@@ -740,9 +790,34 @@ function PayContent() {
       : quote.sendText
     : '';
 
-  function applyContact(contact: CorridorContact) {
+  const selectedContact = selectedContactId
+    ? contacts.find((c) => c.id === selectedContactId) ?? null
+    : null;
+
+  function applyContact(contact: SavedContact) {
     setPayee(contact.name);
     setReceiveCurrency(contact.currency);
+    setSelectedContactId(contact.id);
+  }
+
+  function openAddContact() {
+    setContactsOpen(false);
+    setEditingContact(null);
+    setContactDefaultCurrency(receiveCurrency);
+    setContactFormOpen(true);
+  }
+
+  function openEditContact(contact: SavedContact) {
+    setContactsOpen(false);
+    setEditingContact(contact);
+    setContactDefaultCurrency(contact.currency);
+    setContactFormOpen(true);
+  }
+
+  function handleContactSaved(contact: SavedContact) {
+    setPayee(contact.name);
+    setReceiveCurrency(contact.currency);
+    setSelectedContactId(contact.id);
   }
 
   function applyPreset(preset: CorridorPreset) {
@@ -752,11 +827,18 @@ function PayContent() {
 
   async function performSend() {
     setError(null);
-    const res = await ownerSend(usdAmount, payee, memo, corridorFromQuote(quote));
+    const res = await ownerSend(
+      usdAmount,
+      payee,
+      memo,
+      corridorFromQuote(quote),
+      payoutFromContact(selectedContact),
+    );
     if (res.ok) {
       setAmount('');
       setMemo('');
       setPayee('');
+      setSelectedContactId(null);
       notify('Sent — receipt opened');
     } else {
       setError(res.reason ?? res.error ?? 'Payment could not be completed.');
@@ -851,46 +933,90 @@ function PayContent() {
         <ReceiveTab />
       ) : (
         <form onSubmit={handleSendSubmit} className="space-y-4" noValidate>
-          {/* Pick a corridor contact — destination tag + local currency */}
+          {/* Saved contacts — owner-saved recipients with payout details (demo wallet: seeded samples) */}
           <div>
-            <span className="label">Pick a corridor contact</span>
-            <div className="no-scrollbar -mx-1 flex gap-2.5 overflow-x-auto px-1 pb-1">
-              {CORRIDOR_CONTACTS.map((contact) => {
-                const selected = payee.toLowerCase() === contact.name.toLowerCase();
-                const colors = avatarFor(contact.name);
-                return (
-                  <button
-                    key={contact.name}
-                    type="button"
-                    onClick={() => applyContact(contact)}
-                    aria-pressed={selected}
-                    aria-label={`${contact.name} · ${contact.city} (${contact.currency})`}
-                    className="group flex w-[86px] shrink-0 flex-col items-center gap-1 rounded-2xl px-1 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
-                  >
-                    <span
-                      className={cn(
-                        'flex h-[46px] w-[46px] items-center justify-center rounded-full text-[13.5px] font-extrabold shadow-[inset_0_0_0_1px_rgba(255,255,255,0.16)] transition-all group-active:scale-95',
-                        selected && 'ring-2 ring-butter ring-offset-2 ring-offset-shell',
-                      )}
-                      style={{ backgroundColor: colors.bg, color: colors.fg }}
-                    >
-                      {contact.name.slice(0, 2).toUpperCase()}
-                    </span>
-                    <span
-                      className={cn(
-                        'text-[11.5px] font-semibold leading-none',
-                        selected ? 'text-cream' : 'text-cream-dim',
-                      )}
-                    >
-                      {contact.name}
-                    </span>
-                    <span className="whitespace-nowrap rounded-full border border-white/10 bg-white/[0.04] px-1.5 py-0.5 text-[9px] font-bold leading-none text-cream-mute">
-                      {contact.city} · {contact.currency}
-                    </span>
-                  </button>
-                );
-              })}
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <span className="label mb-0">Saved contacts</span>
+              {contacts.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => setContactsOpen(true)}
+                  className="text-[11px] font-bold text-butter-300 transition-colors hover:text-butter focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
+                >
+                  Manage
+                </button>
+              ) : null}
             </div>
+            {contacts.length > 0 ? (
+              <div className="no-scrollbar -mx-1 flex gap-2.5 overflow-x-auto px-1 pb-1">
+                {contacts.map((contact) => {
+                  const selected = selectedContactId === contact.id;
+                  const colors = avatarFor(contact.name);
+                  return (
+                    <button
+                      key={contact.id}
+                      type="button"
+                      onClick={() => applyContact(contact)}
+                      aria-pressed={selected}
+                      aria-label={contactAriaLabel(contact)}
+                      className="group flex w-[86px] shrink-0 flex-col items-center gap-1 rounded-2xl px-1 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
+                    >
+                      <span
+                        className={cn(
+                          'flex h-[46px] w-[46px] items-center justify-center rounded-full text-[13.5px] font-extrabold shadow-[inset_0_0_0_1px_rgba(255,255,255,0.16)] transition-all group-active:scale-95',
+                          selected && 'ring-2 ring-butter ring-offset-2 ring-offset-shell',
+                        )}
+                        style={{ backgroundColor: colors.bg, color: colors.fg }}
+                      >
+                        {initials(contact.name)}
+                      </span>
+                      <span
+                        className={cn(
+                          'max-w-full truncate text-[11.5px] font-semibold leading-none',
+                          selected ? 'text-cream' : 'text-cream-dim',
+                        )}
+                      >
+                        {contact.name}
+                      </span>
+                      <span className="whitespace-nowrap rounded-full border border-white/10 bg-white/[0.04] px-1.5 py-0.5 text-[9px] font-bold leading-none text-cream-mute">
+                        {contactTag(contact)}
+                      </span>
+                    </button>
+                  );
+                })}
+                <button
+                  type="button"
+                  onClick={openAddContact}
+                  aria-label="Add contact"
+                  className="group flex w-[86px] shrink-0 flex-col items-center gap-1 rounded-2xl px-1 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
+                >
+                  <span className="flex h-[46px] w-[46px] items-center justify-center rounded-full border border-dashed border-white/20 bg-white/[0.03] text-cream-dim transition-colors group-hover:bg-white/[0.07]">
+                    <Plus className="h-5 w-5" />
+                  </span>
+                  <span className="text-[11.5px] font-semibold leading-none text-cream-dim">
+                    Add
+                  </span>
+                  <span className="whitespace-nowrap rounded-full border border-white/10 bg-white/[0.04] px-1.5 py-0.5 text-[9px] font-bold leading-none text-cream-mute">
+                    New contact
+                  </span>
+                </button>
+              </div>
+            ) : (
+              <div className="rounded-2xl border border-dashed border-white/15 bg-white/[0.02] p-3.5">
+                <p className="text-[12.5px] font-bold text-cream">No saved contacts yet</p>
+                <p className="mt-1 text-[11px] leading-relaxed text-cream-mute">
+                  Save someone with their bank account or mobile money details once — then pick
+                  them here next time. You can still type any payee below.
+                </p>
+                <button
+                  type="button"
+                  onClick={openAddContact}
+                  className="btn-secondary mt-2.5 h-10 w-full text-[12.5px]"
+                >
+                  <UserPlus className="h-4 w-4" /> Add contact
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Corridor presets — tap to flip the send/receive currencies live */}
@@ -952,12 +1078,50 @@ function PayContent() {
               <input
                 id="pay-to"
                 value={payee}
-                onChange={(e) => setPayee(e.target.value)}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setPayee(next);
+                  if (selectedContact) {
+                    const stillMatches =
+                      next.trim().toLowerCase() === selectedContact.name.toLowerCase();
+                    if (!stillMatches) setSelectedContactId(null);
+                  }
+                }}
                 placeholder="Contact name or @handle"
                 autoComplete="off"
                 maxLength={60}
                 className="field"
               />
+              {selectedContact ? (
+                <div
+                  className="mt-2 rounded-2xl border border-white/[0.07] bg-white/[0.03] px-3.5 py-2.5"
+                  aria-label="Payout details on file"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-cream-mute">
+                      Payout details on file
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => openEditContact(selectedContact)}
+                      className="text-[10.5px] font-bold text-butter-300 transition-colors hover:text-butter focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
+                    >
+                      Edit
+                    </button>
+                  </div>
+                  <p className="mt-1 break-words text-[12.5px] font-bold text-cream">
+                    {payoutSummary(selectedContact)}
+                  </p>
+                  <p className="mt-0.5 text-[10.5px] leading-relaxed text-cream-mute">
+                    Saved contact
+                    {selectedContact.country
+                      ? ` · ${selectedContact.city ? `${selectedContact.city}, ` : ''}${selectedContact.country}`
+                      : ''}{' '}
+                    · bank / mobile money payout rail is coming soon — this send settles in Test
+                    Dollars over Fiber.
+                  </p>
+                </div>
+              ) : null}
             </div>
 
             <div>
@@ -1276,6 +1440,21 @@ function PayContent() {
           </p>
         </div>
       </Sheet>
+
+      {/* Saved contacts — manage list + add/edit form */}
+      <ContactsSheet
+        open={contactsOpen}
+        onClose={() => setContactsOpen(false)}
+        onAdd={openAddContact}
+        onEdit={openEditContact}
+      />
+      <ContactFormSheet
+        open={contactFormOpen}
+        onClose={() => setContactFormOpen(false)}
+        initial={editingContact}
+        defaultCurrency={contactDefaultCurrency}
+        onSaved={handleContactSaved}
+      />
     </div>
   );
 }

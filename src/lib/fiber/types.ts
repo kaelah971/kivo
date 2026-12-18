@@ -43,6 +43,36 @@ export interface CorridorTransfer {
   receiveAmount: number;
 }
 
+export type PayoutMethod = 'bank' | 'mobile_money';
+
+/**
+ * A recipient saved by the owner in this wallet's ledger, with the payout
+ * details they entered (bank account number or mobile money number).
+ * Display + future-payout reference: no real bank/mobile money payout is
+ * dispatched yet — sends settle in Test Dollars over Fiber.
+ */
+export interface SavedContact {
+  id: string;
+  name: string;
+  city?: string;
+  country?: string;
+  /** Destination currency the contact receives in (reference-rate display). */
+  currency: CurrencyCode;
+  method: PayoutMethod;
+  /** Bank name or mobile money provider/network. */
+  provider?: string;
+  /** Bank account number or mobile money number saved by the owner. */
+  accountNumber: string;
+  createdAt: string;
+}
+
+/** Masked payout snapshot stored on a settled send (only the last 4 characters). */
+export interface PayoutSnapshot {
+  method: PayoutMethod;
+  provider?: string;
+  last4: string;
+}
+
 export interface WalletTransaction {
   id: string;
   status: 'settled' | 'refused';
@@ -72,6 +102,8 @@ export interface WalletTransaction {
   sellerKeyId?: string;
   /** Cross-border corridor display metadata (reference-rate quote shown before sending). */
   corridor?: CorridorTransfer;
+  /** Masked payout details of a saved contact this send was addressed to (last 4 only). */
+  payout?: PayoutSnapshot;
   mode: WalletTxMode;
 }
 

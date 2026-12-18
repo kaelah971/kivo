@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { useWallet } from '@/context/WalletContext';
 import { formatLocal, formatMoney, formatUsd } from '@/lib/currency';
-import { corridorRateText } from '@/lib/corridor';
+import { PAYOUT_METHOD_LABEL, corridorRateText } from '@/lib/corridor';
 import { formatDateTime, formatLatency } from '@/lib/format';
 import type { WalletTransaction } from '@/lib/fiber/types';
 import { Sheet } from './ui';
@@ -323,6 +323,17 @@ export default function ReceiptModal() {
             )}
           </DetailRow>
           {payee ? <DetailRow label="Payee">{payee}</DetailRow> : null}
+          {tx.payout ? (
+            <DetailRow label="Payout details">
+              <span>
+                {PAYOUT_METHOD_LABEL[tx.payout.method]}
+                {tx.payout.provider ? ` · ${tx.payout.provider}` : ''} · •••• {tx.payout.last4}
+                <span className="mt-0.5 block text-[10.5px] font-normal leading-relaxed text-cream-mute">
+                  Saved contact · bank / mobile money payout rail coming soon
+                </span>
+              </span>
+            </DetailRow>
+          ) : null}
           <DetailRow label="Mode">
             <span
               className={cn(
