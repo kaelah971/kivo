@@ -14,7 +14,7 @@ import { round2 } from '@/lib/currency';
 import {
   createPasskey,
   describePasskeyError,
-  verifyPasskey,
+  verifyAnyPasskey,
   webAuthnSupported,
   type StoredPasskey,
 } from '@/lib/webauthn';
@@ -32,6 +32,7 @@ import type {
 const STORAGE_KEY = 'kivo.wallet.v2';
 const STORAGE_VERSION = 2;
 const PASSKEY_KEY = 'kivo.passkey.v2';
+const BACKUP_PASSKEY_KEY = 'kivo.passkey.backup.v2';
 const SESSION_KEY = 'kivo.session.v2';
 
 export type AuthMethod = 'webauthn' | 'demo';
@@ -78,8 +79,11 @@ export interface WalletContextValue {
   unlocked: boolean;
   authMethod: AuthMethod | null;
   passkeyInfo: StoredPasskey | null;
+  backupPasskeyInfo: StoredPasskey | null;
   unlockWithWebAuthn: () => Promise<{ ok: boolean; error?: string }>;
   unlockWithDemo: () => void;
+  addBackupPasskey: () => Promise<{ ok: boolean; error?: string }>;
+  removeBackupPasskey: () => void;
   lock: () => void;
 
   balanceUsd: number;
@@ -295,6 +299,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const [unlocked, setUnlocked] = useState(false);
   const [authMethod, setAuthMethod] = useState<AuthMethod | null>(null);
   const [passkeyInfo, setPasskeyInfo] = useState<StoredPasskey | null>(null);
+  const [backupPasskeyInfo, setBackupPasskeyInfo] = useState<StoredPasskey | null>(null);
   const [data, setData] = useState<WalletData>(() => createSeedData());
   const dataRef = useRef(data);
   dataRef.current = data;
@@ -338,6 +343,13 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       if (storedPasskey) {
         const parsedPk = JSON.parse(storedPasskey) as StoredPasskey;
         if (parsedPk && typeof parsedPk.credentialId === 'string') setPasskeyInfo(parsedPk);
+      }
+      const storedBackup = localStorage.getItem(BACKUP_PASSKEY_KEY);
+      if (storedBackup) {
+        const parsedBackup = JSON.parse(storedBackup) as StoredPasskey;
+        if (parsedBackup && typeof parsedBackup.credentialId === 'string') {
+          setBackupPasskeyInfo(parsedBackup);
+        }
       }
       const session = sessionStorage.getItem(SESSION_KEY);
       if (session === 'webauthn' || session === 'demo') {
@@ -398,13 +410,15 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       return { ok: false, error: 'Passkeys are not available in this browser. Use the Demo Passkey to continue.' };
     }
     try {
-      let info = passkeyInfo;
-      if (!info) {
-        info = await createPasskey();
+      const credentialIds = [passkeyInfo?.credentialId, backupPasskeyInfo?.credentialId].filter(
+        (id): id is string => typeof id === 'string' && id.length > 0,
+      );
+      if (credentialIds.length === 0) {
+        const info = await createPasskey();
         localStorage.setItem(PASSKEY_KEY, JSON.stringify(info));
         setPasskeyInfo(info);
       } else {
-        const ok = await verifyPasskey(info.credentialId);
+        const ok = await verifyAnyPasskey(credentialIds);
         if (!ok) {
           return { ok: false, error: 'Passkey verification failed. Try again, or use the Demo Passkey.' };
         }
@@ -416,7 +430,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     } catch (error) {
       return { ok: false, error: describePasskeyError(error) };
     }
-  }, [passkeyInfo]);
+  }, [passkeyInfo, backupPasskeyInfo]);
 
   const unlockWithDemo = useCallback(() => {
     try {
@@ -438,6 +452,37 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     setAuthMethod(null);
     setActiveReceipt(null);
   }, []);
+
+  const addBackupPasskey = useCallback(async (): Promise<{ ok: boolean; error?: string }> => {
+    if (!webAuthnSupported()) {
+      return {
+        ok: false,
+        error: 'Passkeys are not supported in this browser. Backup passkeys need WebAuthn.',
+      };
+    }
+    if (backupPasskeyInfo) {
+      return { ok: false, error: 'A backup passkey is already registered on this browser.' };
+    }
+    try {
+      const info = await createPasskey('Kivo Backup', { backup: true });
+      localStorage.setItem(BACKUP_PASSKEY_KEY, JSON.stringify(info));
+      setBackupPasskeyInfo(info);
+      notify('Backup passkey added');
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: describePasskeyError(error) };
+    }
+  }, [backupPasskeyInfo, notify]);
+
+  const removeBackupPasskey = useCallback(() => {
+    try {
+      localStorage.removeItem(BACKUP_PASSKEY_KEY);
+    } catch {
+      /* ignore */
+    }
+    setBackupPasskeyInfo(null);
+    notify('Backup passkey removed');
+  }, [notify]);
 
   /* ---------- Wallet actions ---------- */
   const setCurrency = useCallback((code: CurrencyCode) => {
@@ -747,8 +792,11 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       unlocked,
       authMethod,
       passkeyInfo,
+      backupPasskeyInfo,
       unlockWithWebAuthn,
       unlockWithDemo,
+      addBackupPasskey,
+      removeBackupPasskey,
       lock,
       balanceUsd: data.balanceUsd,
       currency: data.currency,
@@ -781,8 +829,11 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       unlocked,
       authMethod,
       passkeyInfo,
+      backupPasskeyInfo,
       unlockWithWebAuthn,
       unlockWithDemo,
+      addBackupPasskey,
+      removeBackupPasskey,
       lock,
       data,
       setCurrency,

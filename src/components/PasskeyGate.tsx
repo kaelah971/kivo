@@ -16,7 +16,7 @@ import { avatarFor, initials } from '@/lib/format';
 import KivoMark from './KivoMark';
 
 export default function PasskeyGate() {
-  const { unlockWithWebAuthn, unlockWithDemo, passkeyInfo } = useWallet();
+  const { unlockWithWebAuthn, unlockWithDemo, passkeyInfo, backupPasskeyInfo } = useWallet();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const hasPasskey = !!passkeyInfo;
@@ -146,7 +146,9 @@ export default function PasskeyGate() {
         <p className="mt-3 text-center text-[11px] leading-relaxed text-cream-mute">
           Face ID · Touch ID · Windows Hello — no seed phrase, no password.
           <br />
-          Judges can use the Demo Passkey to explore instantly.
+          {backupPasskeyInfo
+            ? 'Your primary or backup passkey both unlock Kivo here.'
+            : 'Judges can use the Demo Passkey to explore instantly.'}
         </p>
       </div>
     </div>

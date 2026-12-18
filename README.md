@@ -10,7 +10,7 @@ Built for the CKBoost *Show Me the Use Case: Fiber Network Product Hackathon*.
 
 | | |
 |---|---|
-| **Stack** | Next.js 15 (App Router) · TypeScript strict · Tailwind CSS · lucide-react · qrcode.react |
+| **Stack** | Next.js 15 (App Router) · TypeScript strict · Tailwind CSS · lucide-react · qrcode.react · qr-scanner |
 | **Auth** | Native WebAuthn passkeys (ES256 / Face ID / Touch ID / Windows Hello) + Demo Passkey fallback |
 | **Payments** | Local Fiber (`fnn`) JSON-RPC via `/api/fiber/*` with automatic, clearly-labelled **Interactive Sandbox** fallback |
 | **State** | React Context + `localStorage` (wallet, rules, keys, receipts) · `sessionStorage` (unlock session) |
@@ -38,19 +38,40 @@ npm run build
 npm start
 ```
 
-### Try the 60-second judge flow
+### Try the 90-second judge flow
 
-1. Open the app → **Continue with Demo Passkey** (or create a real passkey with Face ID / Touch ID / Windows Hello).
-2. **Home** → balance in USD; switch display currency to **NGN / KES / IDR / EUR / GBP** with the currency pill.
+1. Open the app → **Continue with Demo Passkey** (or create/unlock a real passkey with Face ID / Touch ID / Windows Hello — the gate accepts your primary or backup passkey).
+2. **Home** → balance in USD; switch display currency to **NGN / KES / IDR / EUR / GBP** with the currency pill; **Scan to pay** jumps straight to the Pay scanner.
 3. **Keys** → Sam (Uni Brother) is pre-seeded: **$30/week, $10 max per tap, ends Dec 31, 2026**.
    - **Spend $1.50** → Policy Layer passes → receipt opens with measured latency, fee, payment hash and mode badge.
    - **Try $12.00** → refused instantly: *"Blocked: Exceeds Sam (Uni Brother)'s $10.00 max per tap."* No payment dispatched.
    - Flip **Freeze key** → **Spend $1.50** → *"Blocked: Sam (Uni Brother)'s key is frozen."*
    - Custom tester: `Campus Cafe` (allowlisted) vs `Quick Mart` (blocked by allowlist), or any amount.
-4. **Me → Wallet Rules** → change global per-tap ceiling, default weekly allowance, passkey threshold, payee allowlist, or hit **Panic Switch: Freeze All Keys**.
-5. **Pay** → send to a contact (above $25 asks for passkey confirmation) or switch to **Receive QR** for a Fiber invoice + QR.
-6. **Faucet** → one-tap **Test Dollars** top-up with a receipt.
-7. **Activity** → filter All / My Spend / Allowances / Refused; tap any row for its receipt.
+4. **Pay → Scan** (default tab) → **tap a demo Kivo Code**:
+   - `Campus Cafe · $1.50` → Pay from Sam's key → Policy Layer passes → settled over Fiber → receipt.
+   - `Sneaker Store · $12.00` → Pay from Sam's key → **refused by the Policy Layer** before any payment (moves $0.00, logged as refused).
+   - Also: **paste a Kivo link**, **upload a QR image**, or point a real camera at a QR — and tap **Show QR codes** to display the demo codes for scanning from another device.
+5. **Pay → Receive** → edit *Show as* + amount → **Update Kivo Code** → QR + copyable link for your own Kivo Code, with the raw live/sandbox Fiber invoice below. **Show my code instead** on the Scan tab jumps here.
+6. **Pay → Send** → manual send to a contact/handle (above $25 asks for passkey confirmation).
+7. **Me → Wallet Rules** → change global per-tap ceiling, default weekly allowance, passkey threshold, payee allowlist, or hit **Panic Switch: Freeze All Keys**.
+8. **Me → Backup passkey** → add a second passkey (security key / another phone / password manager); **Lock Kivo** then unlock with either credential.
+9. **Faucet** → one-tap **Test Dollars** top-up with a receipt.
+10. **Activity** → monthly net summary, Money in / Money out, 7-day money-out bars, filters All / My Spend / Allowances / Refused; tap any row for its receipt.
+
+---
+
+## Kivo Codes & Scan to pay
+
+A **Kivo Code** is a self-describing payment request shared as a QR or link:
+
+```
+https://<host>/pay?to=Campus%20Cafe&amount=1.50&memo=Lunch
+```
+
+- **Scan (default Pay tab)** — live camera viewfinder via `getUserMedia` + `qr-scanner` (`facingMode: environment`, native `BarcodeDetector` with worker/WASM fallback). Fallbacks: paste a Kivo link, upload a QR image, tap a demo code, or show demo QR codes for scanning on another device. Unknown QRs show a clear message and never auto-pay; camera stops when you leave the tab or a sheet/receipt opens.
+- **Scanned confirmation sheet** — shows payee, memo and amount, then **Pay from**: every allowance/agent key (defaults to the first active Family Allowance key) or Wallet. Key scans run the full Policy Layer (caps, allowlist for Family Allowances, expiry, freeze, balance) — refused scans move $0.00 and still log a refused receipt. Wallet scans above the passkey threshold switch to the passkey-confirmation step.
+- **Receive — "Show my code"** — edit the payee label (`Kivo Owner`, or a shop name) and amount → QR encodes your Kivo Code link (copy/share) with the live/sandbox Fiber invoice string below. When a payer confirms a Kivo Code, Kivo creates a fresh Fiber invoice for that amount on the recipient node and settles over Fiber — live or Interactive Sandbox.
+- **Safety** — codes carry only payee, amount and memo (never keys); links are strictly validated (`/pay` URLs or `kivo://pay`, positive amount, capped at $10,000); nothing pays without explicit confirmation.
 
 ---
 
@@ -126,10 +147,10 @@ Live mode settles from your connected owner node's channel; the displayed Test D
 |---|---|
 | `/` | Passkey gate → Home dashboard (balance in local currency, Send again, active allowance preview, Wallet Rules shortcut, recent activity) |
 | `/keys` | Hero Family Allowances + secondary Agent Keys; one-tap Freeze; built-in Spend Tester; enforcement explainer |
-| `/activity` | All / My Spend / Allowances / Refused filters; tap any row for a ReceiptModal |
-| `/pay` | Send (contacts/handle, quick amounts, passkey threshold) + Receive QR (copyable Fiber invoice) |
+| `/activity` | Monthly net summary + Money in / Money out + 7-day bars; All / My Spend / Allowances / Refused filters; tap any row for a ReceiptModal |
+| `/pay` | **Scan** (camera, paste link, upload QR image, demo codes, demo QR sheet) · **Send** (contacts/handle, quick amounts, passkey threshold) · **Receive** (editable Kivo Code QR + link, raw Fiber invoice) |
 | `/faucet` | 1-tap Test Dollars faucet with receipt + honest funding note |
-| `/me` | Passkey credential status, Lock, currency picker, Wallet Rules summary, Fiber Network status, Reset demo data |
+| `/me` | Passkey credential status, **Backup passkey** (add / remove; unlock with either), Lock, currency picker, Wallet Rules summary, Fiber Network status, Reset demo data |
 | `/me/rules` | Global max per tap, default weekly allowance, passkey threshold, payee allowlist, Panic Switch, reset |
 | `GET /api/fiber/status` | Probes owner/recipient `node_info` + `list_channels` (2 s timeout) → `{ mode, owner, recipient, endpoints, reason }` |
 | `POST /api/fiber/invoice` | `new_invoice` on recipient node, or clearly-labelled sandbox invoice |
@@ -198,7 +219,7 @@ kivo/
 - **Demo policy trust model:** `/api/fiber/pay` re-runs the exact policy function on the key/rules/balance snapshot supplied by the client so refusals are enforced server-side in this hackathon build. Production moves state server-side (authenticated sessions, per-owner policy storage) and signs client-side.
 - **Custody:** the owner's local `fnn` node holds channel keys in Live mode; production roadmap is `fiber-js` WASM + CKB `secp256r1` lock scripts and verifiable CKB policy cells / receipts.
 - **Real money rails:** testnet only (CKB / cWBTC UDT). Production relies on regulated stablecoin UDTs + corridor fiat on/off-ramp partners.
-- **Recovery:** passkeys sync through iCloud Keychain / Google Password Manager; roadmap adds backup passkeys and social guardian recovery.
+- **Recovery:** passkeys sync through iCloud Keychain / Google Password Manager; **Me → Backup passkey** registers a second credential on this browser so either passkey unlocks Kivo. Cross-device encrypted backup and social guardian recovery are on the roadmap.
 - **Period resets:** `spentInPeriodUsd` is tracked per key; automatic weekly/daily rollover belongs in the production policy service.
 
 See [docs/PROJECT_IDEA.md](docs/PROJECT_IDEA.md), [docs/POSITIONING.md](docs/POSITIONING.md), [docs/PRD_AND_TRD.md](docs/PRD_AND_TRD.md), [docs/BUILD_SPEC.md](docs/BUILD_SPEC.md) and [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md) for the full product thesis and sprint plan.

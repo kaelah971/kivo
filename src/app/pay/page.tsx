@@ -1,6 +1,14 @@
 'use client';
 
-import { Suspense, useCallback, useEffect, useState, type FormEvent } from 'react';
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+} from 'react';
 import { useSearchParams } from 'next/navigation';
 import { QRCodeSVG } from 'qrcode.react';
 import {
@@ -10,6 +18,7 @@ import {
   Loader2,
   QrCode,
   RefreshCw,
+  ScanLine,
   Send,
   Share2,
   ShieldAlert,
@@ -18,43 +27,94 @@ import {
 } from 'lucide-react';
 import ModeBadge from '@/components/ModeBadge';
 import PageHeader from '@/components/PageHeader';
+import ScanTab from '@/components/ScanTab';
+import ScannedPaySheet from '@/components/ScannedPaySheet';
 import { Sheet } from '@/components/ui';
 import { useWallet } from '@/context/WalletContext';
-import { formatMoney, formatRuleUsd, formatUsd } from '@/lib/currency';
+import { formatMoney, formatRuleUsd, formatUsd, round2 } from '@/lib/currency';
 import { avatarFor, cn } from '@/lib/format';
+import {
+  buildKivoCodeLink,
+  parseKivoCode,
+  type KivoCodePayload,
+  type KivoCodeSource,
+} from '@/lib/kivo-code';
 import { describePasskeyError, verifyPasskey } from '@/lib/webauthn';
 import type { InvoiceApiResponse } from '@/lib/fiber/types';
 
 const CONTACTS = ['Sam', 'Ada', 'Budi', 'Wanjiku'];
-
 const QUICK_AMOUNTS = [1, 2, 5, 10, 25];
 
-type Tab = 'send' | 'receive';
+type Tab = 'scan' | 'send' | 'receive';
+
+const TABS: Array<{ id: Tab; label: string; icon: typeof ScanLine }> = [
+  { id: 'scan', label: 'Scan', icon: ScanLine },
+  { id: 'send', label: 'Send', icon: Send },
+  { id: 'receive', label: 'Receive', icon: QrCode },
+];
+
+function resolvePayEntry(params: URLSearchParams): {
+  tab: Tab;
+  payee: string;
+  scanned: { payload: KivoCodePayload; source: KivoCodeSource } | null;
+} {
+  const tabParam = params.get('tab');
+  const to = (params.get('to') ?? '').trim();
+  const amountParam = params.get('amount');
+
+  // Opening a Kivo Code link directly (?to=…&amount=…) behaves like a scan.
+  if (to && amountParam !== null) {
+    const parsed = parseKivoCode(`https://kivo.local/pay?${params.toString()}`);
+    if (parsed.ok) {
+      return { tab: 'scan', payee: '', scanned: { payload: parsed.payload, source: 'link' } };
+    }
+  }
+  if (tabParam === 'receive') return { tab: 'receive', payee: to, scanned: null };
+  if (tabParam === 'send' || to) return { tab: 'send', payee: to, scanned: null };
+  return { tab: 'scan', payee: '', scanned: null };
+}
+
+/* ------------------------------------------------------------------ */
+/* Receive — your Kivo Code + live/sandbox Fiber invoice               */
+/* ------------------------------------------------------------------ */
 
 function ReceiveTab() {
   const { currency } = useWallet();
+  const [origin, setOrigin] = useState('');
+  const [payeeName, setPayeeName] = useState('Kivo Owner');
   const [amount, setAmount] = useState('10');
+  const [generated, setGenerated] = useState<{ payee: string; amountUsd: number }>({
+    payee: 'Kivo Owner',
+    amountUsd: 10,
+  });
   const [invoice, setInvoice] = useState<InvoiceApiResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
+  const [copiedInvoice, setCopiedInvoice] = useState(false);
   const [shareNote, setShareNote] = useState<string | null>(null);
 
   const requestAmount = Number(amount);
   const validAmount = Number.isFinite(requestAmount) && requestAmount > 0;
 
-  const generate = useCallback(async (value: number) => {
+  useEffect(() => {
+    setOrigin(window.location.origin);
+  }, []);
+
+  const generate = useCallback(async (value: number, name: string) => {
     setLoading(true);
     setError(null);
-    setCopied(false);
+    setCopiedLink(false);
+    setCopiedInvoice(false);
     setShareNote(null);
+    setGenerated({ payee: name, amountUsd: value });
     try {
       const res = await fetch('/api/fiber/invoice', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          amountUsd: Math.round(value * 100) / 100,
-          description: 'Kivo receive request',
+          amountUsd: value,
+          description: `Kivo request · ${name}`,
         }),
       });
       if (!res.ok) throw new Error(`Invoice request failed (${res.status})`);
@@ -68,77 +128,123 @@ function ReceiveTab() {
   }, []);
 
   useEffect(() => {
-    void generate(10);
+    void generate(10, 'Kivo Owner');
   }, [generate]);
+
+  const link = origin
+    ? buildKivoCodeLink(
+        { payee: generated.payee, amountUsd: generated.amountUsd, memo: 'Kivo request' },
+        origin,
+      )
+    : '';
+
+  function handleUpdate(event: FormEvent) {
+    event.preventDefault();
+    if (!validAmount) return;
+    const value = round2(requestAmount);
+    if (value > 10000) {
+      setError('Keep the request at $10,000.00 or less.');
+      return;
+    }
+    void generate(value, payeeName.trim().slice(0, 40) || 'Kivo Owner');
+  }
+
+  async function copyLink() {
+    if (!link) return;
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopiedLink(true);
+      window.setTimeout(() => setCopiedLink(false), 1600);
+    } catch {
+      setError('Could not copy automatically — select the link text and copy it manually.');
+    }
+  }
 
   async function copyInvoice() {
     if (!invoice) return;
     try {
       await navigator.clipboard.writeText(invoice.invoice);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1600);
+      setCopiedInvoice(true);
+      window.setTimeout(() => setCopiedInvoice(false), 1600);
     } catch {
       setError('Could not copy automatically — select the invoice text and copy it manually.');
     }
   }
 
-  async function shareInvoice() {
-    if (!invoice) return;
+  async function shareLink() {
+    if (!link) return;
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
       try {
         await navigator.share({
           title: 'Kivo payment request',
-          text: `Pay me ${formatUsd(invoice.amountUsd)} Test Dollars on Kivo: ${invoice.invoice}`,
+          text: `Pay ${formatUsd(generated.amountUsd)} to ${generated.payee} on Kivo: ${link}`,
         });
       } catch {
         /* user cancelled share sheet */
       }
     } else {
-      setShareNote('Sharing is not available in this browser — copy the invoice instead.');
+      setShareNote('Sharing is not available in this browser — copy the Kivo Code link instead.');
     }
   }
 
   return (
     <div className="space-y-4">
-      <div className="card p-4">
-        <label htmlFor="receive-amount" className="label">
-          Request amount (Test Dollars)
-        </label>
-        <div className="flex gap-2">
-          <div className="relative min-w-0 flex-1">
-            <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[15px] font-semibold text-cream-mute">
-              $
-            </span>
+      {/* Code builder */}
+      <form onSubmit={handleUpdate} className="card space-y-3 p-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label htmlFor="receive-name" className="label">
+              Show as (name or shop)
+            </label>
             <input
-              id="receive-amount"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ''))}
-              inputMode="decimal"
-              placeholder="10.00"
-              className="field pl-8"
+              id="receive-name"
+              value={payeeName}
+              onChange={(e) => setPayeeName(e.target.value)}
+              placeholder="Kivo Owner"
+              maxLength={40}
+              autoComplete="off"
+              className="field h-12 text-[14px]"
             />
           </div>
-          <button
-            type="button"
-            onClick={() => validAmount && void generate(requestAmount)}
-            disabled={loading || !validAmount}
-            className="btn-secondary h-[50px] shrink-0 px-4 text-[12.5px]"
-          >
-            {loading ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <RefreshCw className="h-4 w-4" />
-            )}
-            Generate
-          </button>
+          <div>
+            <label htmlFor="receive-amount" className="label">
+              Request amount (Test Dollars)
+            </label>
+            <div className="relative">
+              <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[15px] font-semibold text-cream-mute">
+                $
+              </span>
+              <input
+                id="receive-amount"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ''))}
+                inputMode="decimal"
+                placeholder="10.00"
+                className="field h-12 pl-8 text-[14px]"
+              />
+            </div>
+          </div>
         </div>
-        <p className="mt-2 text-[11px] leading-relaxed text-cream-mute">
+        <button
+          type="submit"
+          disabled={loading || !validAmount}
+          className="btn-secondary h-11 w-full text-[12.5px]"
+        >
+          {loading ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <RefreshCw className="h-4 w-4" />
+          )}
+          Update Kivo Code
+        </button>
+        <p className="text-[11px] leading-relaxed text-cream-mute">
           Requested in Test Dollars (demo USD units).
           {currency !== 'USD' && validAmount
             ? ` ≈ ${formatMoney(requestAmount, currency)} at the reference rate.`
-            : ''}
+            : ''}{' '}
+          The QR is a Kivo Code — any Kivo wallet can scan it.
         </p>
-      </div>
+      </form>
 
       {error ? (
         <div
@@ -150,15 +256,98 @@ function ReceiveTab() {
         </div>
       ) : null}
 
+      {/* Your Kivo Code */}
+      <div className="card relative overflow-hidden p-4">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-butter/[0.16] blur-[50px]"
+        />
+        <div className="relative flex items-center justify-between gap-2">
+          <span className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-cream-mute">
+            Your Kivo Code
+          </span>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-butter/30 bg-butter/10 px-2.5 py-1 text-[10px] font-bold text-butter-300">
+            <QrCode className="h-3 w-3" /> Scan or share
+          </span>
+        </div>
+
+        <p className="relative mt-2 text-[32px] font-bold leading-none tracking-[-0.035em] text-cream">
+          {formatUsd(generated.amountUsd)}
+        </p>
+        <p className="relative mt-1.5 text-[12px] font-semibold text-cream-dim">
+          for {generated.payee}
+          <span className="font-medium text-cream-mute">
+            {' '}
+            · Test Dollars
+            {currency !== 'USD'
+              ? ` · ≈ ${formatMoney(generated.amountUsd, currency)}`
+              : ' · demo USD units'}
+          </span>
+        </p>
+
+        <div className="relative mt-4 flex justify-center">
+          <div className="rounded-[24px] bg-white p-3 shadow-[0_16px_40px_-20px_rgba(0,0,0,0.8)]">
+            {link ? (
+              <QRCodeSVG value={link} size={190} level="M" bgColor="#FFFFFF" fgColor="#0B100E" />
+            ) : (
+              <div className="h-[190px] w-[190px] animate-soft-pulse rounded-2xl bg-gray-200" />
+            )}
+          </div>
+        </div>
+
+        <div className="relative mt-4 rounded-2xl border border-white/[0.07] bg-black/25 p-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-cream-mute">
+              Kivo Code link
+            </span>
+            <button
+              type="button"
+              onClick={copyLink}
+              disabled={!link}
+              className={cn(
+                'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors disabled:opacity-40',
+                copiedLink
+                  ? 'border-mint/40 bg-mint/10 text-mint'
+                  : 'border-white/10 bg-white/[0.04] text-cream-dim hover:bg-white/[0.08] hover:text-cream',
+              )}
+            >
+              {copiedLink ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+              {copiedLink ? 'Copied' : 'Copy'}
+            </button>
+          </div>
+          <p className="mt-1.5 break-all font-mono text-[10px] leading-relaxed text-cream-dim">
+            {link || 'Building your link…'}
+          </p>
+        </div>
+
+        <div className="relative mt-3 flex gap-2">
+          <button type="button" onClick={shareLink} disabled={!link} className="btn-secondary h-10 flex-1 text-[12.5px]">
+            <Share2 className="h-3.5 w-3.5" /> Share code
+          </button>
+          <button type="button" onClick={() => void copyLink()} disabled={!link} className="btn-primary h-10 flex-1 text-[12.5px]">
+            {copiedLink ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+            Copy link
+          </button>
+        </div>
+
+        {shareNote ? <p className="relative mt-2 text-[11px] text-cream-mute">{shareNote}</p> : null}
+
+        <p className="relative mt-3 flex items-start gap-2 rounded-2xl border border-butter/25 bg-butter/[0.07] px-3.5 py-2.5 text-[11px] leading-relaxed text-[#F7EDC4]">
+          <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          <span>
+            Scan this in <span className="font-bold">Kivo → Pay → Scan</span> (or paste the link).
+            When the payer confirms, Kivo creates a fresh Fiber invoice for this amount and settles
+            over Fiber — live or Interactive Sandbox, whichever the payer is running.
+          </span>
+        </p>
+      </div>
+
+      {/* Raw Fiber invoice (advanced) */}
       {invoice ? (
-        <div className="card relative overflow-hidden p-4">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-butter/[0.16] blur-[50px]"
-          />
-          <div className="relative flex items-center justify-between gap-2">
-            <span className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-cream-mute">
-              Your receive QR
+        <div className="card-soft p-4">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-cream-mute">
+              Fiber invoice
             </span>
             <span
               className={cn(
@@ -169,80 +358,37 @@ function ReceiveTab() {
               )}
             >
               <span
-                className={cn(
-                  'h-1.5 w-1.5 rounded-full',
-                  invoice.sandbox ? 'bg-warn' : 'bg-mint',
-                )}
+                className={cn('h-1.5 w-1.5 rounded-full', invoice.sandbox ? 'bg-warn' : 'bg-mint')}
               />
               {invoice.sandbox ? 'Interactive Sandbox invoice' : 'Live Fiber Testnet invoice'}
             </span>
           </div>
-
-          <p className="relative mt-2 text-[32px] font-bold leading-none tracking-[-0.035em] text-cream">
-            {formatUsd(invoice.amountUsd)}
-          </p>
-          <p className="relative mt-1.5 text-[11.5px] font-medium text-cream-dim">
-            Test Dollars
-            {currency !== 'USD'
-              ? ` · ≈ ${formatMoney(invoice.amountUsd, currency)}`
-              : ' · demo USD units'}
-          </p>
-
-          <div className="relative mt-4 flex justify-center">
-            <div className="rounded-[24px] bg-white p-3 shadow-[0_16px_40px_-20px_rgba(0,0,0,0.8)]">
-              <QRCodeSVG
-                value={invoice.invoice}
-                size={188}
-                level="L"
-                bgColor="#FFFFFF"
-                fgColor="#0B100E"
-              />
-            </div>
-          </div>
-
-          <div className="relative mt-4 rounded-2xl border border-white/[0.07] bg-black/25 p-3">
+          <div className="mt-2 rounded-2xl border border-white/[0.07] bg-black/25 p-3">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-cream-mute">
-                Fiber invoice
+              <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-cream-mute">
+                Raw invoice for this request
               </span>
               <button
                 type="button"
                 onClick={copyInvoice}
                 className={cn(
-                  'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors',
-                  copied
+                  'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10.5px] font-bold transition-colors',
+                  copiedInvoice
                     ? 'border-mint/40 bg-mint/10 text-mint'
                     : 'border-white/10 bg-white/[0.04] text-cream-dim hover:bg-white/[0.08] hover:text-cream',
                 )}
               >
-                {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
-                {copied ? 'Copied' : 'Copy'}
+                {copiedInvoice ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+                {copiedInvoice ? 'Copied' : 'Copy'}
               </button>
             </div>
             <p className="mt-1.5 break-all font-mono text-[10px] leading-relaxed text-cream-dim">
               {invoice.invoice}
             </p>
           </div>
-
-          <div className="relative mt-3 flex gap-2">
-            <button
-              type="button"
-              onClick={shareInvoice}
-              className="btn-secondary h-10 flex-1 text-[12.5px]"
-            >
-              <Share2 className="h-3.5 w-3.5" /> Share request
-            </button>
-            <button type="button" onClick={copyInvoice} className="btn-primary h-10 flex-1 text-[12.5px]">
-              {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-              Copy invoice
-            </button>
-          </div>
-
-          {shareNote ? <p className="relative mt-2 text-[11px] text-cream-mute">{shareNote}</p> : null}
-
           <p
             className={cn(
-              'relative mt-3 flex items-start gap-2 rounded-2xl border px-3.5 py-2.5 text-[11px] leading-relaxed',
+              'mt-3 flex items-start gap-2 rounded-2xl border px-3.5 py-2.5 text-[11px] leading-relaxed',
               invoice.sandbox
                 ? 'border-warn/25 bg-warn/10 text-[#F0D2A5]'
                 : 'border-mint/25 bg-mint/10 text-[#B9F3D6]',
@@ -255,24 +401,28 @@ function ReceiveTab() {
             )}
             <span>
               {invoice.sandbox
-                ? 'Demo invoice only — not payable on Fiber Testnet. Connect a recipient fnn node to generate a real Fiber invoice.'
-                : 'Live invoice created on your recipient Fiber node.'}
+                ? 'Sandbox invoice for demo only — not payable on Fiber Testnet. The Kivo Code above still works between Kivo wallets in sandbox mode.'
+                : 'Live invoice created on your recipient Fiber node for this amount. Kivo Code scans settle over your live channel.'}
             </span>
           </p>
         </div>
       ) : loading ? (
-        <div className="card flex items-center justify-center gap-2 px-4 py-10 text-[12.5px] text-cream-mute">
-          <Loader2 className="h-4 w-4 animate-spin" /> Creating invoice…
+        <div className="card-soft flex items-center justify-center gap-2 px-4 py-6 text-[12px] text-cream-mute">
+          <Loader2 className="h-4 w-4 animate-spin" /> Creating Fiber invoice…
         </div>
       ) : null}
     </div>
   );
 }
 
+/* ------------------------------------------------------------------ */
+/* Pay — Scan / Send / Receive                                         */
+/* ------------------------------------------------------------------ */
+
 function PayContent() {
   const searchParams = useSearchParams();
-  const initialTab: Tab = searchParams.get('tab') === 'receive' ? 'receive' : 'send';
-  const initialTo = searchParams.get('to') ?? '';
+  const entry = useMemo(() => resolvePayEntry(searchParams), []); // initial route only
+  const lastQuery = useRef(searchParams.toString());
 
   const {
     balanceUsd,
@@ -285,19 +435,35 @@ function PayContent() {
     notify,
   } = useWallet();
 
-  const [tab, setTab] = useState<Tab>(initialTab);
-  const [payee, setPayee] = useState(initialTo);
+  const [tab, setTab] = useState<Tab>(entry.tab);
+  const [payee, setPayee] = useState(entry.payee);
   const [amount, setAmount] = useState('');
   const [memo, setMemo] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [confirmError, setConfirmError] = useState<string | null>(null);
   const [confirmBusy, setConfirmBusy] = useState(false);
+  const [scanned, setScanned] = useState<{
+    payload: KivoCodePayload;
+    source: KivoCodeSource;
+  } | null>(entry.scanned);
 
+  /* If the route's query changes while Pay is mounted (e.g. tapping a Kivo Code link), apply it. */
   useEffect(() => {
-    if (initialTab === 'receive') setTab('receive');
-    if (initialTo) setPayee(initialTo);
-  }, [initialTab, initialTo]);
+    const query = searchParams.toString();
+    if (query === lastQuery.current) return;
+    lastQuery.current = query;
+    const next = resolvePayEntry(searchParams);
+    setTab(next.tab);
+    if (next.payee) setPayee(next.payee);
+    if (next.scanned) setScanned(next.scanned);
+  }, [searchParams]);
+
+  const handleDecoded = useCallback((payload: KivoCodePayload, source: KivoCodeSource) => {
+    setScanned({ payload, source });
+  }, []);
+
+  const handleShowMyCode = useCallback(() => setTab('receive'), []);
 
   const parsedAmount = Number(amount);
   const amountValid = Number.isFinite(parsedAmount) && parsedAmount > 0;
@@ -362,7 +528,7 @@ function PayContent() {
     <div className="animate-fade-up">
       <PageHeader
         title="Pay"
-        subtitle="Send Test Dollars or request them with a QR."
+        subtitle="Scan a Kivo Code, send Test Dollars, or show your own code."
         right={<ModeBadge />}
       />
 
@@ -370,35 +536,37 @@ function PayContent() {
       <div
         role="tablist"
         aria-label="Pay mode"
-        className="mb-4 grid grid-cols-2 gap-1 rounded-full border border-white/10 bg-white/[0.04] p-1"
+        className="mb-4 grid grid-cols-3 gap-1 rounded-full border border-white/10 bg-white/[0.04] p-1"
       >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'send'}
-          onClick={() => setTab('send')}
-          className={cn(
-            'inline-flex items-center justify-center gap-2 rounded-full px-3 py-2.5 text-[13px] font-bold transition-all',
-            tab === 'send' ? 'bg-butter text-[#211905] shadow-glowButter' : 'text-cream-dim hover:text-cream',
-          )}
-        >
-          <Send className="h-4 w-4" /> Send
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'receive'}
-          onClick={() => setTab('receive')}
-          className={cn(
-            'inline-flex items-center justify-center gap-2 rounded-full px-3 py-2.5 text-[13px] font-bold transition-all',
-            tab === 'receive' ? 'bg-butter text-[#211905] shadow-glowButter' : 'text-cream-dim hover:text-cream',
-          )}
-        >
-          <QrCode className="h-4 w-4" /> Receive QR
-        </button>
+        {TABS.map(({ id, label, icon: Icon }) => {
+          const active = tab === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setTab(id)}
+              className={cn(
+                'inline-flex items-center justify-center gap-1.5 rounded-full px-2 py-2.5 text-[12.5px] font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60',
+                active
+                  ? 'bg-butter text-[#211905] shadow-glowButter'
+                  : 'text-cream-dim hover:text-cream',
+              )}
+            >
+              <Icon className="h-4 w-4" /> {label}
+            </button>
+          );
+        })}
       </div>
 
-      {tab === 'receive' ? (
+      {tab === 'scan' ? (
+        <ScanTab
+          active={tab === 'scan' && !scanned}
+          onDecoded={handleDecoded}
+          onShowMyCode={handleShowMyCode}
+        />
+      ) : tab === 'receive' ? (
         <ReceiveTab />
       ) : (
         <form onSubmit={handleSendSubmit} className="space-y-4" noValidate>
@@ -510,7 +678,10 @@ function PayContent() {
 
             <div>
               <label htmlFor="pay-memo" className="label">
-                Note <span className="font-medium normal-case tracking-normal text-cream-mute/80">(optional)</span>
+                Note{' '}
+                <span className="font-medium normal-case tracking-normal text-cream-mute/80">
+                  (optional)
+                </span>
               </label>
               <input
                 id="pay-memo"
@@ -566,7 +737,14 @@ function PayContent() {
         </form>
       )}
 
-      {/* Passkey confirmation sheet for owner sends */}
+      {/* Scanned / pasted / demo Kivo Code confirmation */}
+      <ScannedPaySheet
+        payload={scanned?.payload ?? null}
+        source={scanned?.source}
+        onClose={() => setScanned(null)}
+      />
+
+      {/* Passkey confirmation sheet for manual owner sends */}
       <Sheet
         open={confirmOpen}
         onClose={() => {

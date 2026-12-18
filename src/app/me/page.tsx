@@ -1,14 +1,18 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
 import {
+  Check,
   ChevronRight,
   Fingerprint,
+  Loader2,
   Lock,
   QrCode,
   RotateCw,
   Server,
   ShieldAlert,
+  ShieldCheck,
   SlidersHorizontal,
 } from 'lucide-react';
 import CurrencySelector from '@/components/CurrencySelector';
@@ -70,6 +74,9 @@ export default function MePage() {
   const {
     authMethod,
     passkeyInfo,
+    backupPasskeyInfo,
+    addBackupPasskey,
+    removeBackupPasskey,
     lock,
     rules,
     fiberStatus,
@@ -79,8 +86,19 @@ export default function MePage() {
     resetDemo,
   } = useWallet();
 
+  const [backupBusy, setBackupBusy] = useState(false);
+  const [backupError, setBackupError] = useState<string | null>(null);
+
   const status = fiberStatus;
   const checkedLabel = status?.checkedAt ? formatDateTime(status.checkedAt) : null;
+
+  async function handleAddBackup() {
+    setBackupError(null);
+    setBackupBusy(true);
+    const res = await addBackupPasskey();
+    setBackupBusy(false);
+    if (!res.ok) setBackupError(res.error ?? 'Could not add a backup passkey.');
+  }
 
   return (
     <div className="animate-fade-up">
@@ -131,13 +149,90 @@ export default function MePage() {
           )}
           <p className="mt-1.5 text-[10.5px] leading-relaxed text-cream-mute">
             Your passkey stays in your device or password manager. Kivo never sees a password or
-            seed phrase. Recovery roadmap: backup passkey + social guardian.
+            seed phrase.
           </p>
         </div>
 
         <button type="button" onClick={lock} className="btn-secondary mt-3 h-11 w-full text-[13px]">
           <Lock className="h-4 w-4" /> Lock Kivo
         </button>
+      </section>
+
+      {/* Backup passkey */}
+      <section className="card mt-4 p-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04] text-butter-300">
+              <ShieldCheck className="h-[18px] w-[18px]" />
+            </span>
+            <div>
+              <h2 className="text-[13px] font-bold text-cream">Backup passkey</h2>
+              <p className="mt-1 text-[11.5px] leading-relaxed text-cream-dim">
+                Lose your primary passkey? Add a second one — a security key, another phone, or
+                your password manager — and unlock Kivo with either.
+              </p>
+            </div>
+          </div>
+          {backupPasskeyInfo ? (
+            <span className="chip shrink-0 border-mint/25 bg-mint/10 text-mint">
+              <Check className="h-3 w-3" /> Added
+            </span>
+          ) : null}
+        </div>
+
+        {backupPasskeyInfo ? (
+          <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl border border-white/[0.06] bg-white/[0.03] px-3.5 py-3">
+            <div className="min-w-0">
+              <p className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-cream-mute">
+                Backup credential
+              </p>
+              <p className="mt-1 break-all font-mono text-[10.5px] leading-relaxed text-cream-dim">
+                {shortHash(backupPasskeyInfo.credentialId, 22, 10)}
+              </p>
+              <p className="mt-0.5 text-[10.5px] text-cream-mute">
+                Added {formatDateTime(backupPasskeyInfo.createdAt)}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setBackupError(null);
+                removeBackupPasskey();
+              }}
+              className="shrink-0 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[11px] font-bold text-cream-dim transition-colors hover:bg-white/[0.08] hover:text-cream"
+            >
+              Remove
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => void handleAddBackup()}
+            disabled={backupBusy}
+            className="btn-secondary mt-3 h-11 w-full text-[12.5px]"
+          >
+            {backupBusy ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Fingerprint className="h-4 w-4" />
+            )}
+            {backupBusy ? 'Waiting for backup passkey…' : 'Add backup passkey'}
+          </button>
+        )}
+
+        {backupError ? (
+          <p
+            role="alert"
+            className="mt-3 flex items-start gap-2 rounded-xl border border-danger/25 bg-danger/10 px-3 py-2.5 text-[11.5px] font-semibold leading-snug text-[#FFC7C7]"
+          >
+            <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" /> {backupError}
+          </p>
+        ) : null}
+
+        <p className="mt-3 text-[10.5px] leading-relaxed text-cream-mute">
+          Either passkey unlocks Kivo on this browser. Cross-device encrypted backup and social
+          recovery are on the roadmap.
+        </p>
       </section>
 
       {/* Currency */}

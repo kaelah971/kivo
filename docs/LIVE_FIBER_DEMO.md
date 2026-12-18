@@ -70,11 +70,12 @@ FIBER_LIVE_CURRENCY=Fibt
 - Owner send $1.00 → `{"status":"settled","mode":"live","paymentHash":"0x7fd9a84870ba8ebee6419fca345ae37aa506fc8af41e611bcf8e8dbbd9d5eeee","latencyMs":226,"routingFeeUsd":0}`.
 - Allowance spend $1.50 (Sam → Campus Cafe) → `{"status":"settled","mode":"live","paymentHash":"0x48e56b718226c18d0f190f1608c062e39bb4b271ec5858942f469a4af93d0483","latencyMs":203,"routingFeeUsd":0}`.
 - Browser E2E (Playwright, `shots/live-01-home.png` … `live-06-me.png`): live badge on Home → `Spend $1.50` → receipt shows **Live Fiber Testnet**, 205 ms, hash `0xb3ff2c7b6aa81761e999c2f9011d0bea895fff2fbb408d469e25397a3b8eea3e` → `Try $12.00` refused by Policy Layer with no payment → live Fiber invoice generated for the Receive QR (`fibt1…`, 368 chars) → Me shows both nodes reachable.
-- Channel balances on CKB Testnet moved from `local 400 / remote 0` to `local 396 / remote 4` CKB after the live payments.
+- Channel balances on CKB Testnet moved from `local 400 / remote 0` to `local 396 / remote 4` CKB after the first four live payments.
+- **Feature verification run (same live channel):** scanned `Campus Cafe · $1.50` from Sam's key (`0xf46ebace53f9223b68c6153e…` settled live), scanned `Sneaker Store · $12.00` (refused by Policy Layer, nothing sent), pasted `Mia's Bakery · $3.50` (settled live), uploaded a QR image for `Bookshop · $2.25` paid from Wallet (settled live), and a `$26.00` Wallet scan confirmed with a real WebAuthn passkey assertion (settled live). After the run the channel reads **local 362.75 CKB / remote 37.25 CKB** — plenty left for the demo video.
 
 ## Limits / notes for the demo video
 
 - The hosted Vercel demo (https://kivo-ashen.vercel.app) cannot reach local nodes and stays in **Interactive Sandbox** mode. Live mode is the same app running locally with the two `fnn` nodes above.
-- The owner's receiver-side channel liquidity is 396 CKB; that is far more than the $1.50–$12 demo spends (Test Dollars are cents-scale in CKB terms under the 1:1 unit mapping).
+- The owner's receiver-side channel liquidity is 362.75 CKB; that is far more than the $1.50–$12 demo spends (Test Dollars are cents-scale in CKB terms under the 1:1 unit mapping).
 - Amounts sent over the live channel are CKB (native testnet); currency code is `Fibt`. The sandbox/test receipts are labelled; live receipts show the real `payment_hash` returned by `payment.get_payment`.
 - Pudge faucet limits claims to one per IP per 24h (100,000 CKB max per claim option); the recipient was funded by a normal testnet transfer from the owner key instead of a second claim.

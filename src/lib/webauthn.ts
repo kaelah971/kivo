@@ -7,6 +7,7 @@
 export interface StoredPasskey {
   credentialId: string;
   createdAt: string;
+  label?: string;
 }
 
 export function webAuthnSupported(): boolean {
@@ -43,10 +44,14 @@ function fromBase64Url(value: string): Uint8Array<ArrayBuffer> {
   return view as Uint8Array<ArrayBuffer>;
 }
 
-export async function createPasskey(displayName = 'Kivo Owner'): Promise<StoredPasskey> {
+export async function createPasskey(
+  displayName = 'Kivo Owner',
+  options?: { backup?: boolean },
+): Promise<StoredPasskey> {
   if (!webAuthnSupported()) {
     throw new Error('Passkeys are not supported in this browser.');
   }
+  const backup = options?.backup === true;
   const credential = (await navigator.credentials.create({
     publicKey: {
       challenge: randomBytes(32),
@@ -56,15 +61,21 @@ export async function createPasskey(displayName = 'Kivo Owner'): Promise<StoredP
       },
       user: {
         id: randomBytes(16),
-        name: 'owner@kivo.app',
-        displayName,
+        name: backup ? 'backup@kivo.app' : 'owner@kivo.app',
+        displayName: backup ? 'Kivo Backup' : displayName,
       },
       pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
-      authenticatorSelection: {
-        authenticatorAttachment: 'platform',
-        residentKey: 'preferred',
-        userVerification: 'preferred',
-      },
+      authenticatorSelection: backup
+        ? {
+            // Backup passkeys may live on a security key, another phone, or a password manager.
+            residentKey: 'preferred',
+            userVerification: 'preferred',
+          }
+        : {
+            authenticatorAttachment: 'platform',
+            residentKey: 'preferred',
+            userVerification: 'preferred',
+          },
       timeout: 60000,
       attestation: 'none',
     },
@@ -77,29 +88,33 @@ export async function createPasskey(displayName = 'Kivo Owner'): Promise<StoredP
   return {
     credentialId: toBase64Url(credential.rawId),
     createdAt: new Date().toISOString(),
+    label: backup ? 'Backup passkey' : 'Primary passkey',
   };
 }
 
-export async function verifyPasskey(credentialId: string): Promise<boolean> {
+export async function verifyAnyPasskey(credentialIds: string[]): Promise<boolean> {
   if (!webAuthnSupported()) {
     throw new Error('Passkeys are not supported in this browser.');
   }
+  const ids = credentialIds.filter(Boolean);
+  if (ids.length === 0) return false;
   const assertion = (await navigator.credentials.get({
     publicKey: {
       challenge: randomBytes(32),
-      allowCredentials: [
-        {
-          type: 'public-key',
-          id: fromBase64Url(credentialId),
-          transports: ['internal'],
-        },
-      ],
+      allowCredentials: ids.map((id) => ({
+        type: 'public-key' as const,
+        id: fromBase64Url(id),
+      })),
       userVerification: 'preferred',
       timeout: 60000,
     },
   })) as PublicKeyCredential | null;
 
   return !!assertion;
+}
+
+export async function verifyPasskey(credentialId: string): Promise<boolean> {
+  return verifyAnyPasskey([credentialId]);
 }
 
 /** Map WebAuthn DOMExceptions to short human copy. */
@@ -111,7 +126,7 @@ export function describePasskeyError(error: unknown): string {
       case 'InvalidStateError':
         return 'A passkey already exists on this device. Try unlocking again, or use the Demo Passkey.';
       case 'SecurityError':
-        return 'Passkeys need a secure origin (HTTPS or localhost). Use the Demo Passkey here.';
+        return 'Passkeys need https:// or http://localhost (not an IP address like 127.0.0.1). Use the Demo Passkey here.';
       case 'NotSupportedError':
         return 'This device has no platform authenticator. Use the Demo Passkey to continue.';
       case 'AbortError':

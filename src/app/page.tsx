@@ -59,7 +59,7 @@ export default function HomePage() {
             href="/pay"
             className="text-[12px] font-bold text-butter-300 transition-colors hover:text-butter"
           >
-            Pay anyone
+            Scan to pay
           </Link>
         </div>
         <SendAgainRow />

@@ -210,6 +210,21 @@ input.kivo-range:focus-visible::-webkit-slider-thumb {
   animation: kivo-shimmer 1.6s linear infinite;
 }
 
+.kivo-scan-line {
+  animation: kivo-scan 2.3s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+}
+
+@keyframes kivo-scan {
+  from {
+    top: 16%;
+    opacity: 0.35;
+  }
+  to {
+    top: 82%;
+    opacity: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

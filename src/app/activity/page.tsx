@@ -6,6 +6,7 @@ import ModeBadge from '@/components/ModeBadge';
 import PageHeader from '@/components/PageHeader';
 import TxRow from '@/components/TxRow';
 import { useWallet } from '@/context/WalletContext';
+import { formatMoney, formatUsd } from '@/lib/currency';
 import { cn } from '@/lib/format';
 
 type Filter = 'all' | 'mine' | 'allowances' | 'refused';
@@ -46,6 +47,52 @@ export default function ActivityPage() {
     return KEY_TYPES.has(t.type);
   });
 
+  const summary = useMemo(() => {
+    const now = new Date();
+    const month = now.getMonth();
+    const year = now.getFullYear();
+    let moneyIn = 0;
+    let moneyOut = 0;
+    for (const tx of txs) {
+      if (tx.status !== 'settled') continue;
+      const d = new Date(tx.timestamp);
+      if (Number.isNaN(d.getTime()) || d.getMonth() !== month || d.getFullYear() !== year) continue;
+      if (tx.amountUsd > 0) moneyIn += tx.amountUsd;
+      else moneyOut += Math.abs(tx.amountUsd);
+    }
+    moneyIn = Math.round(moneyIn * 100) / 100;
+    moneyOut = Math.round(moneyOut * 100) / 100;
+    const net = Math.round((moneyIn - moneyOut) * 100) / 100;
+
+    const days: Array<{ key: string; label: string; isToday: boolean; outUsd: number }> = [];
+    for (let i = 6; i >= 0; i -= 1) {
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+      days.push({
+        key: `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`,
+        label: d.toLocaleDateString('en-US', { weekday: 'narrow' }),
+        isToday: i === 0,
+        outUsd: 0,
+      });
+    }
+    const byKey = new Map(days.map((d) => [d.key, d]));
+    for (const tx of txs) {
+      if (tx.status !== 'settled' || tx.amountUsd >= 0) continue;
+      const d = new Date(tx.timestamp);
+      if (Number.isNaN(d.getTime())) continue;
+      const day = byKey.get(`${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`);
+      if (day) day.outUsd = Math.round((day.outUsd + Math.abs(tx.amountUsd)) * 100) / 100;
+    }
+    const maxOut = Math.max(...days.map((d) => d.outUsd), 0);
+    return {
+      monthLabel: now.toLocaleDateString('en-US', { month: 'long' }),
+      moneyIn,
+      moneyOut,
+      net,
+      days,
+      maxOut,
+    };
+  }, [txs]);
+
   const activeLabel = FILTERS.find((f) => f.id === filter)?.label ?? 'All';
 
   return (
@@ -55,6 +102,92 @@ export default function ActivityPage() {
         subtitle="Settled receipts and Policy Layer refusals."
         right={<ModeBadge />}
       />
+
+      {/* Monthly summary + 7-day money-out bars */}
+      <section className="card mb-4 p-4" aria-label="Activity summary">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-cream-mute">
+              {summary.monthLabel} net
+            </p>
+            <p className="tabular mt-1 text-[34px] font-semibold leading-none tracking-[-0.04em] text-cream">
+              {summary.net > 0 ? '+' : ''}
+              {formatMoney(summary.net, currency)}
+            </p>
+            <p className="mt-1.5 text-[11px] leading-relaxed text-cream-mute">
+              {currency === 'USD'
+                ? 'Settled only · refused attempts excluded'
+                : `${formatUsd(summary.net, { signed: summary.net > 0 })} Test Dollars equivalent`}
+            </p>
+          </div>
+          <span className="chip shrink-0">Test Dollars</span>
+        </div>
+
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <div className="rounded-2xl border border-white/[0.06] bg-white/[0.03] px-3 py-2.5">
+            <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-cream-mute">
+              <span className="h-1.5 w-1.5 rounded-full bg-mint" /> Money in
+            </p>
+            <p className="tabular mt-1 text-[15px] font-bold text-mint">
+              +{formatMoney(summary.moneyIn, currency)}
+            </p>
+          </div>
+          <div className="rounded-2xl border border-white/[0.06] bg-white/[0.03] px-3 py-2.5">
+            <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-cream-mute">
+              <span className="h-1.5 w-1.5 rounded-full bg-butter" /> Money out
+            </p>
+            <p className="tabular mt-1 text-[15px] font-bold text-cream">
+              -{formatMoney(summary.moneyOut, currency)}
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-4">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-cream-mute">
+              Last 7 days · money out
+            </span>
+            <span className="text-[10px] font-semibold text-cream-mute">
+              {summary.maxOut > 0 ? `peak ${formatUsd(summary.maxOut)}` : 'no spend yet'}
+            </span>
+          </div>
+          <div className="flex items-end justify-between gap-2">
+            {summary.days.map((day) => {
+              const height =
+                day.outUsd > 0
+                  ? Math.max(8, Math.round((day.outUsd / Math.max(summary.maxOut, 0.01)) * 54))
+                  : 6;
+              return (
+                <div
+                  key={day.key}
+                  className="flex flex-1 flex-col items-center gap-1.5"
+                  title={`${day.outUsd > 0 ? formatUsd(day.outUsd) : '$0.00'} out`}
+                >
+                  <div className="flex h-[56px] w-full items-end justify-center">
+                    <div
+                      className={cn(
+                        'w-full max-w-[26px] rounded-t-md transition-all duration-500',
+                        day.outUsd > 0
+                          ? 'bg-gradient-to-t from-butter-600 to-butter-300'
+                          : 'bg-white/[0.08]',
+                      )}
+                      style={{ height: `${height}px` }}
+                    />
+                  </div>
+                  <span
+                    className={cn(
+                      'text-[10px] font-bold',
+                      day.isToday ? 'text-butter-300' : 'text-cream-mute',
+                    )}
+                  >
+                    {day.label}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
 
       {/* Filters */}
       <div
