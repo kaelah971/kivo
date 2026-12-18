@@ -46,7 +46,7 @@ npm start
 ### Try the 90-second judge flow
 
 1. Open the app → **Create my wallet** → enter your name, pick your display currency, confirm with your passkey (Face ID / Touch ID / Windows Hello) → a **fresh $0.00 wallet** with zero keys and no demo data. Or tap **Try the demo** to explore the clearly-labelled sample wallet instead, the two never mix.
-2. **Home** → **Add** in the teal balance card opens **Add money** (your own unique Fiber address with QR + Copy; in live mode a real one-time Fiber receive invoice with auto-credit when paid; on the hosted demo a **Demo mode** banner + Add Test Dollars). Right under the card sit **Add money** and **Cash out** tiles. Switch display currency with the pill; **Scan to pay** opens the Pay scanner.
+2. **Home** → the light, playful owner home: sticker avatar (tap to pick a sticker), date + **Hi, {name}**, a big **Available balance** with smaller decimals and a playful tick dial, four action pills (**Add money · Send · Receive · Cash out**), an orange **Savings · test yield** card with a piggy sticker and a **Slide to save $5** coin you drag to move Test Dollars into Personal savings, a lime **Active allowances** card + **Wallet Rules** pill, a yellow **Kivo Dollar Card** tile (**Get card**) and a sky **Kivo Shop** tile (**Open a shop while family helps**), **Send again**, and **This week**. **Add money** opens your own Fiber address with QR + Copy (live mode: a real one-time Fiber receive invoice with auto-credit when paid; hosted demo: a **Demo mode** banner + Add Test Dollars). Switch display currency with the pill; **Scan to pay** opens the Pay scanner.
 3. **Keys → Give an Allowance** → e.g. `Sam (Uni Brother)`, weekly cap `$30`, max/tap `$10`, end date → **Create key**. Then:
    - **Spend $1.50** → Policy Layer passes → receipt opens with measured latency, fee, payment hash and mode badge.
    - **Try $12.00** → refused instantly: *"Blocked: Exceeds Sam (Uni Brother)'s $10.00 max per tap."* No payment dispatched.
@@ -173,12 +173,23 @@ Every signup, demo wallet, invited dependent wallet and shop gets its **own Fibe
 - **Me → You card** (reference layout): name + initials, `Member since Dec 2026`, **Your address on Fiber**, chip, short address, **Copy** (copies full address), **QR code**, and **Payments · Keys · Moved** stats; Passkey & lock card below. Dependent profiles on a shared ledger show the household address + stats scoped to their key; standalone invited wallets show their own.
 - **Pay → Receive** also shows **Your wallet address on Fiber** with QR + Copy address.
 - **Shop** has its own separate address (Today → teal Shop address on Fiber; More → Shop status) and its own **shop balance**, with **Withdraw to Kivo** to move it to the main Kivo balance.
-- **Shared teal card design:** the teal savings-card look (gradient `#A9E3D8 → #7CC7BA → #58AFA1`, dark ink text, decorative rings, dark pills) now runs across all card surfaces, **Savings pots, Home Available balance, the Kivo Dollar Card (test), Me You/address card, Receive address card, Shop balance card and Shop address card**, via `src/components/TealCard.tsx` (`TEAL_CARD_CLASS`, `TealRings`, `TEAL_DARK_BUTTON_CLASS`).
+- **Card designs:** the teal savings-card look (gradient `#A9E3D8 → #7CC7BA → #58AFA1`, dark ink text, decorative rings, dark pills) runs across **Savings pots, the Kivo Dollar Card visual, the Me You/address card, the Receive address card, and the Shop balance + Shop address cards**, via `src/components/TealCard.tsx` (`TEAL_CARD_CLASS`, `TealRings`, `TEAL_DARK_BUTTON_CLASS`). The Home balance now uses the light playful hero (big number + tick dial) instead of a teal card.
 - Wallet storage adds `address` + `createdAt` on `WalletData`; Shop storage adds `balanceUsd` + `address` on `ShopState`.
 
 Full spec, data model and verification: [docs/WALLET_ADDRESS.md](docs/WALLET_ADDRESS.md) · screenshots: [shots/address-01-me.png](shots/address-01-me.png), [shots/address-02-receive.png](shots/address-02-receive.png), [shots/address-03-standalone-dependent.png](shots/address-03-standalone-dependent.png).
 
 ---
+
+## Light, playful design & interactions
+
+The inside pages moved from the dark fintech shell to a **light, playful style** (inspired by kids' money apps):
+
+- **Theme:** warm paper background with soft yellow/lime blobs, white rounded cards with soft shadows, heavy black ink text, bright butter/orange CTAs, lime/sky/teal/yellow accent cards, floating white bottom nav (black active pill, orange **Pay** button), light bottom sheets, pink/yellow/pastel avatars. Huge balances use big whole numbers with smaller decimals.
+- **Action pills (stolen from the second reference set):** **Add money** (orange pill) · **Send** · **Receive** · **Cash out** sit right under the balance on Home.
+- **Sticker picker:** tap the avatar on Home → **Pick your sticker** sheet ("Change it whenever you like") with a big preview, a 12-sticker grid and a black **Use this sticker** CTA; the chosen sticker is stored in the wallet ledger (`data.sticker`) and survives reloads.
+- **Slide to save:** drag the coin on the orange Savings card (or press ArrowRight/Enter on it) → **Moved to savings** receipt and $5.00 moves into Personal savings via the existing `saveToSavings` flow.
+- **No em dashes:** every long dash (U+2014) was removed from the app copy, API messages, comments, tests and docs (replaced with commas/colons or dropped).
+- **Structure kept:** same routes, same feature logic and honesty labels (Live Fiber Testnet / Interactive Sandbox, Test card · simulated, Shop · test (simulated), Savings · test (simulated)).
 
 ## Cross-border corridor flow (two currencies, Test Dollars underneath)
 
@@ -282,7 +293,7 @@ Live mode settles from your connected owner node's channel; the displayed Test D
 
 | Route | What it does |
 |---|---|
-| `/` | Welcome/onboarding gate (name + currency + passkey → fresh wallet; explicit demo) → owner Home, or the dependent allowance home when a dependent profile is active |
+| `/` | Welcome/onboarding gate (name + currency + passkey → fresh wallet; explicit demo) → **light playful owner Home** (sticker avatar + Hi greeting, big balance + tick dial, action pills Add money/Send/Receive/Cash out, orange Savings card with Slide to save $5, lime Active allowances card + Wallet Rules pill, Kivo Dollar Card + Kivo Shop tiles, Send again, This week), or the dependent allowance home when a dependent profile is active |
 | `/keys` | Owner: Family Allowances + Agent Keys, Freeze, Spend Tester, **Open {name}’s wallet**, **Invite via link** (QR + link). Dependent: read-only **My Key** view (limits, allowlist, receipts, no freeze/invite) |
 | `/join?i=…` | Household invite landing: matching local ledger → open dependent profile; new device → dependent onboarding (passkey → standalone scoped wallet); different existing wallet → safe refusal; same-device standalone → passkey unlock |
 | `/activity` | Monthly net summary + Money in / Money out + 7-day bars; All / My Spend / Allowances / Refused filters; dependent profiles see only their key’s receipts |

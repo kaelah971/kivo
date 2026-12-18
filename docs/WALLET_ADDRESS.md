@@ -55,7 +55,7 @@ Normalisation: `isValidFiberAddress` checks `/^0x0[23][0-9a-f]{64}$/`; missing/i
 - `src/app/me/page.tsx`, You card (name, member since, address, Copy, QR, stats) + Passkey & lock card.
 - `src/app/pay/page.tsx`, Receive tab Fiber address card.
 - `src/app/shop/page.tsx`, Today Shop balance card + Withdraw sheet, Shop address card, More status rows.
-- **`src/lib/shop.ts`, `src/lib/fiber/types.ts`, `src/components/ReceiptModal.tsx`, `src/components/TxRow.tsx`, `src/app/activity/page.tsx`**, shop balance/address fields, terminals/pairing helpers, `shop_withdraw` type + receipts/labels/summary exclusion. Teal card system: `src/components/TealCard.tsx` used by `SavingsPotCard`, `DollarCardVisual`, `BalanceCard`, Me You card, Receive address card, Shop balance + Shop address cards.
+Teal card system: `src/components/TealCard.tsx` used by `SavingsPotCard`, `DollarCardVisual`, Me You card, Receive address card, Shop balance + Shop address cards (Home now uses the light playful hero instead of `BalanceCard`).
 
 ## Verification
 

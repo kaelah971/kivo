@@ -14,10 +14,10 @@ Inspired by the Ren “Add money, send USD to your address” screen and the Kov
 
 ## Entry points
 
-- **Home (owner only)**, a pair of tiles right under the teal Available balance card:
-  - **Add money**, “Send on Fiber to your address” → opens the Add money sheet.
-  - **Cash out** *(Soon chip)*, “To your bank or mobile money” → opens the Cash out sheet.
-- The teal balance card’s **Add** button opens the Add money sheet too (`BalanceCard` accepts `onAddMoney`; without it, the old `/faucet` link remains).
+- **Home (owner only)**: the action pills row under the big balance has **Add money** (orange pill) and **Cash out** (light pill with a Soon chip):
+  - **Add money** opens the Add money sheet.
+  - **Cash out** opens the Cash out roadmap sheet.
+- (The old teal balance card `BalanceCard` is no longer rendered on Home, the playful hero replaced it, but it still accepts `onAddMoney`.)
 - Dependent profiles don’t see the tiles (no owner balance to top up or cash out); the `/faucet` page keeps its existing dependent guard.
 
 ## Add money sheet
