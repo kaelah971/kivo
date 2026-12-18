@@ -1,0 +1,80 @@
+# Live Fiber Testnet demo — local setup notes
+
+Kivo's hosted Vercel demo runs in **Interactive Sandbox** mode. This document records the **local two-node Fiber Testnet setup** used to verify **Live Fiber Testnet** mode end-to-end (receipts with real payment hashes, measured latency, and a funded channel on Nervos CKB Testnet).
+
+> Everything here is **Testnet** only. "Test Dollars" are demo USD units; in this live configuration **1 Test Dollar maps to 1 CKB base unit** (`FIBER_LIVE_UNITS_PER_USD=100000000`). No real money is involved.
+
+## Topology
+
+| Role | Node name | RPC | P2P | Testnet address (secp256k1) |
+|---|---|---|---|---|
+| Owner (payer) | `kivo-owner` | `http://127.0.0.1:8227` | `/ip4/0.0.0.0/tcp/8228` | `ckt1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsq2whsr57dh294mjcsnz46mydzj6936q6rc9z9378` |
+| Recipient (payee) | `kivo-recipient` | `http://127.0.0.1:8237` | `/ip4/127.0.0.1/tcp/8238` | `ckt1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqtatw95kssefucs7p27wlshku5qf7gq73s2uqus5` |
+
+- Node software: **Fiber `fnn` v0.10.1** (Windows x86_64 release).
+- Node public keys: owner `0261629850f02820bb19dabc09ae85f93ac169a83325555fc05442cfff11fa3fce`, recipient `022c1cd1333b60fb2397540b98bdb21c28b120f654f9976025e0c9021661b2ed52`.
+- Channel: `0xcfd42bd25b698d2c17c35d8800a0e9781ab6019f814ca09685cea89c0964252b`, outpoint `0x13f021518af36a59e5f2a8fac8994b6b48bc1a66c286e41eb71d47c09a12111100000000`, state `ChannelReady`, capacity **500 CKB** (V2 reserve 100 CKB deducted from opener spendable side).
+- Funding: owner address claimed **100,000 test CKB** from `https://faucet.nervos.org`; recipient address received **20,000 test CKB** via an on-chain testnet transfer from the owner key.
+- Balances after four live Kivo payments ($1.00 owner send + $1.50 × 3 allowance spends): owner local **396 CKB**, recipient local **4 CKB**. The channel still has room for demo spends.
+
+Private key files live outside this repository, in `C:\dev\kivo-fiber\node1\ckb\key` and `C:\dev\kivo-fiber\node2\ckb\key` — never commit them.
+
+## Files outside the repo (local machine)
+
+```text
+C:\dev\kivo-fiber\
+├── tools\            # fnn.exe, fnn-cli.exe, ckb-cli, transfer helper, setup scripts
+├── node1\            # owner: fnn.exe, fnn-cli.exe, config.yml, ckb\key, fiber\ store
+└── node2\            # recipient: same layout, RPC 8237 / P2P 8238
+```
+
+Node configs are copies of the release's `config/testnet/config.yml` with only these edits:
+
+- **node1:** `announced_node_name: "kivo-owner"` (RPC `127.0.0.1:8227`, P2P `0.0.0.0:8228` unchanged).
+- **node2:** `listening_addr: "/ip4/127.0.0.1/tcp/8238"`, `rpc.listening_addr: "127.0.0.1:8237"`, `announced_node_name: "kivo-recipient"`.
+
+## Starting the demo from cold
+
+1. **Start both nodes** (two terminals):
+
+```powershell
+# Terminal 1 — owner
+cd C:\dev\kivo-fiber\node1
+$env:FIBER_SECRET_KEY_PASSWORD='kivo-demo-pass'; $env:RUST_LOG='info'
+.\fnn.exe -c config.yml -d .
+
+# Terminal 2 — recipient
+cd C:\dev\kivo-fiber\node2
+$env:FIBER_SECRET_KEY_PASSWORD='kivo-demo-pass'; $env:RUST_LOG='info'
+.\fnn.exe -c config.yml -d .
+```
+
+2. **Check both RPCs answer** `node_info` (ports 8227 and 8237). The channel reconnects automatically (peers reconnect; both nodes still know each other via channel); if it does not, connect and reopen using `C:\dev\kivo-fiber\tools\setup_channel.py`.
+
+3. **`.env.local`** in `C:\dev\kivo` (gitignored):
+
+```bash
+FIBER_OWNER_RPC_URL=http://127.0.0.1:8227
+FIBER_RECIPIENT_RPC_URL=http://127.0.0.1:8237
+FIBER_LIVE_UNITS_PER_USD=100000000
+FIBER_LIVE_CURRENCY=Fibt
+```
+
+4. **Start Kivo** (`npm run build && npm start`, or `npm run dev`). Open http://localhost:3000. The header badge shows **Live Fiber Testnet**; **Me → Fiber Network** shows both nodes reachable with 1/1 channels ready.
+
+5. Use the **Keys** tab → `Spend $1.50` → real Fiber payment settles; the receipt shows **Live Fiber Testnet**, measured latency (~200 ms), measured routing fee and the node's payment hash.
+
+## Verification evidence (local live run)
+
+- `GET /api/fiber/status` → `"mode": "live"`, owner `kivo-owner` v0.10.1 / recipient `kivo-recipient` v0.10.1, `channelCount: 1`, `readyChannels: 1`.
+- Owner send $1.00 → `{"status":"settled","mode":"live","paymentHash":"0x7fd9a84870ba8ebee6419fca345ae37aa506fc8af41e611bcf8e8dbbd9d5eeee","latencyMs":226,"routingFeeUsd":0}`.
+- Allowance spend $1.50 (Sam → Campus Cafe) → `{"status":"settled","mode":"live","paymentHash":"0x48e56b718226c18d0f190f1608c062e39bb4b271ec5858942f469a4af93d0483","latencyMs":203,"routingFeeUsd":0}`.
+- Browser E2E (Playwright, `shots/live-01-home.png` … `live-06-me.png`): live badge on Home → `Spend $1.50` → receipt shows **Live Fiber Testnet**, 205 ms, hash `0xb3ff2c7b6aa81761e999c2f9011d0bea895fff2fbb408d469e25397a3b8eea3e` → `Try $12.00` refused by Policy Layer with no payment → live Fiber invoice generated for the Receive QR (`fibt1…`, 368 chars) → Me shows both nodes reachable.
+- Channel balances on CKB Testnet moved from `local 400 / remote 0` to `local 396 / remote 4` CKB after the live payments.
+
+## Limits / notes for the demo video
+
+- The hosted Vercel demo (https://kivo-ashen.vercel.app) cannot reach local nodes and stays in **Interactive Sandbox** mode. Live mode is the same app running locally with the two `fnn` nodes above.
+- The owner's receiver-side channel liquidity is 396 CKB; that is far more than the $1.50–$12 demo spends (Test Dollars are cents-scale in CKB terms under the 1:1 unit mapping).
+- Amounts sent over the live channel are CKB (native testnet); currency code is `Fibt`. The sandbox/test receipts are labelled; live receipts show the real `payment_hash` returned by `payment.get_payment`.
+- Pudge faucet limits claims to one per IP per 24h (100,000 CKB max per claim option); the recipient was funded by a normal testnet transfer from the owner key instead of a second claim.

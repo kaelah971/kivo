@@ -26,7 +26,7 @@ Built for the CKBoost *Show Me the Use Case: Fiber Network Product Hackathon*.
 
 ```bash
 npm install
-cp .env.example .env.local   # optional — defaults target local fnn nodes on 8227/8228
+cp .env.example .env.local   # optional - defaults target local fnn nodes on 8227 (owner) / 8237 (recipient)
 npm run dev                  # http://localhost:3000
 ```
 
@@ -65,13 +65,15 @@ Kivo probes the owner node's `node_info` (2-second timeout).
 
 Kivo targets the Fiber `fnn` JSON-RPC schema (`node_info`, `list_channels`, `new_invoice`, `send_payment`, `get_payment`).
 
-1. Run a local two-node testnet setup: **Owner node** on `http://127.0.0.1:8227` and **Recipient node** on `http://127.0.0.1:8228`, connected by a funded testnet channel. Follow Fiber's official quick starts: [Basic Transfer](https://www.fiber.world/docs/quick-start/basic-transfer) · [Transfer Stablecoins](https://www.fiber.world/docs/quick-start/transfer-stablecoin) · [Network Resources](https://www.fiber.world/docs/quick-start/network-resources).
+> **Verified live locally (18 Dec 2026):** two `fnn` v0.10.1 testnet nodes (`kivo-owner` RPC 8227 / `kivo-recipient` RPC 8237) with a funded **500 CKB** channel settled live Kivo payments in ~200 ms with real payment hashes (e.g. `0xb3ff2c7b6aa81761e999c2f9011d0bea895fff2fbb408d469e25397a3b8eea3e`), while Policy Layer refusals dispatched nothing to the node. Topology, restart commands and evidence: [docs/LIVE_FIBER_DEMO.md](docs/LIVE_FIBER_DEMO.md) · live screenshots: [shots/live-01-home.png](shots/live-01-home.png), [shots/live-02-receipt.png](shots/live-02-receipt.png), [shots/live-04-receive.png](shots/live-04-receive.png).
+
+1. Run a local two-node testnet setup: **Node 1 (owner)** on RPC `http://127.0.0.1:8227` / P2P `8228` and **Node 2 (recipient)** on RPC `http://127.0.0.1:8237` / P2P `8238` (the standard Fiber quick-start port layout), connected by a funded testnet channel. Follow Fiber's official quick starts: [Basic Transfer](https://www.fiber.world/docs/quick-start/basic-transfer) · [Transfer Stablecoins](https://www.fiber.world/docs/quick-start/transfer-stablecoin) · [Network Resources](https://www.fiber.world/docs/quick-start/network-resources).
 2. Fund both nodes from the faucets: [CKB Testnet faucet](https://faucet.nervos.org) and [cWBTC faucet](https://faucet-cwbtc.ckb.dev). Testnet reality: public nodes require **500 CKB or 10 cWBTC** minimum channel funding and V2 channels reserve **100 CKB per side**.
 3. Set `.env.local`:
 
 ```bash
 FIBER_OWNER_RPC_URL=http://127.0.0.1:8227
-FIBER_RECIPIENT_RPC_URL=http://127.0.0.1:8228
+FIBER_RECIPIENT_RPC_URL=http://127.0.0.1:8237
 FIBER_LIVE_UNITS_PER_USD=100000000   # 8 decimals: 1 Test Dollar = 1 CKB unit-equivalent by default
 FIBER_LIVE_CURRENCY=Fibt
 # For a UDT channel (e.g. testnet cWBTC), uncomment FIBER_LIVE_UDT_TYPE_SCRIPT in .env.example

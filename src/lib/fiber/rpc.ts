@@ -1,8 +1,8 @@
 /**
  * Minimal JSON-RPC 2.0 client for local Fiber (fnn) nodes.
  * Server-side only (API routes). Defaults target a local two-node testnet setup:
- *   Owner node      http://127.0.0.1:8227
- *   Recipient node  http://127.0.0.1:8228
+ *   Owner node      http://127.0.0.1:8227  (P2P 8228)
+ *   Recipient node  http://127.0.0.1:8237  (P2P 8238)
  */
 
 export type FiberRpcErrorKind = 'network' | 'http' | 'rpc' | 'parse';
@@ -36,7 +36,7 @@ export interface FiberConfig {
 
 export function getFiberConfig(): FiberConfig {
   const ownerUrl = (process.env.FIBER_OWNER_RPC_URL?.trim() || 'http://127.0.0.1:8227').replace(/\/+$/, '');
-  const recipientUrl = (process.env.FIBER_RECIPIENT_RPC_URL?.trim() || 'http://127.0.0.1:8228').replace(/\/+$/, '');
+  const recipientUrl = (process.env.FIBER_RECIPIENT_RPC_URL?.trim() || 'http://127.0.0.1:8237').replace(/\/+$/, '');
   const unitsRaw = Number(process.env.FIBER_LIVE_UNITS_PER_USD ?? '100000000');
   const unitsPerUsd = Number.isFinite(unitsRaw) && unitsRaw > 0 ? BigInt(Math.round(unitsRaw)) : BigInt(100000000);
   const currency = process.env.FIBER_LIVE_CURRENCY?.trim() || 'Fibt';
