@@ -76,6 +76,12 @@ function OwnerHome() {
   const wholeStr = new Intl.NumberFormat('en-US').format(wholeNum);
   const frac =
     info.decimals > 0 ? String(Math.round((rawBalance - wholeNum) * 100)).padStart(2, '0') : null;
+  /* Fit the hero amount to the space left of the tick dial so long amounts
+     (e.g. ₦104,000 or Rp1,053,000) shrink instead of covering the dial. */
+  const amountLabel = `${info.symbol}${wholeStr}`;
+  const widthUnits = amountLabel.length * 0.62 + (frac !== null ? 0.93 : 0);
+  const mainSize = Math.max(24, Math.min(60, Math.floor(268 / widthUnits)));
+  const fracSize = Math.max(14, Math.round(mainSize * 0.5));
 
   const avatar = avatarFor(ownerName);
   const totalSaved = savings.personal.balanceUsd + savings.family.balanceUsd;
@@ -132,14 +138,19 @@ function OwnerHome() {
           Available balance
         </p>
         <div className="mt-1.5 flex items-end justify-between gap-2">
-          <div className="min-w-0">
-            <p className="tabular flex items-baseline font-extrabold leading-[0.85] tracking-[-0.055em] text-cream">
-              <span className="text-[60px]">
+          <div className="min-w-0 flex-1">
+            <p className="tabular flex flex-nowrap items-baseline font-extrabold leading-[0.85] tracking-[-0.055em] text-cream">
+              <span className="whitespace-nowrap" style={{ fontSize: `${mainSize}px` }}>
                 {info.symbol}
                 {wholeStr}
               </span>
               {frac !== null ? (
-                <span className="text-[30px] tracking-[-0.04em]">.{frac}</span>
+                <span
+                  className="whitespace-nowrap tracking-[-0.04em]"
+                  style={{ fontSize: `${fracSize}px` }}
+                >
+                  .{frac}
+                </span>
               ) : null}
             </p>
             <p className="mt-3 inline-flex flex-wrap items-center gap-x-1.5 rounded-full bg-white/85 px-3.5 py-1.5 text-[12px] font-semibold text-cream-dim shadow-[0_8px_20px_-14px_rgba(70,45,10,0.45)]">
@@ -220,14 +231,14 @@ function OwnerHome() {
           aria-label="Cash out"
           className="group flex flex-col items-center gap-1.5 rounded-3xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/70"
         >
-          <span className="flex h-[46px] w-full items-center justify-center rounded-full bg-white text-cream shadow-[0_10px_18px_-12px_rgba(70,45,10,0.45)] transition-transform group-active:scale-95">
+          <span className="relative flex h-[46px] w-full items-center justify-center rounded-full bg-white text-cream shadow-[0_10px_18px_-12px_rgba(70,45,10,0.45)] transition-transform group-active:scale-95">
             <ArrowUpFromLine className="h-[19px] w-[19px]" strokeWidth={2.4} />
-          </span>
-          <span className="flex items-center gap-1 text-[11px] font-extrabold text-cream-dim">
-            Cash out
-            <span className="rounded-full bg-warn/10 px-1.5 py-px text-[8px] font-extrabold uppercase tracking-[0.06em] text-warn">
+            <span className="absolute -top-1.5 right-0.5 rounded-full bg-warn px-1.5 py-[2px] text-[7.5px] font-extrabold uppercase leading-none tracking-[0.06em] text-white shadow-[0_4px_8px_-4px_rgba(180,83,9,0.6)]">
               Soon
             </span>
+          </span>
+          <span className="whitespace-nowrap text-[11px] font-extrabold text-cream-dim">
+            Cash out
           </span>
         </button>
       </section>
