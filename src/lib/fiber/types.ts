@@ -120,6 +120,20 @@ export interface FiberNodeSummary {
   error?: string;
 }
 
+/** Live owner-node channel position, in testnet CKB (1 CKB = 100,000,000 shannons). */
+export interface FiberChannelSummary {
+  channelId?: string;
+  state: string;
+  ready: boolean;
+  /** Your node's spendable side of the channel. */
+  localCkb: number;
+  /** The peer node's side of the channel. */
+  remoteCkb: number;
+  /** localCkb + remoteCkb (spendable in the channel). */
+  totalCkb: number;
+  peerPubkey?: string;
+}
+
 export interface FiberStatusResponse {
   mode: FiberMode;
   checkedAt: string;
@@ -130,6 +144,10 @@ export interface FiberStatusResponse {
     owner: string;
     recipient: string;
   };
+  /** Owner node's channel position in CKB (live mode only). */
+  channel?: FiberChannelSummary;
+  /** Owner node's on-chain CKB testnet address for funding (live mode only). */
+  ownerCkbAddress?: string;
 }
 
 export interface SettledPaymentResponse {

@@ -131,7 +131,10 @@ export default function FaucetPage() {
           </p>
           {fiberMode === 'live' ? (
             <p className="mt-2 text-[11px] font-semibold text-mint">
-              Live Fiber Testnet node detected right now.
+              Live Fiber Testnet node detected right now.{' '}
+              <Link href="/ckb" className="font-extrabold text-butter-300 underline-offset-2 hover:underline">
+                See CKB &amp; channel
+              </Link>
             </p>
           ) : null}
         </div>

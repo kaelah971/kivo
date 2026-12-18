@@ -282,7 +282,7 @@ export default function ReceiptModal() {
                       ? 'Interactive Sandbox receipt, simulated for this demo. No testnet funds moved. Start local fnn nodes to settle live over Fiber Testnet.'
                       : isReceive
                         ? 'Live Fiber Testnet, a one-time Fiber invoice for your wallet was paid and confirmed by the recipient node. The payment hash below is real.'
-                        : 'Live Fiber Testnet, settled over Fiber channels. Every value below was returned by the node.'}
+                        : 'Live Fiber Testnet, settled over Fiber channels in test CKB (1 Test Dollar = 1 CKB). Every value below was returned by the node.'}
             </span>
           </div>
         )}

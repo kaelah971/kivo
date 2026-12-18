@@ -145,7 +145,12 @@ function OwnerHome() {
             <p className="mt-3 inline-flex flex-wrap items-center gap-x-1.5 rounded-full bg-white/85 px-3.5 py-1.5 text-[12px] font-semibold text-cream-dim shadow-[0_8px_20px_-14px_rgba(70,45,10,0.45)]">
               <span className="font-extrabold text-cream">{formatUsd(balanceUsd)} Test Dollars</span>
               <span className="text-cream-mute">·</span>
-              <span>Fiber Channel</span>
+              <Link
+                href="/ckb"
+                className="inline-flex items-center gap-0.5 rounded-full font-extrabold text-butter-300 transition-colors hover:text-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/70"
+              >
+                Fiber Channel <ChevronRight className="h-3 w-3" />
+              </Link>
             </p>
           </div>
           {/* Playful tick-dial with coin */}

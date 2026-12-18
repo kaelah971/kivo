@@ -32,6 +32,19 @@ export interface FiberConfig {
   currency: string;
   udtTypeScript: FiberUdtTypeScript | null;
   statusTimeoutMs: number;
+  /** Owner node's on-chain CKB testnet address (L1) for funding, when configured. */
+  ownerCkbAddress: string;
+}
+
+/** Convert a shannon amount (hex string or number) to CKB with 2 decimals. */
+export function shannonsToCkb(value: string | number | undefined | null): number {
+  if (value === undefined || value === null) return 0;
+  try {
+    const raw = typeof value === 'number' ? BigInt(Math.trunc(value)) : BigInt(value.trim());
+    return Math.round((Number(raw) / 1e8 + Number.EPSILON) * 100) / 100;
+  } catch {
+    return 0;
+  }
 }
 
 export function getFiberConfig(): FiberConfig {
@@ -54,7 +67,8 @@ export function getFiberConfig(): FiberConfig {
   }
   const timeoutRaw = Number(process.env.FIBER_STATUS_TIMEOUT_MS ?? '2000');
   const statusTimeoutMs = Number.isFinite(timeoutRaw) && timeoutRaw >= 250 ? Math.round(timeoutRaw) : 2000;
-  return { ownerUrl, recipientUrl, unitsPerUsd, currency, udtTypeScript, statusTimeoutMs };
+  const ownerCkbAddress = process.env.FIBER_OWNER_CKB_ADDRESS?.trim() || '';
+  return { ownerUrl, recipientUrl, unitsPerUsd, currency, udtTypeScript, statusTimeoutMs, ownerCkbAddress };
 }
 
 export function usdToLiveUnits(amountUsd: number, config = getFiberConfig()): bigint {
@@ -134,6 +148,8 @@ export interface FiberChannel {
   local_balance?: string;
   remote_balance?: string;
   enabled?: boolean;
+  /** Peer node pubkey. */
+  pubkey?: string;
 }
 
 export interface FiberListChannelsResult {

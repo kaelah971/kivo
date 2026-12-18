@@ -602,6 +602,31 @@ export default function MePage() {
         {checkedLabel ? (
           <p className="mt-2 text-[10.5px] text-cream-mute">Last checked {checkedLabel}</p>
         ) : null}
+
+        <Link
+          href="/ckb"
+          className="mt-3 flex items-center justify-between gap-3 rounded-2xl border border-black/[0.06] bg-white px-3.5 py-3 transition-colors hover:bg-butter/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/70"
+        >
+          <span className="flex min-w-0 items-center gap-2.5">
+            <span
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-[#FFD64F] text-[17px] leading-none"
+              aria-hidden="true"
+            >
+              🪙
+            </span>
+            <span className="min-w-0">
+              <span className="block text-[12.5px] font-extrabold text-cream">
+                CKB &amp; Fiber channel
+              </span>
+              <span className="block truncate text-[11px] font-semibold text-cream-mute">
+                {status?.channel
+                  ? `${status.channel.localCkb.toFixed(2)} CKB your side · ${status.channel.remoteCkb.toFixed(2)} CKB other side`
+                  : 'See what backs your Test Dollars'}
+              </span>
+            </span>
+          </span>
+          <ChevronRight className="h-4 w-4 shrink-0 text-cream-mute" />
+        </Link>
       </section>
 
       {/* Reset demo (only in explicit demo mode) */}

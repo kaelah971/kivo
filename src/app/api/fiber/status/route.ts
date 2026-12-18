@@ -4,10 +4,36 @@ import {
   getFiberConfig,
   listChannels,
   nodeInfo,
+  shannonsToCkb,
   toNumber,
   type FiberChannel,
 } from '@/lib/fiber/rpc';
-import type { FiberNodeSummary, FiberStatusResponse } from '@/lib/fiber/types';
+import type {
+  FiberChannelSummary,
+  FiberNodeSummary,
+  FiberStatusResponse,
+} from '@/lib/fiber/types';
+
+/** Pick the primary channel and express its balances in testnet CKB. */
+function summarizeChannel(channels: FiberChannel[]): FiberChannelSummary | undefined {
+  if (!channels.length) return undefined;
+  const preferred =
+    channels.find((c) => /ready/i.test(channelStateName(c)) && c.enabled !== false) ??
+    channels.find((c) => c.enabled !== false) ??
+    channels[0];
+  const state = channelStateName(preferred) || 'Unknown';
+  const localCkb = shannonsToCkb(preferred.local_balance);
+  const remoteCkb = shannonsToCkb(preferred.remote_balance);
+  return {
+    channelId: preferred.channel_id,
+    state,
+    ready: /ready/i.test(state),
+    localCkb,
+    remoteCkb,
+    totalCkb: Math.round((localCkb + remoteCkb + Number.EPSILON) * 100) / 100,
+    peerPubkey: preferred.pubkey,
+  };
+}
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -72,6 +98,10 @@ export async function GET() {
       owner: config.ownerUrl,
       recipient: config.recipientUrl,
     },
+    ...(mode === 'live' ? { channel: summarizeChannel(owner.channels) } : {}),
+    ...(mode === 'live' && config.ownerCkbAddress
+      ? { ownerCkbAddress: config.ownerCkbAddress }
+      : {}),
   };
 
   return NextResponse.json(body, {
