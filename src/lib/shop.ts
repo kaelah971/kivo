@@ -16,11 +16,52 @@ import type { WalletTransaction } from './fiber/types';
 export const SHOP_DEFAULT_PER_SALE_USD = 25;
 export const SHOP_DEFAULT_DAILY_USD = 100;
 export const SHOP_MAX_PRODUCTS = 24;
+export const SHOP_MAX_TERMINALS = 8;
+export const SHOP_PAIRING_TTL_MS = 10 * 60 * 1000;
+const PAIRING_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 export interface ShopProduct {
   id: string;
   name: string;
   priceUsd: number;
+}
+
+/** A paired phone / helper with its own key and tighter limits (handover of till authority). */
+export interface ShopTerminal {
+  id: string;
+  /** Family Allowance key id bound to this terminal. */
+  keyId: string;
+  name: string;
+  perSaleLimitUsd: number;
+  dailyLimitUsd: number;
+  pairedAt: string;
+}
+
+/** A one-time pairing code shown on the owner's screen (QR + 6 characters, 10 min TTL). */
+export interface PendingPairing {
+  code: string;
+  keyId: string;
+  name: string;
+  perSaleLimitUsd: number;
+  dailyLimitUsd: number;
+  createdAt: string;
+  expiresAt: string;
+}
+
+export function generatePairingCode(): string {
+  let code = '';
+  for (let i = 0; i < 6; i += 1) {
+    let idx = 0;
+    if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+      const buf = new Uint8Array(1);
+      crypto.getRandomValues(buf);
+      idx = buf[0] % PAIRING_ALPHABET.length;
+    } else {
+      idx = Math.floor(Math.random() * PAIRING_ALPHABET.length);
+    }
+    code += PAIRING_ALPHABET[idx];
+  }
+  return code;
 }
 
 export interface ShopState {
@@ -32,12 +73,43 @@ export interface ShopState {
   perSaleLimitUsd: number;
   dailyLimitUsd: number;
   products: ShopProduct[];
-  /** Allowance key id of the family member allowed to use the till (own-key helper). */
-  helperKeyId: string | null;
+  /** Paired phones / helpers that can take payments with their own tighter limits. */
+  terminals: ShopTerminal[];
+  /** Outstanding one-time pairing code (shown on the owner's screen, expires in 10 minutes). */
+  pendingPairing: PendingPairing | null;
+  /** Stall (menu on a link/QR) has been opened. */
+  stallOpen: boolean;
   /** Shop's own balance (Test Dollars) — till sales credit this; owner withdraws to main Kivo balance. */
   balanceUsd: number;
   /** Fiber-style test wallet address for this shop (shown with QR + copy). */
   address: string;
+}
+
+export interface ShopSalesTodaySummary {
+  totalUsd: number;
+  count: number;
+  averageUsd: number;
+}
+
+/** Settled shop sales taken today by a specific terminal (allowance key). */
+export function shopTerminalSalesToday(
+  txs: WalletTransaction[],
+  sellerKeyId: string,
+  now: Date = new Date(),
+): number {
+  let total = 0;
+  for (const tx of txs) {
+    if (tx.type !== 'shop_sale' || tx.status !== 'settled' || tx.sellerKeyId !== sellerKeyId) continue;
+    const d = new Date(tx.timestamp);
+    if (
+      d.getFullYear() === now.getFullYear() &&
+      d.getMonth() === now.getMonth() &&
+      d.getDate() === now.getDate()
+    ) {
+      total += Math.abs(tx.amountUsd);
+    }
+  }
+  return Math.round(total * 100) / 100;
 }
 
 export interface StallPayload {

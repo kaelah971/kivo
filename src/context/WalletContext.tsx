@@ -35,9 +35,15 @@ import {
   SHOP_DEFAULT_DAILY_USD,
   SHOP_DEFAULT_PER_SALE_USD,
   SHOP_MAX_PRODUCTS,
+  SHOP_MAX_TERMINALS,
+  SHOP_PAIRING_TTL_MS,
+  generatePairingCode,
   shopSalesToday,
+  shopTerminalSalesToday,
+  type PendingPairing,
   type ShopProduct,
   type ShopState,
+  type ShopTerminal,
 } from '@/lib/shop';
 import { generateFiberAddress, isValidFiberAddress } from '@/lib/address';
 import { shortName } from '@/lib/format';
@@ -254,7 +260,17 @@ export interface WalletContextValue {
   setShopPaused: (paused: boolean) => void;
   addShopProduct: (input: { name: string; priceUsd: number }) => { ok: boolean; error?: string };
   removeShopProduct: (productId: string) => void;
-  setShopHelper: (keyId: string | null) => { ok: boolean; error?: string };
+  openShopStall: (input: { name?: string; tagline?: string }) => { ok: boolean; error?: string };
+  /** Current dependent profile's paired terminal (null for owner, unpaired helpers or standalone). */
+  shopTerminal: ShopTerminal | null;
+  createShopPairing: (input: {
+    keyId: string;
+    name: string;
+    perSaleLimitUsd: number;
+    dailyLimitUsd: number;
+  }) => { ok: boolean; code?: string; expiresAt?: string; error?: string };
+  redeemShopPairing: (code: string) => { ok: boolean; error?: string; terminalId?: string };
+  removeShopTerminal: (terminalId: string) => void;
   recordShopSale: (input: { amountUsd: number; note?: string }) => CardPayResult;
   withdrawShopBalance: (amountUsd: number) => CardPayResult;
 
@@ -633,7 +649,7 @@ function normalizeSavings(raw: unknown): SavingsState {
 
 function normalizeShop(raw: unknown): ShopState | null {
   if (!raw || typeof raw !== 'object') return null;
-  const s = raw as Partial<ShopState>;
+  const s = raw as Partial<ShopState> & { helperKeyId?: unknown };
   if (typeof s.id !== 'string' || typeof s.name !== 'string' || !s.name.trim()) return null;
   const perSale = Number(s.perSaleLimitUsd);
   const daily = Number(s.dailyLimitUsd);
@@ -641,10 +657,12 @@ function normalizeShop(raw: unknown): ShopState | null {
     Number.isFinite(perSale) && perSale > 0
       ? Math.min(10000, round2(perSale))
       : SHOP_DEFAULT_PER_SALE_USD;
-  const dailyLimitUsd =
+  const dailyRaw =
     Number.isFinite(daily) && daily > 0
       ? Math.min(100000, round2(daily))
       : SHOP_DEFAULT_DAILY_USD;
+  const dailyLimitUsd = Math.max(perSaleLimitUsd, dailyRaw);
+
   const products: ShopProduct[] = [];
   if (Array.isArray(s.products)) {
     for (const item of s.products) {
@@ -659,18 +677,105 @@ function normalizeShop(raw: unknown): ShopState | null {
       if (products.length >= SHOP_MAX_PRODUCTS) break;
     }
   }
+
+  const openedAt =
+    typeof s.openedAt === 'string' && s.openedAt ? s.openedAt : new Date().toISOString();
+
+  const terminals: ShopTerminal[] = [];
+  const pushTerminal = (rawT: unknown) => {
+    if (!rawT || typeof rawT !== 'object' || terminals.length >= SHOP_MAX_TERMINALS) return;
+    const t = rawT as Partial<ShopTerminal>;
+    if (typeof t.keyId !== 'string' || !t.keyId) return;
+    if (terminals.some((x) => x.keyId === t.keyId)) return;
+    const tPerSale = Number(t.perSaleLimitUsd);
+    const tDaily = Number(t.dailyLimitUsd);
+    const ps =
+      Number.isFinite(tPerSale) && tPerSale > 0
+        ? Math.min(perSaleLimitUsd, round2(tPerSale))
+        : perSaleLimitUsd;
+    const dlRaw =
+      Number.isFinite(tDaily) && tDaily > 0
+        ? Math.min(dailyLimitUsd, round2(tDaily))
+        : dailyLimitUsd;
+    terminals.push({
+      id: typeof t.id === 'string' && t.id ? t.id : makeId('term'),
+      keyId: t.keyId,
+      name:
+        typeof t.name === 'string' && t.name.trim()
+          ? t.name.trim().slice(0, 40)
+          : 'Paired phone',
+      perSaleLimitUsd: ps,
+      dailyLimitUsd: Math.max(ps, dlRaw),
+      pairedAt: typeof t.pairedAt === 'string' && t.pairedAt ? t.pairedAt : openedAt,
+    });
+  };
+  if (Array.isArray(s.terminals)) {
+    for (const t of s.terminals) pushTerminal(t);
+  }
+  // Migration: older builds stored a single helperKeyId → treat it as a paired terminal.
+  if (terminals.length === 0 && typeof s.helperKeyId === 'string' && s.helperKeyId) {
+    pushTerminal({
+      keyId: s.helperKeyId,
+      name: 'Paired phone',
+      perSaleLimitUsd,
+      dailyLimitUsd,
+      pairedAt: openedAt,
+    });
+  }
+
+  let pendingPairing: PendingPairing | null = null;
+  const pp = s.pendingPairing as Partial<PendingPairing> | null | undefined;
+  if (pp && typeof pp === 'object') {
+    const code = typeof pp.code === 'string' ? pp.code.trim().toUpperCase() : '';
+    const keyId = typeof pp.keyId === 'string' ? pp.keyId : '';
+    const name = typeof pp.name === 'string' ? pp.name.trim().slice(0, 40) : '';
+    const exp = typeof pp.expiresAt === 'string' ? new Date(pp.expiresAt).getTime() : NaN;
+    const ps = Number(pp.perSaleLimitUsd);
+    const dl = Number(pp.dailyLimitUsd);
+    if (
+      /^[A-Z0-9]{6}$/.test(code) &&
+      keyId &&
+      name &&
+      Number.isFinite(exp) &&
+      Number.isFinite(ps) &&
+      Number.isFinite(dl) &&
+      ps > 0 &&
+      dl >= ps
+    ) {
+      const cleanPs = Math.min(perSaleLimitUsd, round2(ps));
+      pendingPairing = {
+        code,
+        keyId,
+        name,
+        perSaleLimitUsd: cleanPs,
+        dailyLimitUsd: Math.max(cleanPs, Math.min(dailyLimitUsd, round2(dl))),
+        createdAt:
+          typeof pp.createdAt === 'string' && pp.createdAt
+            ? pp.createdAt
+            : new Date().toISOString(),
+        expiresAt: new Date(exp).toISOString(),
+      };
+    }
+  }
+
+  const stallOpen = typeof s.stallOpen === 'boolean' ? s.stallOpen : products.length > 0;
+
   return {
     id: s.id,
     name: s.name.trim().slice(0, 40),
     tagline: typeof s.tagline === 'string' ? s.tagline.trim().slice(0, 80) : '',
-    openedAt:
-      typeof s.openedAt === 'string' && s.openedAt ? s.openedAt : new Date().toISOString(),
+    openedAt,
     paused: Boolean(s.paused),
     perSaleLimitUsd,
-    dailyLimitUsd: Math.max(perSaleLimitUsd, dailyLimitUsd),
+    dailyLimitUsd,
     products,
-    helperKeyId: typeof s.helperKeyId === 'string' && s.helperKeyId ? s.helperKeyId : null,
-    balanceUsd: Number.isFinite(Number(s.balanceUsd)) && Number(s.balanceUsd) > 0 ? round2(Number(s.balanceUsd)) : 0,
+    terminals,
+    pendingPairing,
+    stallOpen,
+    balanceUsd:
+      Number.isFinite(Number(s.balanceUsd)) && Number(s.balanceUsd) > 0
+        ? round2(Number(s.balanceUsd))
+        : 0,
     address: isValidFiberAddress(s.address) ? s.address : generateFiberAddress(),
   };
 }
@@ -2060,7 +2165,9 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         perSaleLimitUsd: Math.min(10000, perSale),
         dailyLimitUsd: Math.min(100000, daily),
         products: [],
-        helperKeyId: null,
+        terminals: [],
+        pendingPairing: null,
+        stallOpen: false,
         balanceUsd: 0,
         address: generateFiberAddress(),
       };
@@ -2181,25 +2288,171 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     [notify],
   );
 
-  const setShopHelper = useCallback(
-    (keyId: string | null): { ok: boolean; error?: string } => {
+  const openShopStall = useCallback(
+    (input: { name?: string; tagline?: string }): { ok: boolean; error?: string } => {
       if (activeProfileRef.current.role !== 'owner') {
-        return { ok: false, error: 'Only the shop owner can pair a helper.' };
+        return { ok: false, error: 'Only the shop owner can open the stall.' };
       }
       const current = dataRef.current;
       if (!current.shop) return { ok: false, error: 'Open a shop first.' };
-      if (keyId === null) {
-        setData({ ...current, shop: { ...current.shop, helperKeyId: null } });
-        notify('Helper access removed');
-        return { ok: true };
+      const existing = current.shop;
+      const name =
+        input.name !== undefined ? input.name.trim().slice(0, 40) : existing.name;
+      if (name.length < 2) {
+        return { ok: false, error: 'Give your stall a name (at least 2 characters).' };
       }
-      const key = current.keys.find((k) => k.id === keyId && k.kind === 'allowance');
-      if (!key) {
-        return { ok: false, error: 'Pick a Family Allowance key to pair as helper.' };
-      }
-      setData({ ...current, shop: { ...current.shop, helperKeyId: key.id } });
-      notify(`${shortName(key.label)} paired as shop helper`);
+      const tagline =
+        input.tagline !== undefined ? input.tagline.trim().slice(0, 80) : existing.tagline;
+      setData({
+        ...current,
+        shop: { ...existing, name, tagline, stallOpen: true },
+      });
+      notify(`${name} stall is open`);
       return { ok: true };
+    },
+    [notify],
+  );
+
+  const createShopPairing = useCallback(
+    (input: {
+      keyId: string;
+      name: string;
+      perSaleLimitUsd: number;
+      dailyLimitUsd: number;
+    }): { ok: boolean; code?: string; expiresAt?: string; error?: string } => {
+      if (activeProfileRef.current.role !== 'owner') {
+        return { ok: false, error: 'Only the shop owner can pair a phone.' };
+      }
+      const current = dataRef.current;
+      const shop = current.shop;
+      if (!shop) return { ok: false, error: 'Open a shop first.' };
+      const key = current.keys.find((k) => k.id === input.keyId && k.kind === 'allowance');
+      if (!key) {
+        return { ok: false, error: 'Pick a Family Allowance key for this phone.' };
+      }
+      if (shop.terminals.some((t) => t.keyId === key.id)) {
+        return { ok: false, error: 'That phone/profile is already paired as a terminal.' };
+      }
+      if (shop.terminals.length >= SHOP_MAX_TERMINALS) {
+        return { ok: false, error: `You can pair up to ${SHOP_MAX_TERMINALS} terminals.` };
+      }
+      const name = input.name.trim().slice(0, 40) || `${shortName(key.label)}’s phone`;
+      if (name.length < 2) {
+        return { ok: false, error: 'Give this phone a name (at least 2 characters).' };
+      }
+      const perSale = round2(input.perSaleLimitUsd);
+      const daily = round2(input.dailyLimitUsd);
+      if (!Number.isFinite(perSale) || perSale <= 0) {
+        return { ok: false, error: 'Enter a per-sale limit greater than $0.00.' };
+      }
+      if (!Number.isFinite(daily) || daily <= 0) {
+        return { ok: false, error: 'Enter a daily limit greater than $0.00.' };
+      }
+      if (daily < perSale) {
+        return { ok: false, error: 'Daily limit must be at least the per-sale limit.' };
+      }
+      if (perSale > shop.perSaleLimitUsd) {
+        return {
+          ok: false,
+          error: `Per-sale limit can’t exceed the shop limit (${formatUsd(shop.perSaleLimitUsd)}).`,
+        };
+      }
+      if (daily > shop.dailyLimitUsd) {
+        return {
+          ok: false,
+          error: `Daily limit can’t exceed the shop limit (${formatUsd(shop.dailyLimitUsd)}).`,
+        };
+      }
+      const now = new Date();
+      const code = generatePairingCode();
+      const expiresAt = new Date(now.getTime() + SHOP_PAIRING_TTL_MS).toISOString();
+      const pendingPairing: PendingPairing = {
+        code,
+        keyId: key.id,
+        name,
+        perSaleLimitUsd: perSale,
+        dailyLimitUsd: daily,
+        createdAt: now.toISOString(),
+        expiresAt,
+      };
+      setData({
+        ...current,
+        shop: { ...shop, pendingPairing },
+      });
+      notify(`Pairing code ready for ${name}`);
+      return { ok: true, code, expiresAt };
+    },
+    [notify],
+  );
+
+  const redeemShopPairing = useCallback(
+    (rawCode: string): { ok: boolean; error?: string; terminalId?: string } => {
+      const active = activeProfileRef.current;
+      if (active.role !== 'dependent' || !active.keyId) {
+        return {
+          ok: false,
+          error: 'Switch to the helper’s wallet profile and enter the code there.',
+        };
+      }
+      const current = dataRef.current;
+      const shop = current.shop;
+      if (!shop) return { ok: false, error: 'No shop has been opened yet.' };
+      const pending = shop.pendingPairing;
+      const code = rawCode.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+      if (!pending || !code || code !== pending.code) {
+        return { ok: false, error: 'That pairing code isn’t valid. Ask the owner for a fresh code.' };
+      }
+      if (Date.now() > new Date(pending.expiresAt).getTime()) {
+        setData({ ...current, shop: { ...shop, pendingPairing: null } });
+        return { ok: false, error: 'That code expired — ask the owner for a new code.' };
+      }
+      if (pending.keyId !== active.keyId) {
+        return {
+          ok: false,
+          error: 'This pairing code is for a different family member’s phone.',
+        };
+      }
+      if (shop.terminals.some((t) => t.keyId === active.keyId)) {
+        return { ok: false, error: 'This phone is already paired.' };
+      }
+      if (shop.terminals.length >= SHOP_MAX_TERMINALS) {
+        return { ok: false, error: `You can pair up to ${SHOP_MAX_TERMINALS} terminals.` };
+      }
+      const terminal: ShopTerminal = {
+        id: makeId('term'),
+        keyId: pending.keyId,
+        name: pending.name,
+        perSaleLimitUsd: pending.perSaleLimitUsd,
+        dailyLimitUsd: pending.dailyLimitUsd,
+        pairedAt: new Date().toISOString(),
+      };
+      setData({
+        ...current,
+        shop: {
+          ...shop,
+          terminals: [...shop.terminals, terminal],
+          pendingPairing: null,
+        },
+      });
+      notify(`${pending.name} paired — till ready`);
+      return { ok: true, terminalId: terminal.id };
+    },
+    [notify],
+  );
+
+  const removeShopTerminal = useCallback(
+    (terminalId: string) => {
+      if (activeProfileRef.current.role !== 'owner') return;
+      const current = dataRef.current;
+      if (!current.shop) return;
+      setData({
+        ...current,
+        shop: {
+          ...current.shop,
+          terminals: current.shop.terminals.filter((t) => t.id !== terminalId),
+        },
+      });
+      notify('Terminal removed — access revoked instantly');
     },
     [notify],
   );
@@ -2211,12 +2464,13 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       if (!shop) return { ok: false, error: 'Open a shop first.' };
       const active = activeProfileRef.current;
       let sellerLabel: string | null = null;
+      let terminal: ShopTerminal | null = null;
       if (active.role === 'dependent') {
-        if (!shop.helperKeyId || active.keyId !== shop.helperKeyId) {
-          return { ok: false, error: 'This profile isn’t a paired shop helper.' };
+        terminal = shop.terminals.find((t) => t.keyId === active.keyId) ?? null;
+        if (!terminal) {
+          return { ok: false, error: 'This profile isn’t a paired shop terminal.' };
         }
-        const helperKey = current.keys.find((k) => k.id === active.keyId);
-        sellerLabel = helperKey ? shortName(helperKey.label) : 'Helper';
+        sellerLabel = terminal.name;
       }
       const amount = round2(input.amountUsd);
       if (!Number.isFinite(amount) || amount <= 0) {
@@ -2239,7 +2493,17 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       } else if (round2(spentToday + amount) > shop.dailyLimitUsd) {
         const left = Math.max(0, round2(shop.dailyLimitUsd - spentToday));
         refusalReason = `Blocked: Exceeds shop’s ${formatUsd(shop.dailyLimitUsd)} daily sales limit (${formatUsd(left)} left today).`;
+      } else if (terminal && amount > terminal.perSaleLimitUsd) {
+        refusalReason = `Blocked: Exceeds ${terminal.name}’s ${formatUsd(terminal.perSaleLimitUsd)} per-sale limit.`;
+      } else if (terminal) {
+        const terminalSpent = shopTerminalSalesToday(current.txs, terminal.keyId, now);
+        if (round2(terminalSpent + amount) > terminal.dailyLimitUsd) {
+          const left = Math.max(0, round2(terminal.dailyLimitUsd - terminalSpent));
+          refusalReason = `Blocked: Exceeds ${terminal.name}’s ${formatUsd(terminal.dailyLimitUsd)} daily limit (${formatUsd(left)} left today).`;
+        }
       }
+
+      const sellerKeyId = active.role === 'dependent' ? active.keyId : undefined;
 
       if (refusalReason) {
         const tx: WalletTransaction = {
@@ -2253,6 +2517,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
           latencyMs: 0,
           timestamp: nowIso,
           refusalReason,
+          sellerKeyId,
           mode: 'test',
         };
         setData((prev) => ({ ...prev, txs: [tx, ...prev.txs] }));
@@ -2269,6 +2534,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         routingFeeUsd: 0,
         latencyMs: 0,
         timestamp: nowIso,
+        sellerKeyId,
         mode: 'test',
       };
       setData((prev) =>
@@ -2371,11 +2637,11 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     round2((data.card?.dailyLimitUsd ?? CARD_DAILY_LIMIT_USD) - cardSpentTodayUsd),
   );
   const shopTotals = useMemo(() => shopSalesToday(data.txs), [data.txs]);
-  const isShopHelper = Boolean(
-    data.shop?.helperKeyId &&
-      activeProfile.role === 'dependent' &&
-      activeProfile.keyId === data.shop.helperKeyId,
-  );
+  const shopTerminal = useMemo<ShopTerminal | null>(() => {
+    if (!data.shop || activeProfile.role !== 'dependent' || !activeProfile.keyId) return null;
+    return data.shop.terminals.find((t) => t.keyId === activeProfile.keyId) ?? null;
+  }, [data.shop, activeProfile]);
+  const isShopHelper = Boolean(shopTerminal);
 
   const value = useMemo<WalletContextValue>(
     () => ({
@@ -2429,6 +2695,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       simulateSavingsYield,
       shop: data.shop,
       isShopHelper,
+      shopTerminal,
       shopSalesTodayUsd: shopTotals.totalUsd,
       shopSalesTodayCount: shopTotals.count,
       shopSalesTodayAverageUsd: shopTotals.averageUsd,
@@ -2437,7 +2704,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       setShopPaused,
       addShopProduct,
       removeShopProduct,
-      setShopHelper,
+      openShopStall,
+      createShopPairing,
+      redeemShopPairing,
+      removeShopTerminal,
       recordShopSale,
       withdrawShopBalance,
       rules: data.rules,
@@ -2501,12 +2771,16 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       simulateSavingsYield,
       shopTotals,
       isShopHelper,
+      shopTerminal,
       openShop,
       updateShopSettings,
       setShopPaused,
       addShopProduct,
       removeShopProduct,
-      setShopHelper,
+      openShopStall,
+      createShopPairing,
+      redeemShopPairing,
+      removeShopTerminal,
       recordShopSale,
       withdrawShopBalance,
       updateRules,

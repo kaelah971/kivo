@@ -275,7 +275,7 @@ export default function DependentHome() {
               </span>
               <div className="min-w-0">
                 <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-butter-300">
-                  Shop helper · {shop.name}
+                  Shop terminal · {shop.name}
                 </p>
                 <p className="mt-0.5 text-[13.5px] font-bold text-cream">
                   Take payments at the till

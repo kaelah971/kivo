@@ -2,11 +2,14 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { QRCodeSVG } from 'qrcode.react';
 import {
   ArrowLeft,
   ArrowRight,
   Check,
+  ChevronRight,
+  Code2,
   Copy,
   Info,
   KeyRound,
@@ -18,22 +21,31 @@ import {
   ShieldAlert,
   ShieldCheck,
   ShoppingBag,
+  Smartphone,
   Sparkles,
   Store,
+  UserRound,
   Wallet,
   X,
 } from 'lucide-react';
 import ModeBadge from '@/components/ModeBadge';
 import PageHeader from '@/components/PageHeader';
+import { TEAL_CARD_CLASS, TEAL_DARK_BUTTON_CLASS, TealRings } from '@/components/TealCard';
 import TxRow from '@/components/TxRow';
 import { Sheet } from '@/components/ui';
 import { useWallet } from '@/context/WalletContext';
 import { shortAddress } from '@/lib/address';
 import { formatUsd, round2 } from '@/lib/currency';
 import { cn, shortName } from '@/lib/format';
-import { buildStallLink, SHOP_DEFAULT_DAILY_USD, SHOP_DEFAULT_PER_SALE_USD } from '@/lib/shop';
+import {
+  buildStallLink,
+  SHOP_DEFAULT_DAILY_USD,
+  SHOP_DEFAULT_PER_SALE_USD,
+  shopTerminalSalesToday,
+} from '@/lib/shop';
 
 type ShopTab = 'today' | 'sales' | 'charge' | 'stall' | 'more';
+type PairStep = 'list' | 'form' | 'code';
 
 const KEYPAD_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'del'] as const;
 
@@ -55,12 +67,58 @@ function ErrorAlert({ children }: { children: React.ReactNode }) {
   );
 }
 
+function MenuRow({
+  icon: Icon,
+  title,
+  subtitle,
+  onClick,
+  badge,
+}: {
+  icon: typeof ShoppingBag;
+  title: string;
+  subtitle: string;
+  onClick: () => void;
+  badge?: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left transition-colors hover:bg-white/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
+    >
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-butter-300">
+        <Icon className="h-[18px] w-[18px]" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[13.5px] font-bold text-cream">{title}</span>
+        <span className="mt-0.5 block truncate text-[11px] text-cream-mute">{subtitle}</span>
+      </span>
+      {badge ? (
+        <span className="chip shrink-0 border-butter/25 bg-butter/10 px-2 py-0.5 text-[10px] text-butter-300">
+          {badge}
+        </span>
+      ) : null}
+      <ChevronRight className="h-4 w-4 shrink-0 text-cream-mute" />
+    </button>
+  );
+}
+
 /* ------------------------------------------------------------------ */
-/* Not-a-helper / no-shop guard for dependent profiles                 */
+/* Pairing code / guard for dependent profiles                         */
 /* ------------------------------------------------------------------ */
 
 function HelperGuard() {
-  const { ownerName, isStandalone, shop } = useWallet();
+  const { ownerName, isStandalone, shop, profile, redeemShopPairing } = useWallet();
+  const [code, setCode] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
+  function handlePair(event: FormEvent) {
+    event.preventDefault();
+    setError(null);
+    const res = redeemShopPairing(code);
+    if (!res.ok) setError(res.error ?? 'Could not pair this phone.');
+  }
+
   return (
     <div className="animate-fade-up">
       <PageHeader
@@ -79,17 +137,66 @@ function HelperGuard() {
               ? 'Shops run in the owner wallet'
               : `${ownerName} hasn’t opened a shop yet`
             : isStandalone
-              ? 'Helper access needs the owner’s browser'
+              ? 'Phone pairing needs the owner’s browser'
               : `Shop is run by ${ownerName}`}
         </h2>
         <p className="mt-2 text-[12.5px] leading-relaxed text-cream-dim">
           {!shop
-            ? 'When the owner opens a Kivo Shop, a paired helper key can take payments here — with limits the owner controls.'
+            ? 'When the owner opens a Kivo Shop and shares a phone pairing code, you can pair this profile as a shop terminal — with limits the owner sets.'
             : isStandalone
-              ? 'This device is a scoped allowance wallet. A shop helper key works on the owner’s browser ledger for now; live cross-device helper sync is coming soon.'
-              : `Only a helper key paired by ${ownerName} can use the till. Ask ${ownerName} to pair this allowance key as shop helper in Shop → More — you’ll be able to take payments and nothing else.`}
+              ? 'This device is a scoped allowance wallet. Terminal pairing works on the owner’s browser ledger for now; cross-device phone pairing is coming soon.'
+              : `Ask ${ownerName} for a phone pairing code from Shop → More → Terminals. A paired terminal can take payments and nothing else — it can’t change settings, pair phones or withdraw.`}
         </p>
       </section>
+
+      {shop && profile.role === 'dependent' && !isStandalone ? (
+        <form onSubmit={handlePair} className="card mt-4 p-4" aria-label="Pair this phone as a shop terminal">
+          <div className="flex items-start gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-butter/25 bg-butter/10 text-butter-300">
+              <KeyRound className="h-[18px] w-[18px]" />
+            </span>
+            <div className="min-w-0">
+              <h2 className="text-[14px] font-bold text-cream">Pair this phone as a shop terminal</h2>
+              <p className="mt-1 text-[11.5px] leading-relaxed text-cream-dim">
+                Enter the 6-character code from {ownerName}’s Shop → More → Terminals. This profile
+                becomes a till for {shop.name} with the limits the owner set — it can take
+                payments and nothing else.
+              </p>
+            </div>
+          </div>
+
+          <label htmlFor="terminal-code" className="sr-only">
+            6-character pairing code
+          </label>
+          <input
+            id="terminal-code"
+            value={code}
+            onChange={(e) => {
+              setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6));
+              setError(null);
+            }}
+            placeholder="6-CHAR CODE"
+            autoComplete="off"
+            autoCapitalize="characters"
+            spellCheck={false}
+            maxLength={6}
+            className="field mt-3 h-12 rounded-xl text-center font-mono text-[22px] font-bold uppercase tracking-[0.32em] placeholder:text-[13px] placeholder:tracking-[0.12em]"
+          />
+          {error ? <ErrorAlert>{error}</ErrorAlert> : null}
+          <button
+            type="submit"
+            disabled={code.length !== 6}
+            className="btn-primary mt-3 h-11 w-full text-[13px] disabled:opacity-50"
+          >
+            <KeyRound className="h-4 w-4" /> Pair this phone
+          </button>
+          <p className="mt-2 text-[10.5px] leading-relaxed text-cream-mute">
+            Code works once and expires in 10 minutes. Test pairing works on this browser’s shared
+            ledger; cross-device phone pairing is coming soon.
+          </p>
+        </form>
+      ) : null}
+
       <Link href="/" className="btn-secondary mt-4 flex h-12 w-full items-center justify-center text-[13.5px]">
         <ArrowLeft className="h-4 w-4" /> Back to Home
       </Link>
@@ -133,14 +240,14 @@ function OwnerShopLanding() {
       text: 'Per-sale and daily sales caps are checked before any sale is recorded.',
     },
     {
-      icon: KeyRound,
-      title: 'Helper key — its own key',
-      text: 'A paired family member can take payments and nothing else. Remove in one tap.',
+      icon: Smartphone,
+      title: 'Pair a phone — its own key',
+      text: 'Hand over the till with a one-time code + QR and tighter limits. Remove in one tap.',
     },
     {
       icon: Wallet,
-      title: 'Money lands in your wallet',
-      text: 'Sales credit the owner’s Kivo balance straight away — never the helper’s.',
+      title: 'Money lands in your shop balance',
+      text: 'Sales credit the shop balance, then you withdraw to your main Kivo balance anytime.',
     },
     {
       icon: QrCode,
@@ -158,7 +265,7 @@ function OwnerShopLanding() {
     <div className="animate-fade-up">
       <PageHeader
         title="Shop"
-        subtitle="Take payments into this Kivo wallet while family helps — with limits you control."
+        subtitle="Take payments into your shop balance while family helps — with limits you control."
         backHref="/"
         right={<ModeBadge />}
       />
@@ -174,8 +281,9 @@ function OwnerShopLanding() {
           Open a shop
         </h2>
         <p className="mt-2.5 text-[12.5px] leading-relaxed text-cream-dim">
-          For families running a business for someone abroad or busy: take payments with a helper
-          key, keep every sale visible, and keep control of the money with limits.
+          For families running a business for someone abroad or busy: hand over the till to a
+          paired phone with its own limits, keep every sale visible, and withdraw shop takings to
+          your main Kivo balance whenever you like.
         </p>
 
         <div className="mt-4 space-y-2">
@@ -222,19 +330,15 @@ function OwnerShopLanding() {
             </h2>
             <p className="mt-1 text-[11.5px] leading-relaxed text-cream-dim">
               Kivo doesn’t have a merchant acquiring partner yet, so till sales are simulated Test
-              Dollar credits to your Kivo balance in both the demo wallet and the live app. They
-              are not real customer payments and never Fiber payments. Real merchant acquiring and
-              multi-device order sync are coming soon.
+              Dollar credits to your shop balance in both the demo wallet and the live app. They
+              are not real customer payments and never Fiber payments. Real merchant acquiring,
+              per-shop Fiber receiving and cross-device phone pairing are coming soon.
             </p>
           </div>
         </div>
       </section>
 
-      <Sheet
-        open={sheetOpen}
-        onClose={() => setSheetOpen(false)}
-        title="Open my shop"
-      >
+      <Sheet open={sheetOpen} onClose={() => setSheetOpen(false)} title="Open my shop">
         <form onSubmit={handleOpenSubmit} className="space-y-4 pb-1" noValidate>
           <div className="text-center">
             <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-butter/30 bg-butter/10 text-butter-300">
@@ -245,7 +349,7 @@ function OwnerShopLanding() {
             </h2>
             <p className="mx-auto mt-1.5 max-w-[310px] text-[12px] leading-relaxed text-cream-dim">
               Take payments on this device while family helps — every sale is checked against your
-              limits first.
+              limits first, and credited to the shop balance.
             </p>
           </div>
 
@@ -266,7 +370,10 @@ function OwnerShopLanding() {
 
           <div>
             <label htmlFor="shop-tagline" className="label">
-              A line about it <span className="font-medium normal-case tracking-normal text-cream-mute/80">(optional)</span>
+              A line about it{' '}
+              <span className="font-medium normal-case tracking-normal text-cream-mute/80">
+                (optional)
+              </span>
             </label>
             <input
               id="shop-tagline"
@@ -335,7 +442,7 @@ function OwnerShopLanding() {
 }
 
 /* ------------------------------------------------------------------ */
-/* Owner / helper shop workspace                                       */
+/* Owner / terminal workspace                                          */
 /* ------------------------------------------------------------------ */
 
 function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
@@ -349,15 +456,20 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
     shopSalesTodayUsd,
     shopSalesTodayCount,
     shopSalesTodayAverageUsd,
+    shopTerminal,
     updateShopSettings,
     setShopPaused,
     addShopProduct,
     removeShopProduct,
-    setShopHelper,
+    openShopStall,
+    createShopPairing,
+    removeShopTerminal,
     recordShopSale,
     withdrawShopBalance,
+    openDependent,
     balanceUsd,
   } = useWallet();
+  const router = useRouter();
 
   const [tab, setTab] = useState<ShopTab>('today');
 
@@ -369,6 +481,10 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
   const [productName, setProductName] = useState('');
   const [productPrice, setProductPrice] = useState('');
   const [productError, setProductError] = useState<string | null>(null);
+  const [stallSheetOpen, setStallSheetOpen] = useState(false);
+  const [stallName, setStallName] = useState('');
+  const [stallTagline, setStallTagline] = useState('');
+  const [stallSheetError, setStallSheetError] = useState<string | null>(null);
 
   /* Withdraw shop balance */
   const [withdrawOpen, setWithdrawOpen] = useState(false);
@@ -380,6 +496,19 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
   const [note, setNote] = useState('');
   const [chargeError, setChargeError] = useState<string | null>(null);
 
+  /* Terminals / phone pairing */
+  const [terminalsOpen, setTerminalsOpen] = useState(false);
+  const [pairStep, setPairStep] = useState<PairStep>('list');
+  const [pairName, setPairName] = useState('');
+  const [pairKeyId, setPairKeyId] = useState('');
+  const [pairPerSale, setPairPerSale] = useState('');
+  const [pairDaily, setPairDaily] = useState('');
+  const [pairError, setPairError] = useState<string | null>(null);
+  const [pairTick, setPairTick] = useState(() => Date.now());
+
+  /* Developers (coming soon) */
+  const [developersOpen, setDevelopersOpen] = useState(false);
+
   /* More / settings */
   const [settingsName, setSettingsName] = useState(shop?.name ?? '');
   const [settingsTagline, setSettingsTagline] = useState(shop?.tagline ?? '');
@@ -387,14 +516,17 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
   const [limitsPerSale, setLimitsPerSale] = useState(String(shop?.perSaleLimitUsd ?? ''));
   const [limitsDaily, setLimitsDaily] = useState(String(shop?.dailyLimitUsd ?? ''));
   const [limitsError, setLimitsError] = useState<string | null>(null);
-  const [helperChoice, setHelperChoice] = useState(() =>
-    shop?.helperKeyId ?? keys.find((k) => k.kind === 'allowance')?.id ?? '',
-  );
-  const [helperError, setHelperError] = useState<string | null>(null);
 
   useEffect(() => {
     setOrigin(window.location.origin);
   }, []);
+
+  useEffect(() => {
+    if (!terminalsOpen || pairStep !== 'code') return;
+    setPairTick(Date.now());
+    const id = window.setInterval(() => setPairTick(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [terminalsOpen, pairStep]);
 
   const stallLink = useMemo(() => {
     if (!shop || !origin) return '';
@@ -404,9 +536,20 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
   if (!shop) return null;
 
   const allowanceKeys = keys.filter((k) => k.kind === 'allowance');
-  const helperLabel = shop.helperKeyId
-    ? keys.find((k) => k.id === shop.helperKeyId)?.label ?? null
-    : null;
+  const availableKeys = allowanceKeys.filter(
+    (k) => !shop.terminals.some((t) => t.keyId === k.id),
+  );
+  const terminal = role === 'helper' ? shopTerminal : null;
+  const pending = shop.pendingPairing;
+  const pendingMsLeft = pending ? new Date(pending.expiresAt).getTime() - pairTick : 0;
+  const pendingSecondsLeft = Math.max(0, Math.floor(pendingMsLeft / 1000));
+  const pendingCountdown = `${String(Math.floor(pendingSecondsLeft / 60)).padStart(2, '0')}:${String(
+    pendingSecondsLeft % 60,
+  ).padStart(2, '0')}`;
+  const pendingKeyLabel = pending
+    ? keys.find((k) => k.id === pending.keyId)?.label ?? shortName(pending.name)
+    : '';
+
   const shopTxs = txs
     .filter((t) => t.type === 'shop_sale')
     .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
@@ -415,8 +558,8 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
 
   const checklist = [
     { id: 'opened', label: 'Shop opened', done: true },
-    { id: 'helper', label: 'Helper paired', done: Boolean(shop.helperKeyId) },
-    { id: 'stall', label: 'Stall ready', done: shop.products.length > 0 },
+    { id: 'phone', label: 'Phone paired', done: shop.terminals.length > 0 },
+    { id: 'stall', label: 'Stall open', done: shop.stallOpen },
     { id: 'sale', label: 'First payment', done: hasFirstSale },
   ];
   const doneCount = checklist.filter((c) => c.done).length;
@@ -441,38 +584,10 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
   const chargeValid = Number.isFinite(amountNum) && amountNum > 0;
   const withdrawNum = Number(withdrawAmount);
   const withdrawValid = Number.isFinite(withdrawNum) && withdrawNum > 0;
-
-  function openWithdraw() {
-    setWithdrawAmount(String(round2(shop?.balanceUsd ?? 0)));
-    setWithdrawError(null);
-    setWithdrawOpen(true);
-  }
-
-  function handleWithdrawSubmit(event: FormEvent) {
-    event.preventDefault();
-    setWithdrawError(null);
-    if (!withdrawValid) {
-      setWithdrawError('Enter an amount greater than $0.00.');
-      return;
-    }
-    const res = withdrawShopBalance(withdrawNum);
-    if (!res.ok) {
-      setWithdrawError(res.error ?? 'Could not withdraw the shop balance.');
-      return;
-    }
-    setWithdrawOpen(false);
-  }
-
-  async function copyAddress() {
-    if (!shop) return;
-    try {
-      await navigator.clipboard.writeText(shop.address);
-      setAddressCopied(true);
-      window.setTimeout(() => setAddressCopied(false), 1600);
-    } catch {
-      /* clipboard unavailable */
-    }
-  }
+  const terminalSpentToday = terminal ? shopTerminalSalesToday(txs, terminal.keyId) : 0;
+  const terminalDailyLeft = terminal
+    ? Math.max(0, round2(terminal.dailyLimitUsd - terminalSpentToday))
+    : 0;
 
   function pressKey(key: string) {
     setChargeError(null);
@@ -534,6 +649,38 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
     }
   }
 
+  async function copyAddress() {
+    if (!shop) return;
+    try {
+      await navigator.clipboard.writeText(shop.address);
+      setAddressCopied(true);
+      window.setTimeout(() => setAddressCopied(false), 1600);
+    } catch {
+      /* clipboard unavailable */
+    }
+  }
+
+  function openWithdraw() {
+    setWithdrawAmount(String(round2(shop?.balanceUsd ?? 0)));
+    setWithdrawError(null);
+    setWithdrawOpen(true);
+  }
+
+  function handleWithdrawSubmit(event: FormEvent) {
+    event.preventDefault();
+    setWithdrawError(null);
+    if (!withdrawValid) {
+      setWithdrawError('Enter an amount greater than $0.00.');
+      return;
+    }
+    const res = withdrawShopBalance(withdrawNum);
+    if (!res.ok) {
+      setWithdrawError(res.error ?? 'Could not withdraw the shop balance.');
+      return;
+    }
+    setWithdrawOpen(false);
+  }
+
   function handleAddProduct(event: FormEvent) {
     event.preventDefault();
     setProductError(null);
@@ -544,6 +691,89 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
     }
     setProductName('');
     setProductPrice('');
+  }
+
+  function openStallSheet() {
+    if (!shop) return;
+    setStallName(shop.name);
+    setStallTagline(shop.tagline);
+    setStallSheetError(null);
+    setStallSheetOpen(true);
+  }
+
+  function handleOpenStallSubmit(event: FormEvent) {
+    event.preventDefault();
+    setStallSheetError(null);
+    const res = openShopStall({ name: stallName, tagline: stallTagline });
+    if (!res.ok) {
+      setStallSheetError(res.error ?? 'Could not open the stall.');
+      return;
+    }
+    setStallSheetOpen(false);
+  }
+
+  function openPairForm() {
+    const first = availableKeys[0];
+    setPairKeyId(first?.id ?? '');
+    setPairName(first ? `${shortName(first.label)}’s phone` : '');
+    setPairPerSale(String(shop?.perSaleLimitUsd ?? ''));
+    setPairDaily(String(shop?.dailyLimitUsd ?? ''));
+    setPairError(null);
+    setPairStep('form');
+  }
+
+  function handlePairKeyChange(keyId: string) {
+    setPairKeyId(keyId);
+    setPairError(null);
+    const key = keys.find((k) => k.id === keyId);
+    if (key) setPairName(`${shortName(key.label)}’s phone`);
+  }
+
+  function handleCreatePairing(event: FormEvent) {
+    event.preventDefault();
+    setPairError(null);
+    const res = createShopPairing({
+      keyId: pairKeyId,
+      name: pairName,
+      perSaleLimitUsd: Number(pairPerSale),
+      dailyLimitUsd: Number(pairDaily),
+    });
+    if (!res.ok) {
+      setPairError(res.error ?? 'Could not create a pairing code.');
+      return;
+    }
+    setPairTick(Date.now());
+    setPairStep('code');
+  }
+
+  function handleNewCode() {
+    setPairError(null);
+    if (!pending) {
+      openPairForm();
+      return;
+    }
+    const res = createShopPairing({
+      keyId: pending.keyId,
+      name: pending.name,
+      perSaleLimitUsd: pending.perSaleLimitUsd,
+      dailyLimitUsd: pending.dailyLimitUsd,
+    });
+    if (!res.ok) {
+      setPairError(res.error ?? 'Could not create a new code.');
+      return;
+    }
+    setPairTick(Date.now());
+  }
+
+  function handleOpenHelperProfileToPair() {
+    if (!pending) return;
+    const ok = openDependent(pending.keyId);
+    if (!ok) {
+      setPairError('That family profile is no longer available.');
+      return;
+    }
+    setTerminalsOpen(false);
+    router.push('/shop');
   }
 
   function handleSaveSettings(event: FormEvent) {
@@ -563,30 +793,13 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
     if (!res.ok) setLimitsError(res.error ?? 'Could not save limits.');
   }
 
-  function handlePairHelper() {
-    setHelperError(null);
-    const targetKeyId = helperChoice || allowanceKeys[0]?.id || '';
-    if (!targetKeyId) {
-      setHelperError('Pick an allowance key to pair as helper.');
-      return;
-    }
-    const res = setShopHelper(targetKeyId);
-    if (!res.ok) setHelperError(res.error ?? 'Could not pair that helper.');
-  }
-
-  function handleRemoveHelper() {
-    setHelperError(null);
-    const res = setShopHelper(null);
-    if (!res.ok) setHelperError(res.error ?? 'Could not remove the helper.');
-  }
-
   return (
     <div className="animate-fade-up">
       <PageHeader
         title="Shop"
         subtitle={
           role === 'helper'
-            ? `Shop helper till for ${shop.name}.`
+            ? `Paired terminal${terminal ? ` · ${terminal.name}` : ''} for ${shop.name}.`
             : `${shop.name} · take payments with limits.`
         }
         backHref="/"
@@ -601,7 +814,7 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
           </span>
           <div className="min-w-0">
             <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-butter-300">
-              {role === 'helper' ? 'Shop helper · own key' : 'Kivo Shop · Test shop'}
+              {role === 'helper' ? 'Shop terminal · own key' : 'Kivo Shop · Test shop'}
             </p>
             <h2 className="mt-0.5 truncate text-[18px] font-extrabold leading-tight tracking-[-0.02em] text-cream">
               {shop.name}
@@ -719,16 +932,17 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
           </section>
 
           {role === 'owner' ? (
-            <section className="card mt-3 p-4" aria-label="Shop balance">
-              <div className="flex items-center justify-between gap-4">
+            <section className={`${TEAL_CARD_CLASS} mt-3 p-4`} aria-label="Shop balance">
+              <TealRings />
+              <div className="relative flex items-center justify-between gap-4">
                 <div className="min-w-0">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-cream-mute">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#0A241F]/65">
                     Shop balance
                   </p>
-                  <p className="tabular mt-1 text-[27px] font-extrabold leading-none tracking-[-0.04em] text-cream">
+                  <p className="tabular mt-1 text-[27px] font-extrabold leading-none tracking-[-0.04em] text-[#0A241F]">
                     {formatUsd(shop.balanceUsd)}
                   </p>
-                  <p className="mt-1.5 text-[11px] leading-snug text-cream-mute">
+                  <p className="mt-1.5 text-[11px] leading-snug text-[#0A241F]/70">
                     Till sales land here first. Withdraw to your main Kivo balance anytime.
                   </p>
                 </div>
@@ -736,7 +950,7 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
                   type="button"
                   onClick={openWithdraw}
                   disabled={round2(shop.balanceUsd) <= 0}
-                  className="btn-primary h-11 shrink-0 px-4 text-[12.5px] disabled:opacity-50"
+                  className={cn(TEAL_DARK_BUTTON_CLASS, 'h-11 shrink-0 px-4 text-[12.5px]')}
                 >
                   <ArrowRight className="h-4 w-4" /> Withdraw to Kivo
                 </button>
@@ -800,7 +1014,7 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
               <p className="text-[15px] font-bold text-cream">Your first sale lands right here</p>
               <p className="mx-auto mt-1.5 max-w-[300px] text-[11.5px] leading-relaxed text-cream-dim">
                 Charge a customer at the till and it appears here the second it’s recorded —
-                credited straight to your Kivo balance.
+                credited straight to your shop balance.
               </p>
               <button
                 type="button"
@@ -846,6 +1060,12 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
                 <p className="mt-0.5 text-[11px] text-cream-mute">
                   {formatUsd(dailyRemaining)} left today · checked before every sale
                 </p>
+                {terminal ? (
+                  <p className="mt-2 rounded-xl border border-butter/20 bg-butter/[0.06] px-3 py-2 text-[11px] font-semibold leading-relaxed text-butter-300">
+                    Your terminal · {terminal.name}: ≤ {formatUsd(terminal.perSaleLimitUsd)} per sale · ≤{' '}
+                    {formatUsd(terminal.dailyLimitUsd)} per day ({formatUsd(terminalDailyLeft)} left today)
+                  </p>
+                ) : null}
               </div>
               {role === 'owner' ? (
                 <button
@@ -860,17 +1080,18 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
           </section>
 
           {/* Shop fiber address */}
-          <section className="card mt-3 p-4" aria-label="Shop address">
-            <div className="flex items-start justify-between gap-3">
+          <section className={`${TEAL_CARD_CLASS} mt-3 p-4`} aria-label="Shop address">
+            <TealRings />
+            <div className="relative flex items-start justify-between gap-3">
               <div className="min-w-0 flex-1">
-                <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-cream-mute">
+                <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#0A241F]/65">
                   Shop address on Fiber
                 </p>
-                <span className="chip mt-1.5 border-[#C9E4FF]/25 bg-[#C9E4FF]/10 text-[#C9E4FF]">
+                <span className="chip mt-1.5 border-[#0A241F]/25 bg-[#0A241F]/[0.07] text-[#0A241F]">
                   Fiber Testnet
                 </span>
                 <p
-                  className="mt-1.5 break-all font-mono text-[16px] font-extrabold tracking-[-0.01em] text-cream"
+                  className="mt-1.5 break-all font-mono text-[16px] font-extrabold tracking-[-0.01em] text-[#0A241F]"
                   title={shop.address}
                 >
                   {shortAddress(shop.address)}
@@ -879,10 +1100,10 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
                   type="button"
                   onClick={() => void copyAddress()}
                   aria-label="Copy shop address"
-                  className="mt-2 inline-flex h-9 items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.05] px-3.5 text-[12px] font-bold text-cream transition-colors hover:bg-white/[0.09] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
+                  className="mt-2 inline-flex h-9 items-center gap-1.5 rounded-full border border-[#0A241F]/25 bg-[#0A241F]/[0.07] px-3.5 text-[12px] font-bold text-[#0A241F] transition-colors hover:bg-[#0A241F]/[0.12] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A241F]/50"
                 >
                   {addressCopied ? (
-                    <Check className="h-3.5 w-3.5 text-mint" />
+                    <Check className="h-3.5 w-3.5" />
                   ) : (
                     <Copy className="h-3.5 w-3.5" />
                   )}
@@ -890,7 +1111,7 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
                 </button>
               </div>
               <div
-                className="shrink-0 rounded-2xl bg-white p-2 shadow-[0_12px_28px_-16px_rgba(0,0,0,0.8)]"
+                className="shrink-0 rounded-2xl bg-white p-2 shadow-[0_12px_28px_-16px_rgba(0,0,0,0.5)]"
                 aria-label={`QR code for shop address ${shortAddress(shop.address)}`}
               >
                 <QRCodeSVG
@@ -902,7 +1123,7 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
                 />
               </div>
             </div>
-            <p className="mt-3 text-[10.5px] leading-relaxed text-cream-mute">
+            <p className="relative mt-3 text-[10.5px] leading-relaxed text-[#0A241F]/65">
               Where customers pay into on Fiber · test address for this shop. Till and stall
               payments on this device credit your shop balance — real per-shop Fiber receiving is
               coming soon.
@@ -913,9 +1134,10 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
             <p className="mt-4 flex items-start gap-2 rounded-2xl border border-white/[0.06] bg-white/[0.02] px-3.5 py-3 text-[10.5px] leading-relaxed text-cream-mute">
               <KeyRound className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               <span>
-                You’re using a paired helper key for {shop.name}. You can take payments and see
-                sales — only {ownerName} can change limits, products, helpers or pause the shop.
-                Money lands in the owner’s Kivo wallet, never on this profile.
+                You’re using a paired terminal{terminal ? ` (${terminal.name})` : ''} for {shop.name}. You can
+                take payments and see sales — only {ownerName} can change limits, products or
+                terminals, pause the shop or withdraw. Money lands in the owner’s shop balance,
+                never on this profile.
               </span>
             </p>
           ) : null}
@@ -978,7 +1200,7 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
                 Till · test sale
               </p>
               <span className="text-[10.5px] font-semibold text-cream-mute">
-                {role === 'helper' ? 'Helper key' : 'Owner till'}
+                {role === 'helper' ? terminal?.name ?? 'Terminal' : 'Owner till'}
               </span>
             </div>
 
@@ -991,7 +1213,7 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
               </p>
             </div>
 
-            {shop.products.length > 0 ? (
+            {shop.products.length > 0 && shop.stallOpen ? (
               <div className="mt-3 flex flex-wrap justify-center gap-1.5">
                 {shop.products.slice(0, 6).map((product) => (
                   <button
@@ -1052,8 +1274,13 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
             <p className="mt-2.5 text-center text-[10.5px] leading-relaxed text-cream-mute">
               Test till — records a simulated Test Dollar sale into {shop.name}’s shop balance
               (withdraw it to your main Kivo balance in Today). Checks: shop open, ≤{' '}
-              {formatUsd(shop.perSaleLimitUsd)} per sale, ≤ {formatUsd(dailyRemaining)} left today.
-              No real customer payment or Fiber dispatch.
+              {formatUsd(shop.perSaleLimitUsd)} per sale, ≤ {formatUsd(dailyRemaining)} left today
+              {terminal
+                ? `; your terminal ≤ ${formatUsd(terminal.perSaleLimitUsd)} per sale, ≤ ${formatUsd(
+                    terminalDailyLeft,
+                  )} left today`
+                : ''}
+              . No real customer payment or Fiber dispatch.
             </p>
           </div>
         </section>
@@ -1063,175 +1290,269 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
       {/* STALL                                                         */}
       {/* ------------------------------------------------------------ */}
       {tab === 'stall' ? (
-        <section className="mt-4 space-y-4" aria-label="Shop stall">
-          <div className="card p-4">
-            <p className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-butter-300">
+        shop.stallOpen ? (
+          <section className="mt-4 space-y-4" aria-label="Shop stall">
+            <div className="card p-4">
+              <p className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-butter-300">
+                Your stall
+              </p>
+              <h3 className="mt-1 text-[19px] font-extrabold leading-tight tracking-[-0.02em] text-cream">
+                {shop.name}
+              </h3>
+              <p className="mt-1 text-[12px] leading-relaxed text-cream-dim">
+                A stall is your shop menu on a link. Share it on WhatsApp or print its QR for the
+                table — customers pick an item and pay from their own phones with Kivo.
+              </p>
+
+              <div className="mt-3 flex justify-center">
+                <div className="rounded-[20px] bg-white p-2.5 shadow-[0_16px_40px_-20px_rgba(0,0,0,0.8)]">
+                  {stallLink ? (
+                    <QRCodeSVG value={stallLink} size={148} level="M" bgColor="#FFFFFF" fgColor="#0B100E" />
+                  ) : (
+                    <div className="h-[148px] w-[148px] animate-soft-pulse rounded-xl bg-gray-200" />
+                  )}
+                </div>
+              </div>
+
+              <p className="mt-3 max-h-[70px] overflow-y-auto overscroll-contain break-all rounded-xl border border-white/[0.06] bg-white/[0.03] px-3 py-2 font-mono text-[10px] leading-relaxed text-cream-dim">
+                {stallLink || 'Building stall link…'}
+              </p>
+
+              <div className="mt-2.5 flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => void shareStall()}
+                  disabled={!stallLink}
+                  className="btn-secondary h-10 flex-1 text-[12.5px]"
+                >
+                  <Share2 className="h-3.5 w-3.5" /> Share
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void copyStall()}
+                  disabled={!stallLink}
+                  className="btn-primary h-10 flex-1 text-[12.5px]"
+                >
+                  {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                  {copied ? 'Copied' : 'Copy link'}
+                </button>
+              </div>
+              {shareNote ? (
+                <p className="mt-2 text-[11px] leading-relaxed text-cream-mute">{shareNote}</p>
+              ) : null}
+            </div>
+
+            <div className="card p-4">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-[13px] font-bold text-cream">
+                  Menu · {shop.products.length} item{shop.products.length === 1 ? '' : 's'}
+                </h3>
+                <span className="text-[10.5px] text-cream-mute">
+                  {role === 'helper' ? 'Read-only for terminals' : 'Shown on the stall link'}
+                </span>
+              </div>
+
+              {shop.products.length > 0 ? (
+                <div className="mt-3 space-y-2">
+                  {shop.products.map((product) => (
+                    <div
+                      key={product.id}
+                      className="flex items-center gap-3 rounded-2xl border border-white/[0.07] bg-white/[0.03] px-3.5 py-2.5"
+                    >
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-butter/20 bg-butter/10 text-butter-300">
+                        <ShoppingBag className="h-4 w-4" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[13px] font-bold text-cream">
+                          {product.name}
+                        </span>
+                        <span className="block text-[10.5px] text-cream-mute">
+                          Menu item · Test Dollars
+                        </span>
+                      </span>
+                      <span className="tabular shrink-0 text-[13px] font-bold text-cream">
+                        {formatUsd(product.priceUsd)}
+                      </span>
+                      {role === 'owner' ? (
+                        <button
+                          type="button"
+                          onClick={() => removeShopProduct(product.id)}
+                          aria-label={`Remove ${product.name}`}
+                          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.03] text-cream-mute transition-colors hover:border-danger/30 hover:bg-danger/10 hover:text-danger"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      ) : null}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="mt-2 text-[11.5px] leading-relaxed text-cream-dim">
+                  Nothing for sale yet.{' '}
+                  {role === 'owner'
+                    ? 'Add what you sell below — customers will see it on the stall link.'
+                    : 'Ask the owner to add items to the menu.'}
+                </p>
+              )}
+
+              {role === 'owner' ? (
+                <form onSubmit={handleAddProduct} className="mt-3 space-y-2.5" noValidate>
+                  <div className="grid grid-cols-[1fr_112px] gap-2">
+                    <div>
+                      <label htmlFor="product-name" className="sr-only">
+                        Item name
+                      </label>
+                      <input
+                        id="product-name"
+                        value={productName}
+                        onChange={(e) => {
+                          setProductName(e.target.value);
+                          setProductError(null);
+                        }}
+                        placeholder="Item e.g. Jollof rice"
+                        maxLength={40}
+                        autoComplete="off"
+                        className="field h-11 rounded-xl text-[13px]"
+                      />
+                    </div>
+                    <div className="relative">
+                      <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[13px] text-cream-mute">
+                        $
+                      </span>
+                      <label htmlFor="product-price" className="sr-only">
+                        Item price in Test Dollars
+                      </label>
+                      <input
+                        id="product-price"
+                        value={productPrice}
+                        onChange={(e) => {
+                          setProductPrice(e.target.value.replace(/[^0-9.]/g, ''));
+                          setProductError(null);
+                        }}
+                        inputMode="decimal"
+                        placeholder="8.50"
+                        className="field h-11 rounded-xl pl-7 text-[13px]"
+                      />
+                    </div>
+                  </div>
+                  {productError ? <ErrorAlert>{productError}</ErrorAlert> : null}
+                  <button type="submit" className="btn-secondary h-10 w-full text-[12.5px]">
+                    <Plus className="h-4 w-4" /> Add to menu
+                  </button>
+                </form>
+              ) : null}
+            </div>
+
+            <p className="flex items-start gap-2 rounded-2xl border border-white/[0.06] bg-white/[0.02] px-3.5 py-3 text-[10.5px] leading-relaxed text-cream-mute">
+              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+              <span>
+                Stall links open Kivo Pay on the customer’s phone (Interactive Sandbox, or Live
+                Fiber Testnet when local nodes are reachable). External stall orders don’t sync
+                back into this test shop ledger yet — coming with a backend; till sales on this
+                device are recorded instantly.
+              </span>
+            </p>
+          </section>
+        ) : role === 'owner' ? (
+          <section className="relative mt-4 overflow-hidden rounded-[28px] border border-butter/25 bg-gradient-to-b from-butter/[0.13] via-butter/[0.04] to-transparent p-4">
+            <p className="text-[10.5px] font-bold uppercase tracking-[0.18em] text-butter-300">
               Your stall
             </p>
-            <h3 className="mt-1 text-[19px] font-extrabold leading-tight tracking-[-0.02em] text-cream">
-              {shop.name}
-            </h3>
-            <p className="mt-1 text-[12px] leading-relaxed text-cream-dim">
-              A stall is your shop menu on a link. Share it on WhatsApp or print its QR for the
-              table — customers pick an item and pay from their own phones with Kivo.
-            </p>
-
-            <div className="mt-3 flex justify-center">
-              <div className="rounded-[20px] bg-white p-2.5 shadow-[0_16px_40px_-20px_rgba(0,0,0,0.8)]">
-                {stallLink ? (
-                  <QRCodeSVG value={stallLink} size={148} level="M" bgColor="#FFFFFF" fgColor="#0B100E" />
-                ) : (
-                  <div className="h-[148px] w-[148px] animate-soft-pulse rounded-xl bg-gray-200" />
-                )}
-              </div>
-            </div>
-
-            <p className="mt-3 max-h-[70px] overflow-y-auto overscroll-contain break-all rounded-xl border border-white/[0.06] bg-white/[0.03] px-3 py-2 font-mono text-[10px] leading-relaxed text-cream-dim">
-              {stallLink || 'Building stall link…'}
-            </p>
-
-            <div className="mt-2.5 flex gap-2">
-              <button
-                type="button"
-                onClick={() => void shareStall()}
-                disabled={!stallLink}
-                className="btn-secondary h-10 flex-1 text-[12.5px]"
-              >
-                <Share2 className="h-3.5 w-3.5" /> Share
-              </button>
-              <button
-                type="button"
-                onClick={() => void copyStall()}
-                disabled={!stallLink}
-                className="btn-primary h-10 flex-1 text-[12.5px]"
-              >
-                {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                {copied ? 'Copied' : 'Copy link'}
-              </button>
-            </div>
-            {shareNote ? (
-              <p className="mt-2 text-[11px] leading-relaxed text-cream-mute">{shareNote}</p>
-            ) : null}
-          </div>
-
-          <div className="card p-4">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="text-[13px] font-bold text-cream">
-                Menu · {shop.products.length} item{shop.products.length === 1 ? '' : 's'}
-              </h3>
-              <span className="text-[10.5px] text-cream-mute">
-                {role === 'helper' ? 'Read-only for helpers' : 'Shown on the stall link'}
+            <h3 className="mt-1 flex items-center gap-2.5 text-[26px] font-extrabold leading-[1.05] tracking-[-0.04em] text-cream">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-butter text-[#211905] shadow-glowButter">
+                <Store className="h-5 w-5" />
               </span>
-            </div>
-
-            {shop.products.length > 0 ? (
-              <div className="mt-3 space-y-2">
-                {shop.products.map((product) => (
-                  <div
-                    key={product.id}
-                    className="flex items-center gap-3 rounded-2xl border border-white/[0.07] bg-white/[0.03] px-3.5 py-2.5"
-                  >
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-butter/20 bg-butter/10 text-butter-300">
-                      <ShoppingBag className="h-4 w-4" />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[13px] font-bold text-cream">
-                        {product.name}
-                      </span>
-                      <span className="block text-[10.5px] text-cream-mute">
-                        Menu item · Test Dollars
-                      </span>
-                    </span>
-                    <span className="tabular shrink-0 text-[13px] font-bold text-cream">
-                      {formatUsd(product.priceUsd)}
-                    </span>
-                    {role === 'owner' ? (
-                      <button
-                        type="button"
-                        onClick={() => removeShopProduct(product.id)}
-                        aria-label={`Remove ${product.name}`}
-                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.03] text-cream-mute transition-colors hover:border-danger/30 hover:bg-danger/10 hover:text-danger"
-                      >
-                        <X className="h-3.5 w-3.5" />
-                      </button>
-                    ) : null}
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="mt-2 text-[11.5px] leading-relaxed text-cream-dim">
-                Nothing for sale yet.{' '}
-                {role === 'owner'
-                  ? 'Add what you sell below — customers will see it on the stall link.'
-                  : 'Ask the owner to add items to the menu.'}
-              </p>
-            )}
-
-            {role === 'owner' ? (
-              <form onSubmit={handleAddProduct} className="mt-3 space-y-2.5" noValidate>
-                <div className="grid grid-cols-[1fr_112px] gap-2">
-                  <div>
-                    <label htmlFor="product-name" className="sr-only">
-                      Item name
-                    </label>
-                    <input
-                      id="product-name"
-                      value={productName}
-                      onChange={(e) => {
-                        setProductName(e.target.value);
-                        setProductError(null);
-                      }}
-                      placeholder="Item e.g. Jollof rice"
-                      maxLength={40}
-                      autoComplete="off"
-                      className="field h-11 rounded-xl text-[13px]"
-                    />
-                  </div>
-                  <div className="relative">
-                    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[13px] text-cream-mute">
-                      $
-                    </span>
-                    <label htmlFor="product-price" className="sr-only">
-                      Item price in Test Dollars
-                    </label>
-                    <input
-                      id="product-price"
-                      value={productPrice}
-                      onChange={(e) => {
-                        setProductPrice(e.target.value.replace(/[^0-9.]/g, ''));
-                        setProductError(null);
-                      }}
-                      inputMode="decimal"
-                      placeholder="8.50"
-                      className="field h-11 rounded-xl pl-7 text-[13px]"
-                    />
-                  </div>
-                </div>
-                {productError ? <ErrorAlert>{productError}</ErrorAlert> : null}
-                <button type="submit" className="btn-secondary h-10 w-full text-[12.5px]">
-                  <Plus className="h-4 w-4" /> Add to menu
-                </button>
-              </form>
-            ) : null}
+              Open your first stall
+            </h3>
+            <p className="mt-2.5 text-[12.5px] leading-relaxed text-cream-dim">
+              A stall is your shop menu on a link. Share it on WhatsApp, tape its QR to your table,
+              and people pay from their own phones with Kivo.
+            </p>
+            <ol className="mt-4 space-y-3">
+              {[
+                'Add what you sell — names and Test Dollar prices.',
+                'Share the stall link, or print its QR for the table.',
+                'Customers pick an item and pay from their phones with Kivo. Till sales land here instantly; external stall order sync is coming soon.',
+              ].map((step, index) => (
+                <li key={step} className="flex items-start gap-3 text-[12.5px] leading-snug text-cream">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-butter text-[11px] font-extrabold text-[#211905]">
+                    {index + 1}
+                  </span>
+                  <span>{step}</span>
+                </li>
+              ))}
+            </ol>
+            <button
+              type="button"
+              onClick={openStallSheet}
+              className="btn-primary mt-5 h-[54px] w-full text-[15px]"
+            >
+              Open a stall <ArrowRight className="h-4 w-4" />
+            </button>
+            <p className="mt-3 px-1 text-center text-[10.5px] leading-relaxed text-cream-mute">
+              The stall menu is a link + QR carrying your shop name, tagline and products. You can
+              change all of this later.
+            </p>
+          </section>
+        ) : (
+          <div className="card mt-4 px-4 py-6 text-center">
+            <p className="text-[13.5px] font-bold text-cream">Stall isn’t open yet</p>
+            <p className="mx-auto mt-1 max-w-[280px] text-[11.5px] leading-relaxed text-cream-dim">
+              Ask {ownerName} to open the stall from the owner wallet. Once it’s open, the menu and
+              QR appear here read-only.
+            </p>
           </div>
-
-          <p className="flex items-start gap-2 rounded-2xl border border-white/[0.06] bg-white/[0.02] px-3.5 py-3 text-[10.5px] leading-relaxed text-cream-mute">
-            <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-            <span>
-              Stall links open Kivo Pay on the customer’s phone (Interactive Sandbox, or Live Fibre
-              Testnet when local nodes are reachable). External stall orders don’t sync back into
-              this test shop ledger yet — coming with a backend; till sales on this device are
-              recorded instantly.
-            </span>
-          </p>
-        </section>
+        )
       ) : null}
 
       {/* ------------------------------------------------------------ */}
       {/* MORE (owner only)                                             */}
       {/* ------------------------------------------------------------ */}
       {tab === 'more' && role === 'owner' ? (
-        <section className="mt-4 space-y-4" aria-label="Shop settings">
+        <div className="mt-4 space-y-4" aria-label="Shop settings">
+          {/* Menu list like the reference More screen */}
+          <section className="card overflow-hidden p-1.5" aria-label="Shop menu">
+            <MenuRow
+              icon={ShoppingBag}
+              title="Products"
+              subtitle={
+                shop.products.length > 0
+                  ? `${shop.products.length} item${shop.products.length === 1 ? '' : 's'} · names and Test Dollar prices`
+                  : 'What you sell: names and prices'
+              }
+              onClick={() => setTab('stall')}
+            />
+            <MenuRow
+              icon={Smartphone}
+              title="Terminals"
+              subtitle={
+                shop.terminals.length > 0
+                  ? `${shop.terminals.length} phone${shop.terminals.length === 1 ? '' : 's'} paired · take payments with limits`
+                  : 'Pair a phone to hand over the till'
+              }
+              badge={shop.terminals.length > 0 ? String(shop.terminals.length) : undefined}
+              onClick={() => {
+                setPairStep('list');
+                setPairError(null);
+                setTerminalsOpen(true);
+              }}
+            />
+            <MenuRow
+              icon={Code2}
+              title="Developers"
+              subtitle="Secret keys and webhooks for your own systems"
+              onClick={() => setDevelopersOpen(true)}
+            />
+            <MenuRow
+              icon={Wallet}
+              title="Back to my wallet"
+              subtitle="Your money, and everyone you pay"
+              onClick={() => router.push('/')}
+            />
+          </section>
+
+          <h2 className="section-title px-1">Settings</h2>
+
           {/* Details */}
           <form onSubmit={handleSaveSettings} className="card p-4" noValidate>
             <h3 className="text-[13px] font-bold text-cream">Shop details</h3>
@@ -1277,7 +1598,7 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
             <h3 className="text-[13px] font-bold text-cream">Limits</h3>
             <p className="mt-1 text-[11px] leading-relaxed text-cream-mute">
               Checked before every till sale. Refused attempts move $0.00 and are logged in
-              Activity.
+              Activity. A paired phone can be given tighter limits than these.
             </p>
             <div className="mt-3 grid grid-cols-2 gap-3">
               <div>
@@ -1327,86 +1648,6 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
             </button>
           </form>
 
-          {/* Helper */}
-          <section className="card p-4" aria-labelledby="shop-helper-title">
-            <div className="flex items-start gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-butter/25 bg-butter/10 text-butter-300">
-                <KeyRound className="h-[18px] w-[18px]" />
-              </span>
-              <div className="min-w-0">
-                <h3 id="shop-helper-title" className="text-[13px] font-bold text-cream">
-                  Helper key · its own key
-                </h3>
-                <p className="mt-1 text-[11.5px] leading-relaxed text-cream-dim">
-                  A paired helper can take payments and view sales on this browser and nothing
-                  else: can’t change limits, products or helpers, can’t open the wallet or see
-                  keys. Money goes straight to your Kivo balance. Remove access in one tap.
-                </p>
-              </div>
-            </div>
-
-            {shop.helperKeyId ? (
-              <div className="mt-3 flex items-center justify-between gap-2 rounded-2xl border border-butter/25 bg-butter/[0.06] px-3.5 py-3">
-                <div className="min-w-0">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-butter-300">
-                    Paired helper
-                  </p>
-                  <p className="mt-0.5 truncate text-[13px] font-bold text-cream">
-                    {helperLabel || 'Allowance key'}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleRemoveHelper}
-                  className="shrink-0 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[11px] font-bold text-cream-dim transition-colors hover:border-danger/30 hover:bg-danger/10 hover:text-danger"
-                >
-                  Remove helper
-                </button>
-              </div>
-            ) : null}
-
-            {allowanceKeys.length > 0 ? (
-              <div className="mt-3 flex gap-2">
-                <label htmlFor="shop-helper" className="sr-only">
-                  Allowance key to pair as helper
-                </label>
-                <select
-                  id="shop-helper"
-                  value={helperChoice}
-                  onChange={(e) => {
-                    setHelperChoice(e.target.value);
-                    setHelperError(null);
-                  }}
-                  className="field h-11 min-w-0 flex-1 rounded-xl text-[12.5px] [color-scheme:dark]"
-                >
-                  {allowanceKeys.map((key) => (
-                    <option key={key.id} value={key.id}>
-                      {key.label}
-                    </option>
-                  ))}
-                </select>
-                <button
-                  type="button"
-                  onClick={handlePairHelper}
-                  className="btn-primary h-11 shrink-0 px-4 text-[12.5px]"
-                >
-                  {shop.helperKeyId ? 'Update helper' : 'Pair helper'}
-                </button>
-              </div>
-            ) : (
-              <p className="mt-3 rounded-2xl border border-dashed border-white/15 bg-white/[0.02] px-3.5 py-3 text-[11.5px] leading-relaxed text-cream-dim">
-                Create a Family Allowance key first, then pair it here as your shop helper.{' '}
-                <Link
-                  href="/keys"
-                  className="font-bold text-butter-300 underline decoration-dotted underline-offset-2"
-                >
-                  Go to Keys
-                </Link>
-              </p>
-            )}
-            {helperError ? <ErrorAlert>{helperError}</ErrorAlert> : null}
-          </section>
-
           {/* Status & pause */}
           <section className="card p-4">
             <h3 className="text-[13px] font-bold text-cream">Shop status &amp; payouts</h3>
@@ -1420,6 +1661,10 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
                 <dd className="text-right font-semibold text-cream">
                   To your main Kivo balance · Test Dollars
                 </dd>
+              </div>
+              <div className="flex justify-between gap-3">
+                <dt className="text-cream-mute">Mode</dt>
+                <dd className="text-right font-semibold text-cream">Test shop · simulated</dd>
               </div>
               <div className="flex justify-between gap-3">
                 <dt className="text-cream-mute">Fees</dt>
@@ -1455,19 +1700,30 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
             </p>
           </section>
 
+          {/* This browser */}
+          <section className="card p-4">
+            <h3 className="text-[13px] font-bold text-cream">This browser</h3>
+            <p className="mt-1.5 text-[11px] leading-relaxed text-cream-dim">
+              You’re signed in to {shop.name} on this browser’s shared ledger. Lock Kivo in Me to
+              lock the wallet; removing a terminal revokes its till instantly.
+            </p>
+          </section>
+
           <p className="flex items-start gap-2 rounded-2xl border border-white/[0.06] bg-white/[0.02] px-3.5 py-3 text-[10.5px] leading-relaxed text-cream-mute">
             <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-mint" />
             <span>
               Test shop — demo &amp; live: till sales are simulated Test Dollar ledger credits to
-              your Kivo balance, not real customer payments and never Fiber payments. Real merchant
-              acquiring and multi-device helper sync are coming soon; a helper key works on this
-              browser’s shared ledger.
+              your shop balance (withdrawn to your main Kivo balance as a test move), not real
+              customer payments and never Fiber payments. Real merchant acquiring, per-shop Fiber
+              receiving and cross-device phone pairing are coming soon.
             </span>
           </p>
-        </section>
+        </div>
       ) : null}
 
-      {/* Withdraw shop balance → main Kivo balance */}
+      {/* ------------------------------------------------------------ */}
+      {/* Sheet: withdraw shop balance                                  */}
+      {/* ------------------------------------------------------------ */}
       {role === 'owner' ? (
         <Sheet
           open={withdrawOpen}
@@ -1555,6 +1811,523 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
                 : 'Withdraw to Kivo balance'}
             </button>
           </form>
+        </Sheet>
+      ) : null}
+
+      {/* ------------------------------------------------------------ */}
+      {/* Sheet: open a stall                                           */}
+      {/* ------------------------------------------------------------ */}
+      {role === 'owner' ? (
+        <Sheet open={stallSheetOpen} onClose={() => setStallSheetOpen(false)} title="Open a stall">
+          <form onSubmit={handleOpenStallSubmit} className="space-y-4 pb-1" noValidate>
+            <div className="text-center">
+              <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-butter/30 bg-butter/10 text-butter-300">
+                <Store className="h-7 w-7" strokeWidth={1.9} />
+              </span>
+              <h2 className="mt-3 text-[21px] font-bold tracking-[-0.02em] text-cream">
+                Open a stall
+              </h2>
+              <p className="mx-auto mt-1.5 max-w-[310px] text-[12px] leading-relaxed text-cream-dim">
+                You can change all of this later. Next you’ll add what it sells.
+              </p>
+            </div>
+
+            <div>
+              <label htmlFor="stall-name" className="label">
+                Stall name
+              </label>
+              <input
+                id="stall-name"
+                value={stallName}
+                onChange={(e) => {
+                  setStallName(e.target.value);
+                  setStallSheetError(null);
+                }}
+                placeholder="e.g. Ada’s Bakery"
+                maxLength={40}
+                autoComplete="off"
+                className="field h-12 text-[14px]"
+              />
+            </div>
+            <div>
+              <label htmlFor="stall-tagline" className="label">
+                A line about it optional
+              </label>
+              <input
+                id="stall-tagline"
+                value={stallTagline}
+                onChange={(e) => setStallTagline(e.target.value)}
+                placeholder="Fresh every morning, round the corner"
+                maxLength={80}
+                autoComplete="off"
+                className="field h-12 text-[13.5px]"
+              />
+            </div>
+
+            {stallSheetError ? <ErrorAlert>{stallSheetError}</ErrorAlert> : null}
+
+            <button type="submit" className="btn-primary h-[52px] w-full text-[14px]">
+              Open my stall <ArrowRight className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setStallSheetOpen(false)}
+              className="btn-ghost h-11 w-full text-[13px]"
+            >
+              Not now
+            </button>
+          </form>
+        </Sheet>
+      ) : null}
+
+      {/* ------------------------------------------------------------ */}
+      {/* Sheet: Terminals + phone pairing (code + QR)                  */}
+      {/* ------------------------------------------------------------ */}
+      {role === 'owner' ? (
+        <Sheet
+          open={terminalsOpen}
+          onClose={() => {
+            setTerminalsOpen(false);
+            setPairStep('list');
+            setPairError(null);
+          }}
+          title="Terminals"
+        >
+          {pairStep === 'list' ? (
+            <div className="space-y-4 pb-1">
+              <div className="flex items-start gap-3">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-butter/25 bg-butter/10 text-butter-300">
+                  <Smartphone className="h-5 w-5" />
+                </span>
+                <div className="min-w-0">
+                  <h2 className="text-[19px] font-bold leading-tight tracking-[-0.02em] text-cream">
+                    Hand over the till — with limits
+                  </h2>
+                  <p className="mt-1 text-[12px] leading-relaxed text-cream-dim">
+                    Pair a phone with a one-time code + QR. A terminal can take payments up to the
+                    limits you set and nothing else: it can’t pair phones, change settings, edit
+                    products or withdraw. Money lands in your shop balance. Remove it any time —
+                    access stops instantly.
+                  </p>
+                </div>
+              </div>
+
+              {pending ? (
+                <div className="rounded-2xl border border-butter/25 bg-butter/[0.06] px-3.5 py-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-butter-300">
+                        Pairing code pending
+                      </p>
+                      <p className="mt-0.5 truncate text-[13px] font-bold text-cream">
+                        {pending.name} · {pendingKeyLabel}
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-cream-mute">
+                        ≤ {formatUsd(pending.perSaleLimitUsd)} / sale · ≤{' '}
+                        {formatUsd(pending.dailyLimitUsd)} / day
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPairTick(Date.now());
+                        setPairStep('code');
+                      }}
+                      className="btn-secondary h-9 shrink-0 px-3.5 text-[11.5px]"
+                    >
+                      View code
+                    </button>
+                  </div>
+                </div>
+              ) : null}
+
+              {shop.terminals.length > 0 ? (
+                <div className="space-y-2">
+                  {shop.terminals.map((t) => {
+                    const key = keys.find((k) => k.id === t.keyId);
+                    return (
+                      <div
+                        key={t.id}
+                        className="rounded-2xl border border-white/[0.07] bg-white/[0.03] px-3.5 py-3"
+                      >
+                        <div className="flex items-center gap-3">
+                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-butter/25 bg-butter/10 text-butter-300">
+                            <Smartphone className="h-[18px] w-[18px]" />
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-[13.5px] font-bold text-cream">{t.name}</p>
+                            <p className="mt-0.5 truncate text-[11px] text-cream-mute">
+                              {key?.label ?? 'Allowance key'} · ≤ {formatUsd(t.perSaleLimitUsd)} / sale · ≤{' '}
+                              {formatUsd(t.dailyLimitUsd)} / day
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => removeShopTerminal(t.id)}
+                            className="shrink-0 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[11px] font-bold text-cream-dim transition-colors hover:border-danger/30 hover:bg-danger/10 hover:text-danger"
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="rounded-[22px] border border-dashed border-white/15 bg-white/[0.02] px-4 py-5 text-center">
+                  <p className="text-[13px] font-bold text-cream">No terminals yet</p>
+                  <p className="mx-auto mt-1 max-w-[280px] text-[11.5px] leading-relaxed text-cream-mute">
+                    Pair a phone to hand over the till with its own limits. The paired profile
+                    gets a Shop terminal card on Me and can only take payments.
+                  </p>
+                </div>
+              )}
+
+              {availableKeys.length > 0 ? (
+                <button type="button" onClick={openPairForm} className="btn-primary h-12 w-full text-[13.5px]">
+                  <Plus className="h-4 w-4" /> Pair a phone
+                </button>
+              ) : (
+                <p className="rounded-2xl border border-dashed border-white/15 bg-white/[0.02] px-3.5 py-3 text-[11.5px] leading-relaxed text-cream-dim">
+                  {allowanceKeys.length === 0
+                    ? 'Create a Family Allowance key first (like Sam), then pair that profile as a phone terminal.'
+                    : 'All of your Family Allowance profiles are already paired as terminals.'}{' '}
+                  {allowanceKeys.length === 0 ? (
+                    <Link
+                      href="/keys"
+                      onClick={() => setTerminalsOpen(false)}
+                      className="font-bold text-butter-300 underline decoration-dotted underline-offset-2"
+                    >
+                      Go to Keys
+                    </Link>
+                  ) : null}
+                </p>
+              )}
+
+              <p className="flex items-start gap-2 text-[10.5px] leading-relaxed text-cream-mute">
+                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                <span>
+                  Each phone is bound to a Family Allowance profile with its own tighter limits.
+                  In this build pairing works on this browser’s shared ledger; cross-device phone
+                  pairing is coming soon.
+                </span>
+              </p>
+            </div>
+          ) : pairStep === 'form' ? (
+            <form onSubmit={handleCreatePairing} className="space-y-4 pb-1" noValidate>
+              <button
+                type="button"
+                onClick={() => {
+                  setPairStep('list');
+                  setPairError(null);
+                }}
+                className="inline-flex items-center gap-1.5 text-[11.5px] font-bold text-cream-dim hover:text-cream"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" /> Terminals
+              </button>
+
+              <div>
+                <h2 className="text-[20px] font-bold leading-tight tracking-[-0.02em] text-cream">
+                  Pair a phone
+                </h2>
+                <p className="mt-1 text-[12px] leading-relaxed text-cream-dim">
+                  Hand over the till with limits. We’ll create a one-time 6-character code + QR
+                  that {pairName.trim() || 'the helper'} enters on their Kivo profile to become a
+                  terminal.
+                </p>
+              </div>
+
+              <div>
+                <label htmlFor="terminal-key" className="label">
+                  Family member’s key
+                </label>
+                <select
+                  id="terminal-key"
+                  value={pairKeyId}
+                  onChange={(e) => handlePairKeyChange(e.target.value)}
+                  className="field h-12 text-[13px] [color-scheme:dark]"
+                >
+                  {availableKeys.map((key) => (
+                    <option key={key.id} value={key.id}>
+                      {key.label}
+                    </option>
+                  ))}
+                </select>
+                <p className="mt-1.5 text-[10.5px] leading-relaxed text-cream-mute">
+                  The person holding this phone opens their own Kivo profile (e.g. Open Sam’s
+                  wallet → Me → Shop terminal) and enters the code there.
+                </p>
+              </div>
+
+              <div>
+                <label htmlFor="terminal-name" className="label">
+                  Phone name
+                </label>
+                <input
+                  id="terminal-name"
+                  value={pairName}
+                  onChange={(e) => {
+                    setPairName(e.target.value);
+                    setPairError(null);
+                  }}
+                  placeholder="e.g. Sam’s phone"
+                  maxLength={40}
+                  autoComplete="off"
+                  className="field h-12 text-[14px]"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="terminal-per-sale" className="label">
+                    Per-sale limit
+                  </label>
+                  <div className="relative">
+                    <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[15px] font-semibold text-cream-mute">
+                      $
+                    </span>
+                    <input
+                      id="terminal-per-sale"
+                      value={pairPerSale}
+                      onChange={(e) => {
+                        setPairPerSale(e.target.value.replace(/[^0-9.]/g, ''));
+                        setPairError(null);
+                      }}
+                      inputMode="decimal"
+                      className="field h-12 pl-8 text-[15px] font-bold"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label htmlFor="terminal-daily" className="label">
+                    Daily limit
+                  </label>
+                  <div className="relative">
+                    <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[15px] font-semibold text-cream-mute">
+                      $
+                    </span>
+                    <input
+                      id="terminal-daily"
+                      value={pairDaily}
+                      onChange={(e) => {
+                        setPairDaily(e.target.value.replace(/[^0-9.]/g, ''));
+                        setPairError(null);
+                      }}
+                      inputMode="decimal"
+                      className="field h-12 pl-8 text-[15px] font-bold"
+                    />
+                  </div>
+                </div>
+              </div>
+              <p className="rounded-2xl border border-white/[0.07] bg-white/[0.03] px-3.5 py-2.5 text-[11px] leading-relaxed text-cream-dim">
+                Terminal limits must be inside the shop limits ({formatUsd(shop.perSaleLimitUsd)}{' '}
+                per sale · {formatUsd(shop.dailyLimitUsd)} per day). Tighten them for a helper
+                phone — every till sale is checked against both.
+              </p>
+
+              {pairError ? <ErrorAlert>{pairError}</ErrorAlert> : null}
+
+              <button type="submit" className="btn-primary h-[52px] w-full text-[14px]">
+                <KeyRound className="h-[18px] w-[18px]" /> Create pairing code
+              </button>
+              <button
+                type="button"
+                onClick={() => setPairStep('list')}
+                className="btn-ghost h-11 w-full text-[13px]"
+              >
+                Cancel
+              </button>
+            </form>
+          ) : (
+            <div className="space-y-4 pb-1">
+              {pending ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPairStep('list');
+                      setPairError(null);
+                    }}
+                    className="inline-flex items-center gap-1.5 text-[11.5px] font-bold text-cream-dim hover:text-cream"
+                  >
+                    <ArrowLeft className="h-3.5 w-3.5" /> Terminals
+                  </button>
+
+                  <div className="text-center">
+                    <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-butter/30 bg-butter/10 text-butter-300">
+                      <Smartphone className="h-6 w-6" />
+                    </span>
+                    <h2 className="mt-3 text-[21px] font-bold leading-tight tracking-[-0.02em] text-cream">
+                      Pair {pending.name}
+                    </h2>
+                    <p className="mx-auto mt-1.5 max-w-[310px] text-[12px] leading-relaxed text-cream-dim">
+                      On the helper’s Kivo profile: open Me → Shop terminal (or Shop) and enter
+                      this one-time code. They become a till for {shop.name} with limits ≤{' '}
+                      {formatUsd(pending.perSaleLimitUsd)} / sale and ≤{' '}
+                      {formatUsd(pending.dailyLimitUsd)} / day.
+                    </p>
+                  </div>
+
+                  <div className="flex justify-center gap-2" aria-label={`Pairing code for ${pending.name}`}>
+                    {pending.code.split('').map((ch, index) => (
+                      <span
+                        key={`${ch}-${index}`}
+                        className="flex h-[52px] w-[42px] items-center justify-center rounded-2xl border border-white/15 bg-white/[0.04] font-mono text-[22px] font-extrabold text-cream"
+                      >
+                        {ch}
+                      </span>
+                    ))}
+                  </div>
+
+                  <p className="text-center text-[11.5px] font-medium text-cream-mute">
+                    Works once, for {pendingCountdown}.{' '}
+                    <button
+                      type="button"
+                      onClick={handleNewCode}
+                      className="font-bold text-butter-300 underline decoration-dotted underline-offset-2"
+                    >
+                      New code
+                    </button>
+                  </p>
+
+                  <div className="flex justify-center">
+                    <div className="rounded-[20px] bg-white p-2.5 shadow-[0_16px_40px_-20px_rgba(0,0,0,0.8)]">
+                      {origin ? (
+                        <QRCodeSVG
+                          value={`${origin}/shop?pair=${pending.code}`}
+                          size={144}
+                          level="M"
+                          bgColor="#FFFFFF"
+                          fgColor="#0B100E"
+                        />
+                      ) : (
+                        <div className="h-[144px] w-[144px] animate-soft-pulse rounded-xl bg-gray-200" />
+                      )}
+                    </div>
+                  </div>
+
+                  {pairError ? <ErrorAlert>{pairError}</ErrorAlert> : null}
+
+                  <div className="rounded-2xl border border-white/[0.07] bg-white/[0.03] px-3.5 py-2.5 text-[11px] leading-relaxed text-cream-dim">
+                    <p className="font-bold text-cream">
+                      {pendingKeyLabel} · terminal limits
+                    </p>
+                    <p className="mt-0.5">
+                      ≤ {formatUsd(pending.perSaleLimitUsd)} per sale · ≤{' '}
+                      {formatUsd(pending.dailyLimitUsd)} per day. It can take payments and nothing
+                      else: no settings, no pairing phones, no menu editing, no withdrawals.
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleOpenHelperProfileToPair}
+                    className="btn-secondary h-12 w-full text-[13px]"
+                  >
+                    <UserRound className="h-4 w-4" /> Open {shortName(pendingKeyLabel)}’s wallet to
+                    enter code
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTerminalsOpen(false);
+                      setPairStep('list');
+                    }}
+                    className="btn-primary h-11 w-full text-[13px]"
+                  >
+                    Done
+                  </button>
+
+                  <p className="flex items-start gap-2 text-[10.5px] leading-relaxed text-cream-mute">
+                    <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                    <span>
+                      Test pairing on this browser’s shared ledger: the code binds {pendingKeyLabel}’s
+                      profile as a terminal with its own limits. Cross-device phone pairing is
+                      coming soon.
+                    </span>
+                  </p>
+                </>
+              ) : (
+                <div className="pb-1 text-center">
+                  <p className="text-[13px] font-bold text-cream">No active pairing code</p>
+                  <button
+                    type="button"
+                    onClick={() => setPairStep('list')}
+                    className="btn-secondary mt-3 h-11 w-full text-[13px]"
+                  >
+                    Back to terminals
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </Sheet>
+      ) : null}
+
+      {/* ------------------------------------------------------------ */}
+      {/* Sheet: Developers (coming soon)                               */}
+      {/* ------------------------------------------------------------ */}
+      {role === 'owner' ? (
+        <Sheet open={developersOpen} onClose={() => setDevelopersOpen(false)} title="Developers">
+          <div className="space-y-4 pb-1">
+            <div className="flex items-start gap-3">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-butter/25 bg-butter/10 text-butter-300">
+                <Code2 className="h-5 w-5" />
+              </span>
+              <div className="min-w-0">
+                <h2 className="text-[20px] font-bold leading-tight tracking-[-0.02em] text-cream">
+                  Developers — coming soon
+                </h2>
+                <p className="mt-1 text-[12px] leading-relaxed text-cream-dim">
+                  Take Kivo shop payments from your own website, app or till software.
+                </p>
+              </div>
+            </div>
+
+            {[
+              {
+                title: 'Secret keys',
+                text: 'For your servers. Anyone with one can charge for your shop — never put one in an app or web page.',
+              },
+              {
+                title: 'Webhooks',
+                text: 'Kivo posts each event to your URL, signed, and retries for up to a day if your server is down.',
+              },
+              {
+                title: 'Recent events',
+                text: 'What happened, and whether your endpoints heard about it.',
+              },
+            ].map((item) => (
+              <div
+                key={item.title}
+                className="flex items-start justify-between gap-3 rounded-2xl border border-white/[0.07] bg-white/[0.03] px-3.5 py-3"
+              >
+                <div className="min-w-0">
+                  <p className="text-[13px] font-bold text-cream">{item.title}</p>
+                  <p className="mt-0.5 text-[11px] leading-relaxed text-cream-dim">{item.text}</p>
+                </div>
+                <span className="chip shrink-0 border-white/10 bg-white/[0.04] text-cream-mute">
+                  Soon
+                </span>
+              </div>
+            ))}
+
+            <p className="flex items-start gap-2 rounded-2xl border border-white/[0.06] bg-white/[0.02] px-3.5 py-3 text-[10.5px] leading-relaxed text-cream-mute">
+              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+              <span>
+                This test shop doesn’t issue API keys, webhooks or developer events yet — nothing is
+                stored or sent. Real developer tools arrive with the merchant acquiring backend.
+              </span>
+            </p>
+
+            <button
+              type="button"
+              onClick={() => setDevelopersOpen(false)}
+              className="btn-secondary h-11 w-full text-[13px]"
+            >
+              Close
+            </button>
+          </div>
         </Sheet>
       ) : null}
 

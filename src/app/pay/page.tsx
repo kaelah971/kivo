@@ -29,6 +29,7 @@ import ModeBadge from '@/components/ModeBadge';
 import PageHeader from '@/components/PageHeader';
 import ScanTab from '@/components/ScanTab';
 import ScannedPaySheet from '@/components/ScannedPaySheet';
+import { TEAL_CARD_CLASS, TealRings } from '@/components/TealCard';
 import { Sheet } from '@/components/ui';
 import { useWallet } from '@/context/WalletContext';
 import { shortAddress } from '@/lib/address';
@@ -355,17 +356,18 @@ function ReceiveTab() {
       </div>
 
       {/* Fiber wallet address */}
-      <div className="card p-4" aria-label="Your wallet address on Fiber">
-        <div className="flex items-start justify-between gap-3">
+      <div className={`${TEAL_CARD_CLASS} p-4`} aria-label="Your wallet address on Fiber">
+        <TealRings />
+        <div className="relative flex items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
-            <p className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-cream-mute">
+            <p className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-[#0A241F]/65">
               Your wallet address on Fiber
             </p>
-            <span className="chip mt-1.5 border-butter/25 bg-butter/10 text-butter-300">
+            <span className="chip mt-1.5 border-[#0A241F]/25 bg-[#0A241F]/[0.07] text-[#0A241F]">
               Fiber Testnet
             </span>
             <p
-              className="mt-1.5 break-all font-mono text-[16px] font-extrabold tracking-[-0.01em] text-cream"
+              className="mt-1.5 break-all font-mono text-[16px] font-extrabold tracking-[-0.01em] text-[#0A241F]"
               title={walletAddress}
             >
               {shortAddress(walletAddress)}
@@ -374,10 +376,10 @@ function ReceiveTab() {
               type="button"
               onClick={() => void copyAddress()}
               aria-label="Copy wallet address"
-              className="mt-2 inline-flex h-9 items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.05] px-3.5 text-[12px] font-bold text-cream transition-colors hover:bg-white/[0.09] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
+              className="mt-2 inline-flex h-9 items-center gap-1.5 rounded-full border border-[#0A241F]/25 bg-[#0A241F]/[0.07] px-3.5 text-[12px] font-bold text-[#0A241F] transition-colors hover:bg-[#0A241F]/[0.12] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A241F]/50"
             >
               {addressCopied ? (
-                <Check className="h-3.5 w-3.5 text-mint" />
+                <Check className="h-3.5 w-3.5" />
               ) : (
                 <Copy className="h-3.5 w-3.5" />
               )}
@@ -385,13 +387,13 @@ function ReceiveTab() {
             </button>
           </div>
           <div
-            className="shrink-0 rounded-2xl bg-white p-2 shadow-[0_12px_28px_-16px_rgba(0,0,0,0.8)]"
+            className="shrink-0 rounded-2xl bg-white p-2 shadow-[0_12px_28px_-16px_rgba(0,0,0,0.5)]"
             aria-label={`QR code for address ${shortAddress(walletAddress)}`}
           >
             <QRCodeSVG value={walletAddress} size={88} level="M" bgColor="#FFFFFF" fgColor="#0B100E" />
           </div>
         </div>
-        <p className="mt-3 text-[10.5px] leading-relaxed text-cream-mute">
+        <p className="relative mt-3 text-[10.5px] leading-relaxed text-[#0A241F]/65">
           Every Kivo signup gets a Fiber address (test format) with QR + copy. Real per-user Fiber
           receiving is coming soon; payments in Kivo use your Kivo Code above or Scan to pay.
         </p>

@@ -53,6 +53,8 @@ export interface WalletTransaction {
   paymentHash?: string; // Real Fiber payment_hash (settled only)
   refusalReason?: string; // e.g., "Exceeds $10.00 max per-tap rule"
   keyId?: string;
+  /** For shop sales: the paired terminal/helper allowance key id that took the sale. */
+  sellerKeyId?: string;
   mode: WalletTxMode;
 }
 

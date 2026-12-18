@@ -175,7 +175,7 @@ function OwnerHome() {
                   {shop
                     ? `${shopSalesTodayCount} payment${shopSalesTodayCount === 1 ? '' : 's'} today · ${
                         shop.paused ? 'Paused' : 'Open'
-                      } · ${shop.helperKeyId ? 'helper paired' : 'no helper yet'}`
+                      } · ${shop.terminals.length > 0 ? 'terminal paired' : 'no terminal yet'}`
                     : 'Take payments with limits · money lands in your Kivo wallet · real acquiring coming soon'}
                 </p>
               </div>

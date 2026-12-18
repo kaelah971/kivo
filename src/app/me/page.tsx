@@ -25,10 +25,11 @@ import {
 import CurrencySelector from '@/components/CurrencySelector';
 import ModeBadge from '@/components/ModeBadge';
 import PageHeader from '@/components/PageHeader';
+import { TEAL_CARD_CLASS, TealRings } from '@/components/TealCard';
 import { useWallet } from '@/context/WalletContext';
 import { memberSinceLabel, shortAddress } from '@/lib/address';
 import { formatRuleUsd, formatUsd, round2 } from '@/lib/currency';
-import { avatarFor, cn, formatDateTime, initials, shortHash } from '@/lib/format';
+import { cn, formatDateTime, initials, shortHash } from '@/lib/format';
 import type { FiberNodeSummary } from '@/lib/fiber/types';
 
 function NodeStatus({ label, node }: { label: string; node: FiberNodeSummary | null | undefined }) {
@@ -100,6 +101,8 @@ export default function MePage() {
     savings,
     shop,
     shopSalesTodayUsd,
+    isShopHelper,
+    shopTerminal,
     txs,
     keys,
     walletAddress,
@@ -129,7 +132,6 @@ export default function MePage() {
   );
   const keysCount = profile.role === 'dependent' ? 1 : keys.length;
   const memberSince = memberSinceLabel(walletCreatedAt);
-  const palette = avatarFor(profile.name || 'Kivo');
 
   async function copyAddress() {
     try {
@@ -157,41 +159,39 @@ export default function MePage() {
         right={<ModeBadge />}
       />
 
-      {/* You — profile, Fiber address, QR + stats */}
-      <section className="card relative overflow-hidden p-4" aria-label="Your profile">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-12 -top-16 h-44 w-44 rounded-full bg-butter/[0.12] blur-[46px]"
-        />
+      {/* You — profile, Fiber address, QR + stats (teal card design) */}
+      <section className={`${TEAL_CARD_CLASS} p-4`} aria-label="Your profile">
+        <TealRings />
         <div className="relative flex items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-3">
               <span
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-[13px] font-extrabold"
-                style={{ backgroundColor: palette.bg, color: palette.fg }}
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[#0A241F]/15 bg-[#0A241F] text-[13px] font-extrabold text-[#F7E08B]"
                 aria-hidden="true"
               >
                 {initials(profile.name || 'Kivo')}
               </span>
               <div className="min-w-0">
-                <p className="truncate text-[19px] font-extrabold leading-tight tracking-[-0.03em] text-cream">
+                <p className="truncate text-[19px] font-extrabold leading-tight tracking-[-0.03em] text-[#0A241F]">
                   {profile.name}
                 </p>
-                <p className="mt-0.5 text-[11px] text-cream-mute">Member since {memberSince}</p>
+                <p className="mt-0.5 text-[11px] font-medium text-[#0A241F]/65">
+                  Member since {memberSince}
+                </p>
               </div>
             </div>
 
             <div className="mt-4">
-              <p className="text-[11px] font-semibold text-cream-dim">
+              <p className="text-[11px] font-semibold text-[#0A241F]/75">
                 {profile.role === 'dependent' && !isStandalone
                   ? 'Household address on Fiber'
                   : 'Your address on Fiber'}
               </p>
-              <span className="chip mt-1.5 border-butter/25 bg-butter/10 text-butter-300">
+              <span className="chip mt-1.5 border-[#0A241F]/25 bg-[#0A241F]/[0.07] text-[#0A241F]">
                 Fiber Testnet
               </span>
               <p
-                className="mt-1.5 break-all font-mono text-[17px] font-extrabold tracking-[-0.01em] text-cream"
+                className="mt-1.5 break-all font-mono text-[17px] font-extrabold tracking-[-0.01em] text-[#0A241F]"
                 title={walletAddress}
               >
                 {shortAddress(walletAddress)}
@@ -200,10 +200,10 @@ export default function MePage() {
                 type="button"
                 onClick={() => void copyAddress()}
                 aria-label="Copy wallet address"
-                className="mt-2 inline-flex h-9 items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.05] px-3.5 text-[12px] font-bold text-cream transition-colors hover:bg-white/[0.09] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
+                className="mt-2 inline-flex h-9 items-center gap-1.5 rounded-full border border-[#0A241F]/25 bg-[#0A241F]/[0.07] px-3.5 text-[12px] font-bold text-[#0A241F] transition-colors hover:bg-[#0A241F]/[0.12] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A241F]/50"
               >
                 {addressCopied ? (
-                  <Check className="h-3.5 w-3.5 text-mint" />
+                  <Check className="h-3.5 w-3.5" />
                 ) : (
                   <Copy className="h-3.5 w-3.5" />
                 )}
@@ -213,7 +213,7 @@ export default function MePage() {
           </div>
 
           <div
-            className="shrink-0 rounded-2xl bg-white p-2 shadow-[0_12px_28px_-16px_rgba(0,0,0,0.8)]"
+            className="shrink-0 rounded-2xl bg-white p-2 shadow-[0_12px_28px_-16px_rgba(0,0,0,0.5)]"
             aria-label={`QR code for address ${shortAddress(walletAddress)}`}
           >
             <QRCodeSVG
@@ -227,33 +227,33 @@ export default function MePage() {
         </div>
 
         <div className="relative mt-4 grid grid-cols-3 gap-2" aria-label="Wallet stats">
-          <div className="rounded-2xl border border-white/[0.06] bg-white/[0.03] px-2 py-2.5 text-center">
-            <p className="tabular text-[17px] font-extrabold leading-none text-cream">
+          <div className="rounded-2xl border border-[#0A241F]/15 bg-white/30 px-2 py-2.5 text-center">
+            <p className="tabular text-[17px] font-extrabold leading-none text-[#0A241F]">
               {paymentsCount}
             </p>
-            <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.1em] text-cream-mute">
+            <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.1em] text-[#0A241F]/60">
               Payments
             </p>
           </div>
-          <div className="rounded-2xl border border-white/[0.06] bg-white/[0.03] px-2 py-2.5 text-center">
-            <p className="tabular text-[17px] font-extrabold leading-none text-cream">
+          <div className="rounded-2xl border border-[#0A241F]/15 bg-white/30 px-2 py-2.5 text-center">
+            <p className="tabular text-[17px] font-extrabold leading-none text-[#0A241F]">
               {keysCount}
             </p>
-            <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.1em] text-cream-mute">
+            <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.1em] text-[#0A241F]/60">
               Keys
             </p>
           </div>
-          <div className="rounded-2xl border border-white/[0.06] bg-white/[0.03] px-2 py-2.5 text-center">
-            <p className="tabular truncate text-[15px] font-extrabold leading-none text-cream">
+          <div className="rounded-2xl border border-[#0A241F]/15 bg-white/30 px-2 py-2.5 text-center">
+            <p className="tabular truncate text-[15px] font-extrabold leading-none text-[#0A241F]">
               {formatUsd(movedUsd)}
             </p>
-            <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.1em] text-cream-mute">
+            <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.1em] text-[#0A241F]/60">
               Moved
             </p>
           </div>
         </div>
 
-        <p className="relative mt-3 text-[10.5px] leading-relaxed text-cream-mute">
+        <p className="relative mt-3 text-[10.5px] leading-relaxed text-[#0A241F]/65">
           Test address generated for your Kivo wallet — Fiber-style public key for this build. Real
           per-user Fiber nodes &amp; channels are coming soon; live payments currently settle
           through Kivo’s local Fiber nodes.
@@ -321,6 +321,29 @@ export default function MePage() {
           <Lock className="h-4 w-4" /> Lock Kivo
         </button>
       </section>
+
+      {/* Dependent: shop terminal pairing shortcut */}
+      {profile.role === 'dependent' && shop ? (
+        <Link
+          href="/shop"
+          className="card-soft mt-4 flex items-center justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
+        >
+          <span className="flex min-w-0 items-center gap-3">
+            <Store className="h-[18px] w-[18px] shrink-0 text-butter-300" />
+            <span className="min-w-0">
+              <span className="block text-[13px] font-bold text-cream">Shop terminal</span>
+              <span className="block text-[11px] text-cream-mute">
+                {isShopHelper && shopTerminal
+                  ? `Paired · ${shopTerminal.name} · take payments for ${shop.name}`
+                  : shop.pendingPairing && shop.pendingPairing.keyId === profile.keyId
+                    ? `Pairing code waiting — enter it in Shop to take payments for ${shop.name}`
+                    : `Enter a pairing code to take payments for ${shop.name}`}
+              </span>
+            </span>
+          </span>
+          <ChevronRight className="h-4 w-4 shrink-0 text-cream-mute" />
+        </Link>
+      ) : null}
 
       {/* Backup passkey — real wallets only */}
       {profile.role === 'owner' && walletMode === 'wallet' ? (
