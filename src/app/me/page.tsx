@@ -2,7 +2,9 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
+  ArrowLeft,
   Check,
   ChevronRight,
   Fingerprint,
@@ -84,7 +86,13 @@ export default function MePage() {
     fiberLoading,
     refreshFiberStatus,
     resetDemo,
+    profile,
+    ownerName,
+    walletMode,
+    isStandalone,
+    switchToOwner,
   } = useWallet();
+  const router = useRouter();
 
   const [backupBusy, setBackupBusy] = useState(false);
   const [backupError, setBackupError] = useState<string | null>(null);
@@ -114,9 +122,13 @@ export default function MePage() {
           <div className="flex min-w-0 items-center gap-3">
             <KivoMark className="h-11 w-11" />
             <div className="min-w-0">
-              <p className="text-[14.5px] font-bold text-cream">Kivo Owner</p>
+              <p className="text-[14.5px] font-bold text-cream">{profile.name}</p>
               <p className="mt-0.5 text-[11.5px] text-cream-mute">
-                Passkey-secured wallet · no seed phrase
+                {profile.role === 'dependent'
+                  ? isStandalone
+                    ? 'Allowance wallet on this device · scoped key only'
+                    : `Allowance wallet in ${ownerName}’s household`
+                  : 'Passkey-secured wallet · no seed phrase'}
               </p>
             </div>
           </div>
@@ -135,7 +147,7 @@ export default function MePage() {
 
         <div className="mt-3 rounded-2xl border border-white/[0.06] bg-white/[0.03] px-3.5 py-3">
           <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-cream-mute">
-            Credential
+            {profile.role === 'owner' || isStandalone ? 'Credential' : 'Household passkey on this browser'}
           </p>
           {passkeyInfo?.credentialId ? (
             <p className="mt-1 break-all font-mono text-[11px] leading-relaxed text-cream-dim">
@@ -143,8 +155,8 @@ export default function MePage() {
             </p>
           ) : (
             <p className="mt-1 text-[11.5px] leading-relaxed text-cream-dim">
-              Demo session active. Use “Lock Kivo” and choose “Create Passkey &amp; Enter” to
-              register a real Face ID / Touch ID / Windows Hello passkey on this device.
+              Demo session active. Lock Kivo and choose “Create my wallet” to register a real Face
+              ID / Touch ID / Windows Hello passkey on this device.
             </p>
           )}
           <p className="mt-1.5 text-[10.5px] leading-relaxed text-cream-mute">
@@ -153,12 +165,26 @@ export default function MePage() {
           </p>
         </div>
 
-        <button type="button" onClick={lock} className="btn-secondary mt-3 h-11 w-full text-[13px]">
+        {profile.role === 'dependent' && !isStandalone ? (
+          <button
+            type="button"
+            onClick={() => {
+              switchToOwner();
+              router.push('/');
+            }}
+            className="btn-secondary mt-3 h-11 w-full text-[13px]"
+          >
+            <ArrowLeft className="h-4 w-4" /> Back to {ownerName}’s wallet
+          </button>
+        ) : null}
+
+        <button type="button" onClick={lock} className="btn-secondary mt-2 h-11 w-full text-[13px]">
           <Lock className="h-4 w-4" /> Lock Kivo
         </button>
       </section>
 
-      {/* Backup passkey */}
+      {/* Backup passkey — real wallets only */}
+      {profile.role === 'owner' && walletMode === 'wallet' ? (
       <section className="card mt-4 p-4">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-start gap-3">
@@ -234,6 +260,7 @@ export default function MePage() {
           recovery are on the roadmap.
         </p>
       </section>
+      ) : null}
 
       {/* Currency */}
       <section className="card mt-4 p-4">
@@ -245,50 +272,70 @@ export default function MePage() {
         <CurrencySelector variant="list" className="mt-3" />
       </section>
 
-      {/* Wallet Rules shortcut */}
-      <Link
-        href="/me/rules"
-        className="card mt-4 flex items-center justify-between gap-3 p-4 transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
-      >
-        <div className="flex min-w-0 items-center gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-butter/25 bg-butter/10 text-butter-300">
-            <SlidersHorizontal className="h-[18px] w-[18px]" />
-          </span>
-          <div className="min-w-0">
-            <p className="text-[13.5px] font-bold text-cream">Wallet Rules</p>
-            <p className="mt-0.5 text-[11px] leading-relaxed text-cream-mute">
-              Max {formatRuleUsd(rules.globalMaxPerTapUsd)} / tap · weekly default{' '}
-              {formatRuleUsd(rules.defaultWeeklyAllowanceUsd)} · passkey above{' '}
-              {rules.requirePasskeyAboveUsd === 0
-                ? 'every send'
-                : formatRuleUsd(rules.requirePasskeyAboveUsd)}
-            </p>
-            {rules.panicFreezeAll ? (
-              <p className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-danger">
-                <ShieldAlert className="h-3 w-3" /> Panic Freeze is ON — all keys blocked
-              </p>
-            ) : null}
-          </div>
-        </div>
-        <ChevronRight className="h-4 w-4 shrink-0 text-cream-mute" />
-      </Link>
+      {/* Wallet Rules shortcut (owner) */}
+      {profile.role === 'owner' ? (
+        <>
+          <Link
+            href="/me/rules"
+            className="card mt-4 flex items-center justify-between gap-3 p-4 transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
+          >
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-butter/25 bg-butter/10 text-butter-300">
+                <SlidersHorizontal className="h-[18px] w-[18px]" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[13.5px] font-bold text-cream">Wallet Rules</p>
+                <p className="mt-0.5 text-[11px] leading-relaxed text-cream-mute">
+                  Max {formatRuleUsd(rules.globalMaxPerTapUsd)} / tap · weekly default{' '}
+                  {formatRuleUsd(rules.defaultWeeklyAllowanceUsd)} · passkey above{' '}
+                  {rules.requirePasskeyAboveUsd === 0
+                    ? 'every send'
+                    : formatRuleUsd(rules.requirePasskeyAboveUsd)}
+                </p>
+                {rules.panicFreezeAll ? (
+                  <p className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-danger">
+                    <ShieldAlert className="h-3 w-3" /> Panic Freeze is ON — all keys blocked
+                  </p>
+                ) : null}
+              </div>
+            </div>
+            <ChevronRight className="h-4 w-4 shrink-0 text-cream-mute" />
+          </Link>
 
-      {/* Receive QR shortcut */}
-      <Link
-        href="/pay?tab=receive"
-        className="card-soft mt-3 flex items-center justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
-      >
-        <span className="flex min-w-0 items-center gap-3">
-          <QrCode className="h-[18px] w-[18px] shrink-0 text-cream-dim" />
-          <span className="min-w-0">
-            <span className="block text-[13px] font-bold text-cream">Your receive QR &amp; invoice</span>
-            <span className="block text-[11px] text-cream-mute">
-              Request Test Dollars with a copyable Fiber invoice
+          {/* Receive QR shortcut */}
+          <Link
+            href="/pay?tab=receive"
+            className="card-soft mt-3 flex items-center justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
+          >
+            <span className="flex min-w-0 items-center gap-3">
+              <QrCode className="h-[18px] w-[18px] shrink-0 text-cream-dim" />
+              <span className="min-w-0">
+                <span className="block text-[13px] font-bold text-cream">Your receive QR &amp; invoice</span>
+                <span className="block text-[11px] text-cream-mute">
+                  Request Test Dollars with a copyable Fiber invoice
+                </span>
+              </span>
             </span>
-          </span>
-        </span>
-        <ChevronRight className="h-4 w-4 shrink-0 text-cream-mute" />
-      </Link>
+            <ChevronRight className="h-4 w-4 shrink-0 text-cream-mute" />
+          </Link>
+        </>
+      ) : (
+        <section className="card mt-4 p-4">
+          <div className="flex items-start gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-butter/25 bg-butter/10 text-butter-300">
+              <SlidersHorizontal className="h-[18px] w-[18px]" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[13px] font-bold text-cream">Wallet Rules</p>
+              <p className="mt-1 text-[11.5px] leading-relaxed text-cream-dim">
+                {isStandalone
+                  ? 'Your allowance key shipped with its own caps, expiry and allowlist from the invite. Every spend is checked against them before a Fiber payment is sent.'
+                  : `Caps, allowlist, money limits and Panic Freeze are set by ${ownerName}. Your allowance wallet follows them instantly.`}
+              </p>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Fiber Network status */}
       <section className="card mt-4 p-4">
@@ -339,24 +386,26 @@ export default function MePage() {
         ) : null}
       </section>
 
-      {/* Reset demo */}
-      <section className="mt-4 rounded-2xl border border-white/[0.06] bg-white/[0.02] px-4 py-3.5">
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <p className="text-[12.5px] font-bold text-cream">Reset demo data</p>
-            <p className="mt-0.5 text-[11px] leading-relaxed text-cream-mute">
-              Restores the sample wallet, Sam’s allowance, rules and receipts on this device.
-            </p>
+      {/* Reset demo (only in explicit demo mode) */}
+      {profile.role === 'owner' && walletMode === 'demo' ? (
+        <section className="mt-4 rounded-2xl border border-white/[0.06] bg-white/[0.02] px-4 py-3.5">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-[12.5px] font-bold text-cream">Reset demo data</p>
+              <p className="mt-0.5 text-[11px] leading-relaxed text-cream-mute">
+                Restores the sample wallet, Sam’s allowance, rules and receipts on this device.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={resetDemo}
+              className="shrink-0 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[11.5px] font-bold text-cream-dim transition-colors hover:bg-white/[0.08] hover:text-cream"
+            >
+              Reset
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={resetDemo}
-            className="shrink-0 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[11.5px] font-bold text-cream-dim transition-colors hover:bg-white/[0.08] hover:text-cream"
-          >
-            Reset
-          </button>
-        </div>
-      </section>
+        </section>
+      ) : null}
 
       <p className="mt-5 text-center text-[10.5px] leading-relaxed text-cream-mute">
         Kivo v0.1 · Built for the CKBoost Fiber Network Product Hackathon

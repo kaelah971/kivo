@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { Check, Plus, RotateCcw, Siren, SlidersHorizontal, X } from 'lucide-react';
+import Link from 'next/link';
+import { ArrowLeft, Check, Lock, Plus, RotateCcw, Siren, SlidersHorizontal, X } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';
 import { Switch } from '@/components/ui';
 import { useWallet } from '@/context/WalletContext';
@@ -57,6 +58,44 @@ function RangeRow({
 }
 
 export default function WalletRulesPage() {
+  const { profile, ownerName, isStandalone } = useWallet();
+  if (profile.role === 'dependent') {
+    return (
+      <div className="animate-fade-up">
+        <PageHeader
+          title="Wallet Rules"
+          subtitle="Owner-set guardrails, checked before every Fiber payment."
+          backHref="/me"
+        />
+        <section className="card p-4">
+          <div className="flex items-start gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-butter/25 bg-butter/10 text-butter-300">
+              <Lock className="h-[18px] w-[18px]" />
+            </span>
+            <div className="min-w-0">
+              <h2 className="text-[13.5px] font-bold text-cream">
+                {isStandalone
+                  ? 'Your allowance rules came with the invite'
+                  : `Only ${ownerName} can change Wallet Rules`}
+              </h2>
+              <p className="mt-1 text-[12px] leading-relaxed text-cream-dim">
+                {isStandalone
+                  ? 'Caps, expiry and allowlist are part of your allowance key from the invite snapshot. Every spend is checked against them before a Fiber payment is sent — you can’t raise your own limits here.'
+                  : `Allowance wallets can’t edit caps, allowlists, spending limits or Panic Freeze. Ask ${ownerName} to change them from the owner wallet.`}
+              </p>
+            </div>
+          </div>
+        </section>
+        <Link href="/me" className="btn-secondary mt-4 h-12 w-full text-[13px]">
+          <ArrowLeft className="h-4 w-4" /> Back to Me
+        </Link>
+      </div>
+    );
+  }
+  return <OwnerRulesPage />;
+}
+
+function OwnerRulesPage() {
   const { rules, updateRules, resetRules, notify } = useWallet();
   const [newPayee, setNewPayee] = useState('');
   const [saved, setSaved] = useState(false);

@@ -11,10 +11,11 @@ Built for the CKBoost *Show Me the Use Case: Fiber Network Product Hackathon*.
 | | |
 |---|---|
 | **Stack** | Next.js 15 (App Router) · TypeScript strict · Tailwind CSS · lucide-react · qrcode.react · qr-scanner |
-| **Auth** | Native WebAuthn passkeys (ES256 / Face ID / Touch ID / Windows Hello) + Demo Passkey fallback |
+| **Auth** | Native WebAuthn passkeys (ES256 / Face ID / Touch ID / Windows Hello) + Backup passkey; explicit Demo Passkey demo mode |
 | **Payments** | Local Fiber (`fnn`) JSON-RPC via `/api/fiber/*` with automatic, clearly-labelled **Interactive Sandbox** fallback |
-| **State** | React Context + `localStorage` (wallet, rules, keys, receipts) · `sessionStorage` (unlock session) |
-| **Design** | Mobile-first dark fintech shell, centered `max-w-[430px]` on desktop |
+| **Household** | Owner wallet + dependent wallets (same-browser profiles, invite links/QRs, standalone scoped wallets on other devices) |
+| **State** | React Context + `localStorage` (`kivo.wallet.v3` real wallet, `kivo.wallet.demo.v3` demo) · `sessionStorage` (unlock session + active profile per tab) |
+| **Design** | Mobile-first dark fintech shell, butter-yellow brand, centered `max-w-[430px]` on desktop |
 
 > **Honesty rule:** Test Dollars are demo USD units — not real money. Every receipt is labelled **Live Fiber Testnet** or **Interactive Sandbox**. Kivo never claims Fiber enforces weekly/per-tap caps itself: channel capacity bounds total locked exposure on CKB; Kivo's Policy Layer checks every rule before dispatching a payment.
 
@@ -40,23 +41,26 @@ npm start
 
 ### Try the 90-second judge flow
 
-1. Open the app → **Continue with Demo Passkey** (or create/unlock a real passkey with Face ID / Touch ID / Windows Hello — the gate accepts your primary or backup passkey).
-2. **Home** → balance in USD; switch display currency to **NGN / KES / IDR / EUR / GBP** with the currency pill; **Scan to pay** jumps straight to the Pay scanner.
-3. **Keys** → Sam (Uni Brother) is pre-seeded: **$30/week, $10 max per tap, ends Dec 31, 2026**.
+1. Open the app → **Create my wallet** → enter your name, pick your display currency, confirm with your passkey (Face ID / Touch ID / Windows Hello) → a **fresh $0.00 wallet** with zero keys and no demo data. Or tap **Try the demo** to explore the clearly-labelled sample wallet instead — the two never mix.
+2. **Home** → **Add** in the balance card jumps to the Faucet (Test Dollars top-up). Switch display currency with the pill; **Scan to pay** opens the Pay scanner.
+3. **Keys → Give an Allowance** → e.g. `Sam (Uni Brother)`, weekly cap `$30`, max/tap `$10`, end date → **Create key**. Then:
    - **Spend $1.50** → Policy Layer passes → receipt opens with measured latency, fee, payment hash and mode badge.
    - **Try $12.00** → refused instantly: *"Blocked: Exceeds Sam (Uni Brother)'s $10.00 max per tap."* No payment dispatched.
    - Flip **Freeze key** → **Spend $1.50** → *"Blocked: Sam (Uni Brother)'s key is frozen."*
    - Custom tester: `Campus Cafe` (allowlisted) vs `Quick Mart` (blocked by allowlist), or any amount.
-4. **Pay → Scan** (default tab) → **tap a demo Kivo Code**:
-   - `Campus Cafe · $1.50` → Pay from Sam's key → Policy Layer passes → settled over Fiber → receipt.
+   - **Open Sam’s wallet** → switches to Sam’s own dependent wallet on this browser (allowance card, Scan to pay locked to Sam’s key, read-only My Key, scoped Activity, no owner balance). **Back to {owner}’s wallet** returns.
+   - **Invite via link** → QR + `/join?i=…` invite. On this browser it opens the shared-ledger dependent wallet (new tab syncs live); on a device without a Kivo wallet it runs dependent onboarding into a standalone scoped allowance wallet.
+4. **Pay → Scan** (default tab; dependent wallets get Scan only, locked to their own key) → **tap a demo Kivo Code**:
+   - `Campus Cafe · $1.50` → Pay from Sam's key → Policy Layer passes → settled live/sandbox → receipt.
    - `Sneaker Store · $12.00` → Pay from Sam's key → **refused by the Policy Layer** before any payment (moves $0.00, logged as refused).
    - Also: **paste a Kivo link**, **upload a QR image**, or point a real camera at a QR — and tap **Show QR codes** to display the demo codes for scanning from another device.
-5. **Pay → Receive** → edit *Show as* + amount → **Update Kivo Code** → QR + copyable link for your own Kivo Code, with the raw live/sandbox Fiber invoice below. **Show my code instead** on the Scan tab jumps here.
-6. **Pay → Send** → manual send to a contact/handle (above $25 asks for passkey confirmation).
-7. **Me → Wallet Rules** → change global per-tap ceiling, default weekly allowance, passkey threshold, payee allowlist, or hit **Panic Switch: Freeze All Keys**.
-8. **Me → Backup passkey** → add a second passkey (security key / another phone / password manager); **Lock Kivo** then unlock with either credential.
-9. **Faucet** → one-tap **Test Dollars** top-up with a receipt.
-10. **Activity** → monthly net summary, Money in / Money out, 7-day money-out bars, filters All / My Spend / Allowances / Refused; tap any row for its receipt.
+5. **Pay → Receive** (owner wallet) → edit *Show as* + amount → **Update Kivo Code** → QR + copyable link for your own Kivo Code, with the raw live/sandbox Fiber invoice below. **Show my code instead** on the Scan tab jumps here.
+6. **Pay → Send** (owner wallet) → manual send to a contact/handle (above $25 asks for passkey confirmation).
+7. **Me → Wallet Rules** (owner wallet) → change global per-tap ceiling, default weekly allowance, passkey threshold, payee allowlist, or hit **Panic Switch: Freeze All Keys**. Dependent profiles can’t open this page.
+8. **Me → Backup passkey** (real owner wallets) → add a second passkey (security key / another phone / password manager); **Lock Kivo** then unlock with either credential.
+9. **Faucet** (owner wallet) → one-tap **Test Dollars** top-up with a receipt; dependent profiles see an owner-only guard card instead.
+10. **Activity** → monthly net summary, Money in / Money out, 7-day money-out bars, filters; dependent profiles see only receipts on their own allowance key.
+11. **Demo mode** (only via **Try the demo**) → sample wallet with Sam’s seeded allowance and **Me → Reset demo data**; real wallets never show the reset control and dependents never see owner controls.
 
 ---
 
@@ -70,8 +74,38 @@ https://<host>/pay?to=Campus%20Cafe&amount=1.50&memo=Lunch
 
 - **Scan (default Pay tab)** — live camera viewfinder via `getUserMedia` + `qr-scanner` (`facingMode: environment`, native `BarcodeDetector` with worker/WASM fallback). Fallbacks: paste a Kivo link, upload a QR image, tap a demo code, or show demo QR codes for scanning on another device. Unknown QRs show a clear message and never auto-pay; camera stops when you leave the tab or a sheet/receipt opens.
 - **Scanned confirmation sheet** — shows payee, memo and amount, then **Pay from**: every allowance/agent key (defaults to the first active Family Allowance key) or Wallet. Key scans run the full Policy Layer (caps, allowlist for Family Allowances, expiry, freeze, balance) — refused scans move $0.00 and still log a refused receipt. Wallet scans above the passkey threshold switch to the passkey-confirmation step.
-- **Receive — "Show my code"** — edit the payee label (`Kivo Owner`, or a shop name) and amount → QR encodes your Kivo Code link (copy/share) with the live/sandbox Fiber invoice string below. When a payer confirms a Kivo Code, Kivo creates a fresh Fiber invoice for that amount on the recipient node and settles over Fiber — live or Interactive Sandbox.
+- **Receive — "Show my code"** — edit the payee label (your name, or a shop name) and amount → QR encodes your Kivo Code link (copy/share) with the live/sandbox Fiber invoice string below. When a payer confirms a Kivo Code, Kivo creates a fresh Fiber invoice for that amount on the recipient node and settles over Fiber — live or Interactive Sandbox.
 - **Safety** — codes carry only payee, amount and memo (never keys); links are strictly validated (`/pay` URLs or `kivo://pay`, positive amount, capped at $10,000); nothing pays without explicit confirmation.
+
+---
+
+## Onboarding & household wallets (family / contacts)
+
+### New-user onboarding (real wallet, not the demo seed)
+
+- The welcome gate offers **Create my wallet** (primary) and **Try the demo** (explicit secondary; sample data, no passkey).
+- **Create my wallet** → *What should people call you?* (name) + display currency + **Create with my passkey** (WebAuthn) → stores a brand-new **fresh** wallet in `kivo.wallet.v3`: your name, your currency, `$0.00` balance, zero keys, zero receipts. It never loads the demo seed.
+- Demo data lives under its own key (`kivo.wallet.demo.v3`) and is only entered by tapping **Try the demo**. Onboarding a passkey never writes or opens demo storage.
+- Returning owners see **Open my wallet** (passkey verification via `verifyAnyPasskey`, accepting the primary or backup credential). A legacy passkey with no wallet yet finishes onboarding first.
+- **Lock Kivo** clears the session and returns to the gate; real wallets can only re-open with a passkey.
+
+### Owner ↔ dependent model
+
+| Piece | How it works |
+|---|---|
+| **Allowance key** | The owner creates a Family Allowance key (label like `Sam (Uni Brother)`, cap, per-tap limit, end date). It is the only thing a dependent can spend from. |
+| **Open {name}’s wallet** | Key card action that switches the browser to that dependent’s household profile (`sessionStorage` active-profile per tab, shared ledger). Home becomes the dependent’s allowance hero; Pay is Scan-only locked to that key; `/keys` becomes read-only **My Key**; Activity is filtered to that key’s receipts; Me hides owner controls; `/faucet` and `/me/rules` show guard cards. **Back to {owner}’s wallet** returns to owner. |
+| **Invite via link** | Builds `/join?i=<base64url>` plus a QR. The payload carries only `{ v, ownerName, key snapshot, rules snapshot, issuedAt }` — **never** balance, other keys, receipts, or passkey material. |
+| **Invite on the same browser** | `/join` detects the matching local ledger (owner wallet on this browser) and offers **Open {name}’s wallet** — opens the dependent profile over the shared ledger. Tabs stay in sync through `storage` events, so a dependent spend updates the owner tab live. |
+| **Invite on a new device** | `/join` shows the invited key summary and a dependent onboarding form (name + currency + passkey). Confirming runs **Create my passkey & join** → a **standalone scoped allowance wallet** (`standalone: true`) holding only that allowance key and its rules snapshot. It never shows an owner balance or a back-to-owner switch. |
+| **Existing different wallet** | If the browser already has a Kivo wallet that does not contain the invited key, `/join` refuses to overwrite it and explains where to open the link instead. Re-opening an invite for the wallet already on the device goes straight to the passkey unlock. |
+| **Owner oversight** | Only the owner profile can add/remove keys, freeze/unfreeze, edit Wallet Rules, change payees, top up Test Dollars, or use the owner Wallet on scan. Dependent profiles have no freeze switch, no invite action, no rules editor, no faucet, no backup-passkey controls and no owner balance card. |
+
+### Honest limits of the household model
+
+- **Same-browser profiles are a shared-device convenience, not separate authentication.** Profile switching is scoped per tab (`sessionStorage`) and anyone using that unlocked browser profile can switch back to the owner view. Passkey unlock protects the wallet when the session is locked; it is not a per-profile login.
+- **No cross-device sync backend yet.** On a device booted from an invite link, the standalone wallet enforces its snapshot of caps, expiry, allowlist and freeze state locally on every spend (server-side Policy Layer + `/api/fiber/pay`). Freezing the key or editing rules from the owner’s device does **not** push to that standalone device, and its spending does not update the owner’s ledger. On the same browser the shared ledger keeps everything in sync instantly.
+- **No recovery/revocation of an invite link** beyond the key’s own expiry, caps and allowlist snapshot.
 
 ---
 
@@ -145,13 +179,14 @@ Live mode settles from your connected owner node's channel; the displayed Test D
 
 | Route | What it does |
 |---|---|
-| `/` | Passkey gate → Home dashboard (balance in local currency, Send again, active allowance preview, Wallet Rules shortcut, recent activity) |
-| `/keys` | Hero Family Allowances + secondary Agent Keys; one-tap Freeze; built-in Spend Tester; enforcement explainer |
-| `/activity` | Monthly net summary + Money in / Money out + 7-day bars; All / My Spend / Allowances / Refused filters; tap any row for a ReceiptModal |
-| `/pay` | **Scan** (camera, paste link, upload QR image, demo codes, demo QR sheet) · **Send** (contacts/handle, quick amounts, passkey threshold) · **Receive** (editable Kivo Code QR + link, raw Fiber invoice) |
-| `/faucet` | 1-tap Test Dollars faucet with receipt + honest funding note |
-| `/me` | Passkey credential status, **Backup passkey** (add / remove; unlock with either), Lock, currency picker, Wallet Rules summary, Fiber Network status, Reset demo data |
-| `/me/rules` | Global max per tap, default weekly allowance, passkey threshold, payee allowlist, Panic Switch, reset |
+| `/` | Welcome/onboarding gate (name + currency + passkey → fresh wallet; explicit demo) → owner Home, or the dependent allowance home when a dependent profile is active |
+| `/keys` | Owner: Family Allowances + Agent Keys, Freeze, Spend Tester, **Open {name}’s wallet**, **Invite via link** (QR + link). Dependent: read-only **My Key** view (limits, allowlist, receipts, no freeze/invite) |
+| `/join?i=…` | Household invite landing: matching local ledger → open dependent profile; new device → dependent onboarding (passkey → standalone scoped wallet); different existing wallet → safe refusal; same-device standalone → passkey unlock |
+| `/activity` | Monthly net summary + Money in / Money out + 7-day bars; All / My Spend / Allowances / Refused filters; dependent profiles see only their key’s receipts |
+| `/pay` | **Scan** (camera, paste link, upload QR image, demo codes, demo QR sheet) · **Send** (owner) · **Receive** (owner, editable Kivo Code QR + link, raw Fiber invoice). Dependents get Scan only, locked to their allowance key |
+| `/faucet` | 1-tap Test Dollars faucet with receipt + honest funding note; dependent profiles get an owner-only guard card |
+| `/me` | Identity, passkey credential, **Backup passkey** (real owner wallets), Lock, currency picker, Wallet Rules shortcut (owner) or owner-controls note (dependent), Fiber Network status, Reset demo (demo mode only) |
+| `/me/rules` | Owner-only: global max per tap, default weekly allowance, passkey threshold, payee allowlist, Panic Switch, reset; dependent guard card |
 | `GET /api/fiber/status` | Probes owner/recipient `node_info` + `list_channels` (2 s timeout) → `{ mode, owner, recipient, endpoints, reason }` |
 | `POST /api/fiber/invoice` | `new_invoice` on recipient node, or clearly-labelled sandbox invoice |
 | `POST /api/fiber/pay` | Policy check → live `new_invoice` + `send_payment` + `get_payment` polling, or sandbox fallback |
@@ -192,15 +227,16 @@ kivo/
 ├── src/
 │   ├── app/
 │   │   ├── layout.tsx · globals.css · page.tsx · icon.svg
-│   │   ├── activity/ · pay/ · keys/ · faucet/ · me/ · me/rules/
+│   │   ├── activity/ · pay/ · keys/ · faucet/ · join/ · me/ · me/rules/
 │   │   └── api/fiber/{status,invoice,pay}/route.ts
 │   ├── components/
 │   │   ├── MobileShell · BottomNav · PasskeyGate · BalanceCard · SendAgainRow
-│   │   ├── KeyCard · KeyFormSheet · ReceiptModal · ModeBadge · CurrencySelector
+│   │   ├── KeyCard · KeyFormSheet · InviteSheet · DependentHome · DependentKeyView
+│   │   ├── ReceiptModal · ModeBadge · CurrencySelector
 │   │   └── KivoMark · PageHeader · TxRow · ui (Switch, Sheet)
 │   ├── context/WalletContext.tsx
 │   └── lib/
-│       ├── currency.ts · webauthn.ts · policy.ts · format.ts
+│       ├── currency.ts · webauthn.ts · policy.ts · format.ts · invite.ts
 │       └── fiber/{types.ts, rpc.ts, sandbox.ts}
 ├── .env.example
 ├── next.config.ts · tailwind.config.ts · postcss.config.mjs · tsconfig.json
@@ -209,13 +245,16 @@ kivo/
 
 ## Data & privacy
 
-- Wallet rules, keys, receipts and currency live only in `localStorage` (`kivo.wallet.v2`) on this device.
-- The session unlock flag lives in `sessionStorage` (`kivo.session.v2`); **Lock Kivo** clears it.
-- A registered passkey's credential ID lives in `localStorage` (`kivo.passkey.v2`); the private key never leaves the device / password manager.
-- No accounts, no analytics, no backend database. Seed history is generated client-side for the demo.
+- Real wallet data (name, rules, keys, receipts, display currency) lives only in `localStorage` (`kivo.wallet.v3`) on this device. The explicit demo wallet uses a separate key (`kivo.wallet.demo.v3`); onboarding a real wallet never initializes or loads demo data.
+- The session unlock flag (`kivo.session.v2`), session mode (`kivo.session.mode.v2`) and active household profile (`kivo.activeProfile.v2`) live in `sessionStorage` per tab. **Lock Kivo** clears them.
+- A registered passkey's credential ID lives in `localStorage` (`kivo.passkey.v2`); the backup credential ID lives under `kivo.passkey.backup.v2`. Private keys never leave the device / password manager.
+- Invite links carry only the owner display name, the allowance key snapshot and the rules snapshot (caps, expiry, allowlist) — base64url JSON in the URL fragment/query `?i=`. No balance, other keys, receipts or passkey data is included.
+- No accounts, no analytics, no backend database. Seed history exists only in the explicit demo wallet and is generated client-side.
 
 ## Known limits & roadmap
 
+- **Household sync:** same-browser profiles share one ledger and sync across tabs via `storage` events; a device booted from an invite link holds a standalone scoped snapshot. Live cross-device sync (remote freeze/revocation and owner↔dependent ledger updates) needs a shared backend/sync service and is not built yet.
+- **Profile separation:** same-browser household profiles are a shared-device convenience, not independent authentication; anyone using that unlocked browser profile can switch profiles. Per-profile passkey/parental-PIN auth is a roadmap item.
 - **Demo policy trust model:** `/api/fiber/pay` re-runs the exact policy function on the key/rules/balance snapshot supplied by the client so refusals are enforced server-side in this hackathon build. Production moves state server-side (authenticated sessions, per-owner policy storage) and signs client-side.
 - **Custody:** the owner's local `fnn` node holds channel keys in Live mode; production roadmap is `fiber-js` WASM + CKB `secp256r1` lock scripts and verifiable CKB policy cells / receipts.
 - **Real money rails:** testnet only (CKB / cWBTC UDT). Production relies on regulated stablecoin UDTs + corridor fiat on/off-ramp partners.

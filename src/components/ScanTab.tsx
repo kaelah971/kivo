@@ -33,10 +33,13 @@ export default function ScanTab({
   active,
   onDecoded,
   onShowMyCode,
+  showMyCode = true,
 }: {
   active: boolean;
   onDecoded: (payload: KivoCodePayload, source: KivoCodeSource) => void;
-  onShowMyCode: () => void;
+  onShowMyCode?: () => void;
+  /** Dependent allowance wallets can't receive, so hide "Show my code". */
+  showMyCode?: boolean;
 }) {
   const { activeReceipt } = useWallet();
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -362,10 +365,12 @@ export default function ScanTab({
       ) : null}
 
       {/* Actions */}
-      <div className="grid grid-cols-2 gap-2">
-        <button type="button" onClick={onShowMyCode} className="btn-soft-butter h-11 text-[12.5px]">
-          <QrCode className="h-4 w-4" /> Show my code instead
-        </button>
+      <div className={cn('grid gap-2', showMyCode && onShowMyCode ? 'grid-cols-2' : 'grid-cols-1')}>
+        {showMyCode && onShowMyCode ? (
+          <button type="button" onClick={onShowMyCode} className="btn-soft-butter h-11 text-[12.5px]">
+            <QrCode className="h-4 w-4" /> Show my code instead
+          </button>
+        ) : null}
         <button
           type="button"
           onClick={() => fileInputRef.current?.click()}

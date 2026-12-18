@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { ChevronRight, Plus, Snowflake, SlidersHorizontal } from 'lucide-react';
 import BalanceCard from '@/components/BalanceCard';
 import CurrencySelector from '@/components/CurrencySelector';
+import DependentHome from '@/components/DependentHome';
 import KivoMark from '@/components/KivoMark';
 import ModeBadge from '@/components/ModeBadge';
 import SendAgainRow from '@/components/SendAgainRow';
@@ -21,6 +22,12 @@ import {
 } from '@/lib/format';
 
 export default function HomePage() {
+  const { profile } = useWallet();
+  if (profile.role === 'dependent') return <DependentHome />;
+  return <OwnerHome />;
+}
+
+function OwnerHome() {
   const { keys, rules, txs, openReceipt, currency } = useWallet();
 
   const allowances = keys.filter((k) => k.kind === 'allowance');

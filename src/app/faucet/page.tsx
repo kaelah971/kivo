@@ -12,8 +12,38 @@ import { cn } from '@/lib/format';
 const AMOUNTS = [10, 25, 50, 100];
 
 export default function FaucetPage() {
-  const { addTestDollars, balanceUsd, currency, fiberMode } = useWallet();
+  const { addTestDollars, balanceUsd, currency, fiberMode, profile, ownerName, isStandalone } =
+    useWallet();
   const [selected, setSelected] = useState(25);
+
+  if (profile.role === 'dependent') {
+    return (
+      <div className="animate-fade-up">
+        <PageHeader
+          title="Add Test Dollars"
+          subtitle="Top-ups belong to the owner wallet."
+          backHref="/"
+          right={<ModeBadge />}
+        />
+        <section className="card p-5">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-butter/25 bg-butter/10 text-butter-300">
+            <Coins className="h-6 w-6" />
+          </div>
+          <h2 className="mt-4 text-[22px] font-bold leading-tight tracking-[-0.03em] text-cream">
+            {isStandalone ? 'Your allowance is already funded' : `Only ${ownerName} can add Test Dollars`}
+          </h2>
+          <p className="mt-2 text-[12.5px] leading-relaxed text-cream-dim">
+            {isStandalone
+              ? 'This wallet holds only your allowance key. Spending is bounded by its caps, expiry and allowlist — there is no balance to top up here.'
+              : 'Allowance wallets spend inside the cap and rules set by the owner; there is no separate balance to top up. Switch back to the owner wallet to add Test Dollars.'}
+          </p>
+        </section>
+        <Link href="/" className="btn-secondary mt-4 h-12 w-full text-[13.5px]">
+          <ArrowLeft className="h-4 w-4" /> Back to Home
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <div className="animate-fade-up">

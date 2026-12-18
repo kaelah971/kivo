@@ -37,10 +37,13 @@ const SOURCE_LABEL: Record<KivoCodeSource, string> = {
 export default function ScannedPaySheet({
   payload,
   source,
+  lockedKeyId,
   onClose,
 }: {
   payload: KivoCodePayload | null;
   source?: KivoCodeSource;
+  /** Dependent profile: only this allowance key may pay; no owner wallet option. */
+  lockedKeyId?: string;
   onClose: () => void;
 }) {
   const {
@@ -68,26 +71,32 @@ export default function ScannedPaySheet({
      Family Allowance key so scanning a shop code is a one-tap demo. */
   useEffect(() => {
     if (!payload) return;
-    const preferred =
-      keys.find((k) => k.kind === 'allowance' && !k.frozen && !isKeyExpired(k)) ??
-      keys.find((k) => k.kind === 'allowance') ??
-      keys.find((k) => k.kind === 'agent' && !k.frozen && !isKeyExpired(k)) ??
-      null;
-    setTarget(preferred ? preferred.id : 'wallet');
+    if (lockedKeyId) {
+      setTarget(lockedKeyId);
+    } else {
+      const preferred =
+        keys.find((k) => k.kind === 'allowance' && !k.frozen && !isKeyExpired(k)) ??
+        keys.find((k) => k.kind === 'allowance') ??
+        keys.find((k) => k.kind === 'agent' && !k.frozen && !isKeyExpired(k)) ??
+        null;
+      setTarget(preferred ? preferred.id : 'wallet');
+    }
     setError(null);
     setPasskeyStep(false);
     setPasskeyError(null);
     setPasskeyBusy(false);
     setLocalPaying(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [payload]);
+  }, [payload, lockedKeyId]);
 
   if (!payload) return null;
 
   const amount = payload.amountUsd;
-  const selectedKey = keys.find((k) => k.id === target) ?? null;
-  const effectiveTarget = selectedKey ? selectedKey.id : 'wallet';
-  const usingWallet = effectiveTarget === 'wallet';
+  const visibleKeys = lockedKeyId ? keys.filter((k) => k.id === lockedKeyId) : keys;
+  const selectedKey = visibleKeys.find((k) => k.id === target) ?? null;
+  const effectiveTarget = selectedKey ? selectedKey.id : lockedKeyId ?? 'wallet';
+  const activeKey = selectedKey ?? keys.find((k) => k.id === effectiveTarget) ?? null;
+  const usingWallet = !lockedKeyId && effectiveTarget === 'wallet';
   const needsPasskey = usingWallet && amount > rules.requirePasskeyAboveUsd;
   const busy =
     localPaying || ownerBusy || (!usingWallet && busyKeyId === effectiveTarget);
@@ -256,12 +265,12 @@ export default function ScannedPaySheet({
             <div className="mb-2 flex items-center justify-between gap-2">
               <span className="label mb-0">Pay from</span>
               <span className="text-[10px] font-semibold text-cream-mute">
-                Policy checks before Fiber
+                {lockedKeyId ? 'Your allowance key only' : 'Policy checks before Fiber'}
               </span>
             </div>
 
             <div className="space-y-2" role="radiogroup" aria-label="Pay from">
-              {keys.map((k) => {
+              {visibleKeys.map((k) => {
                 const active = effectiveTarget === k.id;
                 const colors = avatarFor(k.label);
                 const frozen = k.frozen;
@@ -328,6 +337,7 @@ export default function ScannedPaySheet({
                 );
               })}
 
+              {!lockedKeyId ? (
               <button
                 type="button"
                 role="radio"
@@ -366,7 +376,13 @@ export default function ScannedPaySheet({
                   <Check className="h-3 w-3" strokeWidth={3} />
                 </span>
               </button>
+              ) : null}
             </div>
+            {lockedKeyId && visibleKeys.length === 0 ? (
+              <p className="rounded-2xl border border-danger/30 bg-danger/10 px-3.5 py-3 text-[12px] font-semibold text-[#FFC7C7]">
+                This allowance key is no longer available in this wallet.
+              </p>
+            ) : null}
           </div>
 
           {error ? (
@@ -398,7 +414,7 @@ export default function ScannedPaySheet({
                 ? `Confirm with Passkey · ${formatUsd(amount)}`
                 : usingWallet
                   ? `Pay ${formatUsd(amount)} from Wallet`
-                  : `Pay ${formatUsd(amount)} from ${shortName(selectedKey?.label ?? '')}’s key`}
+                  : `Pay ${formatUsd(amount)} from ${shortName(activeKey?.label ?? '')}’s key`}
           </button>
 
           <p className="mt-2.5 px-1 text-center text-[10.5px] leading-relaxed text-cream-mute">

@@ -32,7 +32,7 @@ import ScannedPaySheet from '@/components/ScannedPaySheet';
 import { Sheet } from '@/components/ui';
 import { useWallet } from '@/context/WalletContext';
 import { formatMoney, formatRuleUsd, formatUsd, round2 } from '@/lib/currency';
-import { avatarFor, cn } from '@/lib/format';
+import { avatarFor, cn, keyRemaining } from '@/lib/format';
 import {
   buildKivoCodeLink,
   parseKivoCode,
@@ -79,12 +79,12 @@ function resolvePayEntry(params: URLSearchParams): {
 /* ------------------------------------------------------------------ */
 
 function ReceiveTab() {
-  const { currency } = useWallet();
+  const { currency, ownerName } = useWallet();
   const [origin, setOrigin] = useState('');
-  const [payeeName, setPayeeName] = useState('Kivo Owner');
+  const [payeeName, setPayeeName] = useState(ownerName);
   const [amount, setAmount] = useState('10');
   const [generated, setGenerated] = useState<{ payee: string; amountUsd: number }>({
-    payee: 'Kivo Owner',
+    payee: ownerName,
     amountUsd: 10,
   });
   const [invoice, setInvoice] = useState<InvoiceApiResponse | null>(null);
@@ -128,8 +128,8 @@ function ReceiveTab() {
   }, []);
 
   useEffect(() => {
-    void generate(10, 'Kivo Owner');
-  }, [generate]);
+    void generate(10, ownerName);
+  }, [generate, ownerName]);
 
   const link = origin
     ? buildKivoCodeLink(
@@ -146,7 +146,7 @@ function ReceiveTab() {
       setError('Keep the request at $10,000.00 or less.');
       return;
     }
-    void generate(value, payeeName.trim().slice(0, 40) || 'Kivo Owner');
+    void generate(value, payeeName.trim().slice(0, 40) || ownerName);
   }
 
   async function copyLink() {
@@ -200,7 +200,7 @@ function ReceiveTab() {
               id="receive-name"
               value={payeeName}
               onChange={(e) => setPayeeName(e.target.value)}
-              placeholder="Kivo Owner"
+              placeholder={ownerName}
               maxLength={40}
               autoComplete="off"
               className="field h-12 text-[14px]"
@@ -433,6 +433,8 @@ function PayContent() {
     authMethod,
     passkeyInfo,
     notify,
+    profile,
+    isStandalone,
   } = useWallet();
 
   const [tab, setTab] = useState<Tab>(entry.tab);
@@ -464,6 +466,57 @@ function PayContent() {
   }, []);
 
   const handleShowMyCode = useCallback(() => setTab('receive'), []);
+
+  /* Dependent profile: scan only, locked to their own allowance key. */
+  if (profile.role === 'dependent') {
+    const key = profile.key ?? null;
+    const lockedBudget = key
+      ? `${formatUsd(Math.max(0, keyRemaining(key)))} left · ${formatUsd(key.maxPerTapUsd)} max / tap`
+      : '';
+    return (
+      <div className="animate-fade-up">
+        <PageHeader
+          title="Scan to pay"
+          subtitle={
+            isStandalone
+              ? 'Pay shops with your allowance key.'
+              : 'Pay shops from your household allowance key.'
+          }
+          right={<ModeBadge />}
+        />
+
+        {key ? (
+          <div className="mb-4 flex items-center justify-between gap-3 rounded-2xl border border-butter/25 bg-butter/[0.06] px-3.5 py-3">
+            <div className="min-w-0">
+              <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-butter-300">
+                Paying from your allowance key only
+              </p>
+              <p className="mt-0.5 truncate text-[12.5px] font-bold text-cream">{key.label}</p>
+              <p className="mt-0.5 truncate font-mono text-[10px] text-cream-mute">
+                {key.keyFingerprint}
+              </p>
+            </div>
+            <p className="shrink-0 text-right text-[11px] font-semibold leading-relaxed text-cream-dim">
+              {lockedBudget}
+            </p>
+          </div>
+        ) : null}
+
+        <ScanTab
+          active={!scanned}
+          onDecoded={handleDecoded}
+          showMyCode={false}
+        />
+
+        <ScannedPaySheet
+          payload={scanned?.payload ?? null}
+          source={scanned?.source}
+          lockedKeyId={profile.keyId}
+          onClose={() => setScanned(null)}
+        />
+      </div>
+    );
+  }
 
   const parsedAmount = Number(amount);
   const amountValid = Number.isFinite(parsedAmount) && parsedAmount > 0;

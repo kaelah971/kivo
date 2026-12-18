@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from 'react';
 import { round2 } from '@/lib/currency';
+import { shortName } from '@/lib/format';
 import {
   createPasskey,
   describePasskeyError,
@@ -18,6 +19,7 @@ import {
   webAuthnSupported,
   type StoredPasskey,
 } from '@/lib/webauthn';
+import type { InvitePayload } from '@/lib/invite';
 import type {
   CurrencyCode,
   FiberMode,
@@ -29,13 +31,37 @@ import type {
   WalletTransaction,
 } from '@/lib/fiber/types';
 
-const STORAGE_KEY = 'kivo.wallet.v2';
-const STORAGE_VERSION = 2;
+/* ------------------------------------------------------------------ */
+/* Storage keys                                                        */
+/* ------------------------------------------------------------------ */
+
+const REAL_STORAGE_KEY = 'kivo.wallet.v3';
+const DEMO_STORAGE_KEY = 'kivo.wallet.demo.v3';
+const STORAGE_VERSION = 3;
 const PASSKEY_KEY = 'kivo.passkey.v2';
 const BACKUP_PASSKEY_KEY = 'kivo.passkey.backup.v2';
 const SESSION_KEY = 'kivo.session.v2';
+const SESSION_MODE_KEY = 'kivo.session.mode.v2';
+const ACTIVE_PROFILE_KEY = 'kivo.activeProfile.v2';
 
 export type AuthMethod = 'webauthn' | 'demo';
+export type WalletMode = 'demo' | 'wallet';
+
+export interface ActiveProfile {
+  role: 'owner' | 'dependent';
+  keyId?: string;
+}
+
+export interface ProfileView {
+  role: 'owner' | 'dependent';
+  /** First name / short display label, e.g. "Amara" or "Sam". */
+  name: string;
+  /** Full label, e.g. "Sam (Uni Brother)" for dependents, or owner name. */
+  label: string;
+  ownerName: string;
+  keyId?: string;
+  key?: SpendingKey;
+}
 
 export const DEFAULT_RULES: WalletRules = {
   globalMaxPerTapUsd: 50,
@@ -72,6 +98,17 @@ interface WalletData {
   rules: WalletRules;
   keys: SpendingKey[];
   txs: WalletTransaction[];
+  ownerName: string;
+  mode: WalletMode;
+  /** True for a device booted from an invite link: a scoped allowance wallet with no owner view. */
+  standalone: boolean;
+}
+
+export interface InvitePeek {
+  mode: WalletMode;
+  key: SpendingKey;
+  ownerName: string;
+  standalone: boolean;
 }
 
 export interface WalletContextValue {
@@ -80,11 +117,39 @@ export interface WalletContextValue {
   authMethod: AuthMethod | null;
   passkeyInfo: StoredPasskey | null;
   backupPasskeyInfo: StoredPasskey | null;
+  hasRealWallet: boolean;
+  hasDemoWallet: boolean;
+  walletMode: WalletMode;
+  isDemo: boolean;
+  isStandalone: boolean;
+  ownerName: string;
+  profile: ProfileView;
+  peekInvite: (keyId: string) => InvitePeek | null;
+
+  /* Onboarding & auth */
   unlockWithWebAuthn: () => Promise<{ ok: boolean; error?: string }>;
   unlockWithDemo: () => void;
+  createWallet: (input: { name: string; currency: CurrencyCode }) => Promise<{ ok: boolean; error?: string }>;
+  completeWalletSetup: (input: {
+    name: string;
+    currency: CurrencyCode;
+  }) => Promise<{ ok: boolean; error?: string }>;
+  acceptInvite: (input: {
+    name: string;
+    currency: CurrencyCode;
+    invite: InvitePayload;
+  }) => Promise<{ ok: boolean; error?: string }>;
+  openInviteFromLocal: (
+    mode: WalletMode,
+    keyId: string,
+  ) => { ok: boolean; error?: string };
   addBackupPasskey: () => Promise<{ ok: boolean; error?: string }>;
   removeBackupPasskey: () => void;
   lock: () => void;
+
+  /* Household profiles */
+  openDependent: (keyId: string) => boolean;
+  switchToOwner: () => void;
 
   balanceUsd: number;
   currency: CurrencyCode;
@@ -108,7 +173,7 @@ export interface WalletContextValue {
     memo?: string,
   ) => Promise<SpendResult>;
   ownerSend: (amountUsd: number, payee: string, memo?: string) => Promise<SpendResult>;
-  addTestDollars: (amountUsd: number) => WalletTransaction;
+  addTestDollars: (amountUsd: number) => WalletTransaction | null;
 
   fiberStatus: FiberStatusResponse | null;
   fiberMode: FiberMode;
@@ -127,8 +192,12 @@ export interface WalletContextValue {
 const WalletContext = createContext<WalletContextValue | null>(null);
 
 /* ------------------------------------------------------------------ */
-/* Helpers                                                             */
+/* Storage & session helpers                                           */
 /* ------------------------------------------------------------------ */
+
+function storageKeyFor(mode: WalletMode): string {
+  return mode === 'demo' ? DEMO_STORAGE_KEY : REAL_STORAGE_KEY;
+}
 
 function randomHex(bytes: number): string {
   const arr = new Uint8Array(bytes);
@@ -184,7 +253,7 @@ function sanitizeRules(input: Partial<WalletRules> | undefined): WalletRules {
   };
 }
 
-function createSeedData(): WalletData {
+function createDemoData(): WalletData {
   const now = Date.now();
   const hoursAgo = (hours: number) => new Date(now - hours * 3600 * 1000).toISOString();
 
@@ -192,6 +261,9 @@ function createSeedData(): WalletData {
     balanceUsd: 45,
     currency: 'USD',
     rules: sanitizeRules(DEFAULT_RULES),
+    ownerName: 'Kivo Owner',
+    mode: 'demo',
+    standalone: false,
     keys: [
       {
         id: 'key_sam_seed',
@@ -265,7 +337,41 @@ function createSeedData(): WalletData {
   };
 }
 
-function normalizeData(raw: unknown): WalletData | null {
+function createFreshWalletData(name: string, currency: CurrencyCode): WalletData {
+  return {
+    balanceUsd: 0,
+    currency,
+    rules: sanitizeRules(DEFAULT_RULES),
+    keys: [],
+    txs: [],
+    ownerName: name.trim().slice(0, 40) || 'Kivo Owner',
+    mode: 'wallet',
+    standalone: false,
+  };
+}
+
+function createInvitedWalletData(invite: InvitePayload, currency: CurrencyCode): WalletData {
+  const key: SpendingKey = {
+    ...invite.key,
+    id: invite.key.id || makeId('key'),
+    kind: 'allowance',
+    spentInPeriodUsd: 0,
+    frozen: false,
+  };
+  return {
+    // Used only for the API's channel-balance sanity check; allowance views never show it.
+    balanceUsd: Math.max(1000, Math.round(key.periodLimitUsd * 10)),
+    currency,
+    rules: sanitizeRules({ ...DEFAULT_RULES, ...invite.rules, panicFreezeAll: false }),
+    keys: [key],
+    txs: [],
+    ownerName: invite.ownerName || 'Household',
+    mode: 'wallet',
+    standalone: true,
+  };
+}
+
+function normalizeData(raw: unknown, fallbackMode: WalletMode): WalletData | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Partial<WalletData>;
   if (typeof r.balanceUsd !== 'number' || !Number.isFinite(r.balanceUsd)) return null;
@@ -287,7 +393,60 @@ function normalizeData(raw: unknown): WalletData | null {
     rules: sanitizeRules(r.rules),
     keys,
     txs,
+    ownerName:
+      typeof r.ownerName === 'string' && r.ownerName.trim()
+        ? r.ownerName.trim().slice(0, 40)
+        : 'Kivo Owner',
+    mode: r.mode === 'demo' || r.mode === 'wallet' ? r.mode : fallbackMode,
+    standalone: Boolean(r.standalone),
   };
+}
+
+function readWallet(mode: WalletMode): WalletData | null {
+  try {
+    const raw = localStorage.getItem(storageKeyFor(mode));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { version?: number; data?: unknown };
+    if (parsed?.version !== STORAGE_VERSION) return null;
+    return normalizeData(parsed.data, mode);
+  } catch {
+    return null;
+  }
+}
+
+function writeWallet(data: WalletData): void {
+  try {
+    localStorage.setItem(
+      storageKeyFor(data.mode),
+      JSON.stringify({ version: STORAGE_VERSION, data }),
+    );
+  } catch {
+    /* storage full / unavailable — keep in-memory state */
+  }
+}
+
+function profileToSessionValue(profile: ActiveProfile): string {
+  return profile.role === 'dependent' && profile.keyId ? `dep:${profile.keyId}` : 'owner';
+}
+
+function writeSession(mode: WalletMode, auth: AuthMethod, profile: ActiveProfile): void {
+  try {
+    sessionStorage.setItem(SESSION_KEY, auth);
+    sessionStorage.setItem(SESSION_MODE_KEY, mode);
+    sessionStorage.setItem(ACTIVE_PROFILE_KEY, profileToSessionValue(profile));
+  } catch {
+    /* ignore */
+  }
+}
+
+function clearSession(): void {
+  try {
+    sessionStorage.removeItem(SESSION_KEY);
+    sessionStorage.removeItem(SESSION_MODE_KEY);
+    sessionStorage.removeItem(ACTIVE_PROFILE_KEY);
+  } catch {
+    /* ignore */
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -300,9 +459,15 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const [authMethod, setAuthMethod] = useState<AuthMethod | null>(null);
   const [passkeyInfo, setPasskeyInfo] = useState<StoredPasskey | null>(null);
   const [backupPasskeyInfo, setBackupPasskeyInfo] = useState<StoredPasskey | null>(null);
-  const [data, setData] = useState<WalletData>(() => createSeedData());
+  const [hasRealWallet, setHasRealWallet] = useState(false);
+  const [hasDemoWallet, setHasDemoWallet] = useState(false);
+  const [data, setData] = useState<WalletData>(() => createDemoData());
   const dataRef = useRef(data);
   dataRef.current = data;
+
+  const [activeProfile, setActiveProfile] = useState<ActiveProfile>({ role: 'owner' });
+  const activeProfileRef = useRef(activeProfile);
+  activeProfileRef.current = activeProfile;
 
   const [fiberStatus, setFiberStatus] = useState<FiberStatusResponse | null>(null);
   const [fiberLoading, setFiberLoading] = useState(true);
@@ -331,14 +496,6 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   /* ---------- Hydrate from localStorage / sessionStorage ---------- */
   useEffect(() => {
     try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        const parsed = JSON.parse(stored) as { version?: number; data?: unknown };
-        const normalized = parsed?.version === STORAGE_VERSION ? normalizeData(parsed.data) : null;
-        setData(normalized ?? createSeedData());
-      } else {
-        setData(createSeedData());
-      }
       const storedPasskey = localStorage.getItem(PASSKEY_KEY);
       if (storedPasskey) {
         const parsedPk = JSON.parse(storedPasskey) as StoredPasskey;
@@ -351,29 +508,69 @@ export function WalletProvider({ children }: { children: ReactNode }) {
           setBackupPasskeyInfo(parsedBackup);
         }
       }
+
+      const realWallet = readWallet('wallet');
+      setHasRealWallet(!!realWallet);
+      setHasDemoWallet(!!readWallet('demo'));
+
       const session = sessionStorage.getItem(SESSION_KEY);
       if (session === 'webauthn' || session === 'demo') {
-        setAuthMethod(session);
-        setUnlocked(true);
+        const mode: WalletMode = sessionStorage.getItem(SESSION_MODE_KEY) === 'demo' ? 'demo' : 'wallet';
+        const stored = readWallet(mode);
+        if (stored) {
+          setData(stored);
+          setAuthMethod(session);
+          setUnlocked(true);
+          let nextProfile: ActiveProfile = { role: 'owner' };
+          if (stored.standalone) {
+            const firstKey = stored.keys.find((k) => k.kind === 'allowance');
+            if (firstKey) nextProfile = { role: 'dependent', keyId: firstKey.id };
+          } else {
+            const sessionProfile = sessionStorage.getItem(ACTIVE_PROFILE_KEY) ?? 'owner';
+            if (sessionProfile.startsWith('dep:')) {
+              const keyId = sessionProfile.slice(4);
+              const exists = stored.keys.some((k) => k.id === keyId && k.kind === 'allowance');
+              if (exists) nextProfile = { role: 'dependent', keyId };
+            }
+          }
+          setActiveProfile(nextProfile);
+        } else {
+          clearSession();
+        }
       }
     } catch {
-      setData(createSeedData());
+      /* ignore corrupt storage */
     }
     setHydrated(true);
   }, []);
 
-  /* ---------- Persist wallet data ---------- */
+  /* ---------- Persist the active ledger ---------- */
+  useEffect(() => {
+    if (!hydrated || !unlocked) return;
+    writeWallet(data);
+    if (data.mode === 'wallet') setHasRealWallet(true);
+    if (data.mode === 'demo') setHasDemoWallet(true);
+  }, [data, hydrated, unlocked]);
+
+  /* ---------- Live sync across tabs sharing the same ledger ---------- */
   useEffect(() => {
     if (!hydrated) return;
-    try {
-      localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify({ version: STORAGE_VERSION, data }),
-      );
-    } catch {
-      /* storage full / unavailable — keep in-memory state */
-    }
-  }, [data, hydrated]);
+    const onStorage = (event: StorageEvent) => {
+      if (!event.key || event.newValue === null) return;
+      const current = dataRef.current;
+      if (event.key !== storageKeyFor(current.mode)) return;
+      try {
+        const parsed = JSON.parse(event.newValue) as { version?: number; data?: unknown };
+        if (parsed?.version !== STORAGE_VERSION) return;
+        const normalized = normalizeData(parsed.data, current.mode);
+        if (normalized && normalized.mode === current.mode) setData(normalized);
+      } catch {
+        /* ignore */
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [hydrated]);
 
   /* ---------- Fiber status ---------- */
   const refreshFiberStatus = useCallback(async () => {
@@ -404,54 +601,189 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     void refreshFiberStatus();
   }, [hydrated, refreshFiberStatus]);
 
-  /* ---------- Auth ---------- */
+  const credentialIds = useCallback((): string[] => {
+    return [passkeyInfo?.credentialId, backupPasskeyInfo?.credentialId].filter(
+      (id): id is string => typeof id === 'string' && id.length > 0,
+    );
+  }, [passkeyInfo, backupPasskeyInfo]);
+
+  /* ---------- Auth & onboarding ---------- */
+
+  /** Open an existing real wallet with the passkey(s) registered on this browser. */
   const unlockWithWebAuthn = useCallback(async (): Promise<{ ok: boolean; error?: string }> => {
     if (!webAuthnSupported()) {
-      return { ok: false, error: 'Passkeys are not available in this browser. Use the Demo Passkey to continue.' };
+      return {
+        ok: false,
+        error: 'Passkeys are not available in this browser. Try the demo to explore Kivo.',
+      };
+    }
+    const ids = credentialIds();
+    if (ids.length === 0) {
+      return { ok: false, error: 'No passkey found on this browser. Create a wallet to get started.' };
     }
     try {
-      const credentialIds = [passkeyInfo?.credentialId, backupPasskeyInfo?.credentialId].filter(
-        (id): id is string => typeof id === 'string' && id.length > 0,
-      );
-      if (credentialIds.length === 0) {
-        const info = await createPasskey();
-        localStorage.setItem(PASSKEY_KEY, JSON.stringify(info));
-        setPasskeyInfo(info);
-      } else {
-        const ok = await verifyAnyPasskey(credentialIds);
-        if (!ok) {
-          return { ok: false, error: 'Passkey verification failed. Try again, or use the Demo Passkey.' };
-        }
+      const ok = await verifyAnyPasskey(ids);
+      if (!ok) {
+        return { ok: false, error: 'Passkey verification failed. Try again.' };
       }
-      sessionStorage.setItem(SESSION_KEY, 'webauthn');
+      const stored = readWallet('wallet');
+      if (!stored) {
+        return { ok: false, error: 'No wallet data found for this passkey on this browser.' };
+      }
+      let nextProfile: ActiveProfile = { role: 'owner' };
+      if (stored.standalone) {
+        const firstKey = stored.keys.find((k) => k.kind === 'allowance');
+        if (firstKey) nextProfile = { role: 'dependent', keyId: firstKey.id };
+      }
+      setData(stored);
       setAuthMethod('webauthn');
       setUnlocked(true);
+      setActiveProfile(nextProfile);
+      writeSession('wallet', 'webauthn', nextProfile);
       return { ok: true };
     } catch (error) {
       return { ok: false, error: describePasskeyError(error) };
     }
-  }, [passkeyInfo, backupPasskeyInfo]);
+  }, [credentialIds]);
 
+  /** Create a brand-new wallet for a new user: passkey + name + currency → fresh empty ledger. */
+  const createWallet = useCallback(
+    async (input: { name: string; currency: CurrencyCode }): Promise<{ ok: boolean; error?: string }> => {
+      const name = input.name.trim().slice(0, 40);
+      if (!name) return { ok: false, error: 'Tell us what people should call you.' };
+      if (!webAuthnSupported()) {
+        return {
+          ok: false,
+          error: 'Passkeys are not available in this browser. Use the demo to explore Kivo instead.',
+        };
+      }
+      try {
+        const info = await createPasskey(name);
+        localStorage.setItem(PASSKEY_KEY, JSON.stringify(info));
+        setPasskeyInfo(info);
+        const fresh = createFreshWalletData(name, input.currency);
+        writeWallet(fresh);
+        setHasRealWallet(true);
+        setData(fresh);
+        setAuthMethod('webauthn');
+        setUnlocked(true);
+        setActiveProfile({ role: 'owner' });
+        writeSession('wallet', 'webauthn', { role: 'owner' });
+        notify(`Welcome, ${name}`);
+        return { ok: true };
+      } catch (error) {
+        return { ok: false, error: describePasskeyError(error) };
+      }
+    },
+    [notify],
+  );
+
+  /** Existing passkey from a previous build but no wallet data yet: verify it, then ask name/currency. */
+  const completeWalletSetup = useCallback(
+    async (input: { name: string; currency: CurrencyCode }): Promise<{ ok: boolean; error?: string }> => {
+      const name = input.name.trim().slice(0, 40);
+      if (!name) return { ok: false, error: 'Tell us what people should call you.' };
+      const ids = credentialIds();
+      if (ids.length === 0) {
+        return { ok: false, error: 'No passkey found on this browser. Create a new wallet instead.' };
+      }
+      try {
+        const ok = await verifyAnyPasskey(ids);
+        if (!ok) return { ok: false, error: 'Passkey verification failed. Try again.' };
+        const fresh = createFreshWalletData(name, input.currency);
+        writeWallet(fresh);
+        setHasRealWallet(true);
+        setData(fresh);
+        setAuthMethod('webauthn');
+        setUnlocked(true);
+        setActiveProfile({ role: 'owner' });
+        writeSession('wallet', 'webauthn', { role: 'owner' });
+        notify(`Wallet ready, ${name}`);
+        return { ok: true };
+      } catch (error) {
+        return { ok: false, error: describePasskeyError(error) };
+      }
+    },
+    [credentialIds, notify],
+  );
+
+  /** Accept a household invite on a device without the owner's ledger: scoped allowance wallet. */
+  const acceptInvite = useCallback(
+    async (input: {
+      name: string;
+      currency: CurrencyCode;
+      invite: InvitePayload;
+    }): Promise<{ ok: boolean; error?: string }> => {
+      if (readWallet('wallet')) {
+        return {
+          ok: false,
+          error: 'This browser already has a Kivo wallet. Open the invite from the owner’s wallet or use a device without a wallet.',
+        };
+      }
+      try {
+        const ids = credentialIds();
+        if (ids.length === 0) {
+          if (!webAuthnSupported()) {
+            return {
+              ok: false,
+              error: 'Passkeys are not available in this browser, so this invite can’t be claimed here.',
+            };
+          }
+          const info = await createPasskey(input.name.trim() || 'Kivo Member');
+          localStorage.setItem(PASSKEY_KEY, JSON.stringify(info));
+          setPasskeyInfo(info);
+        } else {
+          const ok = await verifyAnyPasskey(ids);
+          if (!ok) return { ok: false, error: 'Passkey verification failed. Try again.' };
+        }
+        const invited = createInvitedWalletData(input.invite, input.currency);
+        writeWallet(invited);
+        setHasRealWallet(true);
+        setData(invited);
+        setAuthMethod('webauthn');
+        setUnlocked(true);
+        const profile: ActiveProfile = { role: 'dependent', keyId: invited.keys[0].id };
+        setActiveProfile(profile);
+        writeSession('wallet', 'webauthn', profile);
+        notify(`Welcome, ${shortName(invited.keys[0].label)}`);
+        return { ok: true };
+      } catch (error) {
+        return { ok: false, error: describePasskeyError(error) };
+      }
+    },
+    [credentialIds, notify],
+  );
+
+  /** Demo: always explicit, never auto-entered after passkey creation. Uses its own storage. */
   const unlockWithDemo = useCallback(() => {
-    try {
-      sessionStorage.setItem(SESSION_KEY, 'demo');
-    } catch {
-      /* ignore */
-    }
+    const stored = readWallet('demo') ?? createDemoData();
+    writeWallet(stored);
+    setHasDemoWallet(true);
+    setData(stored);
     setAuthMethod('demo');
     setUnlocked(true);
+    setActiveProfile({ role: 'owner' });
+    writeSession('demo', 'demo', { role: 'owner' });
   }, []);
 
-  const lock = useCallback(() => {
-    try {
-      sessionStorage.removeItem(SESSION_KEY);
-    } catch {
-      /* ignore */
-    }
-    setUnlocked(false);
-    setAuthMethod(null);
-    setActiveReceipt(null);
-  }, []);
+  /** Open a dependent profile from the local ledger (invite opened in a tab on the same browser). */
+  const openInviteFromLocal = useCallback(
+    (mode: WalletMode, keyId: string): { ok: boolean; error?: string } => {
+      const stored = readWallet(mode);
+      if (!stored) return { ok: false, error: 'No matching wallet ledger on this browser.' };
+      const key = stored.keys.find((k) => k.id === keyId && k.kind === 'allowance');
+      if (!key) return { ok: false, error: 'That allowance key is no longer in the wallet.' };
+      const auth: AuthMethod = mode === 'demo' ? 'demo' : 'webauthn';
+      const profile: ActiveProfile = { role: 'dependent', keyId };
+      setData(stored);
+      setAuthMethod(auth);
+      setUnlocked(true);
+      setActiveProfile(profile);
+      writeSession(mode, auth, profile);
+      return { ok: true };
+    },
+    [],
+  );
 
   const addBackupPasskey = useCallback(async (): Promise<{ ok: boolean; error?: string }> => {
     if (!webAuthnSupported()) {
@@ -484,6 +816,56 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     notify('Backup passkey removed');
   }, [notify]);
 
+  const lock = useCallback(() => {
+    clearSession();
+    setUnlocked(false);
+    setAuthMethod(null);
+    setActiveProfile({ role: 'owner' });
+    setActiveReceipt(null);
+  }, []);
+
+  /* ---------- Household profiles ---------- */
+  const openDependent = useCallback(
+    (keyId: string): boolean => {
+      const key = dataRef.current.keys.find((k) => k.id === keyId && k.kind === 'allowance');
+      if (!key) return false;
+      const profile: ActiveProfile = { role: 'dependent', keyId };
+      setActiveProfile(profile);
+      try {
+        sessionStorage.setItem(ACTIVE_PROFILE_KEY, profileToSessionValue(profile));
+      } catch {
+        /* ignore */
+      }
+      notify(`Now viewing ${shortName(key.label)}’s wallet`);
+      return true;
+    },
+    [notify],
+  );
+
+  const switchToOwner = useCallback(() => {
+    if (dataRef.current.standalone) return;
+    setActiveProfile({ role: 'owner' });
+    try {
+      sessionStorage.setItem(ACTIVE_PROFILE_KEY, 'owner');
+    } catch {
+      /* ignore */
+    }
+    notify(`Back to ${dataRef.current.ownerName}’s wallet`);
+  }, [notify]);
+
+  /** Read-only peek (no secrets, no balance) at local ledgers to match an invite link. */
+  const peekInvite = useCallback((keyId: string): InvitePeek | null => {
+    for (const mode of ['wallet', 'demo'] as WalletMode[]) {
+      const stored = readWallet(mode);
+      if (!stored) continue;
+      const key = stored.keys.find((k) => k.id === keyId && k.kind === 'allowance');
+      if (key) {
+        return { mode, key, ownerName: stored.ownerName, standalone: stored.standalone };
+      }
+    }
+    return null;
+  }, []);
+
   /* ---------- Wallet actions ---------- */
   const setCurrency = useCallback((code: CurrencyCode) => {
     if (!CURRENCY_CODES.includes(code)) return;
@@ -491,6 +873,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const updateRules = useCallback((patch: Partial<WalletRules>) => {
+    if (activeProfileRef.current.role === 'dependent') return;
     setData((prev) => {
       const nextRules = sanitizeRules({ ...prev.rules, ...patch });
       return { ...prev, rules: nextRules };
@@ -498,11 +881,13 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const resetRules = useCallback(() => {
+    if (activeProfileRef.current.role === 'dependent') return;
     setData((prev) => ({ ...prev, rules: sanitizeRules(DEFAULT_RULES) }));
   }, []);
 
   const addKey = useCallback(
     (input: NewKeyInput): SpendingKey | null => {
+      if (activeProfileRef.current.role === 'dependent') return null;
       const label = input.label.trim().slice(0, 60);
       if (!label) return null;
       const limit = round2(Math.min(500, Math.max(0.5, Number(input.periodLimitUsd) || 0)));
@@ -530,6 +915,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
   const setKeyFrozen = useCallback(
     (keyId: string, frozen: boolean) => {
+      if (activeProfileRef.current.role === 'dependent') return;
       setData((prev) => ({
         ...prev,
         keys: prev.keys.map((k) => (k.id === keyId ? { ...k, frozen } : k)),
@@ -545,6 +931,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const spendWithKey = useCallback(
     async (keyId: string, amountUsd: number, payee: string, memo?: string): Promise<SpendResult> => {
       const current = dataRef.current;
+      const active = activeProfileRef.current;
+      if (active.role === 'dependent' && active.keyId !== keyId) {
+        return { ok: false, error: 'This allowance wallet can only spend from its own key.' };
+      }
       const key = current.keys.find((k) => k.id === keyId);
       if (!key) return { ok: false, error: 'That spending key no longer exists.' };
       const cents = round2(amountUsd);
@@ -658,6 +1048,9 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
   const ownerSend = useCallback(
     async (amountUsd: number, payee: string, memo?: string): Promise<SpendResult> => {
+      if (activeProfileRef.current.role === 'dependent') {
+        return { ok: false, error: 'Allowance wallets can only pay with their allowance key.' };
+      }
       const current = dataRef.current;
       const cents = round2(amountUsd);
       const cleanPayee = payee.trim().slice(0, 120);
@@ -754,7 +1147,11 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   );
 
   const addTestDollars = useCallback(
-    (amountUsd: number): WalletTransaction => {
+    (amountUsd: number): WalletTransaction | null => {
+      if (activeProfileRef.current.role === 'dependent') {
+        notify('Allowance wallets can’t add Test Dollars — switch to the owner wallet.');
+        return null;
+      }
       const cents = round2(Math.max(0.01, amountUsd));
       const tx: WalletTransaction = {
         id: makeId('tx'),
@@ -781,10 +1178,36 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   );
 
   const resetDemo = useCallback(() => {
+    if (activeProfileRef.current.role === 'dependent') return;
+    if (dataRef.current.mode !== 'demo') return;
     setActiveReceipt(null);
-    setData(createSeedData());
+    const fresh = createDemoData();
+    setData(fresh);
     notify('Demo data reset');
   }, [notify]);
+
+  /* ---------- Derived profile ---------- */
+  const profile = useMemo<ProfileView>(() => {
+    if (activeProfile.role === 'dependent' && activeProfile.keyId) {
+      const key = data.keys.find((k) => k.id === activeProfile.keyId && k.kind === 'allowance');
+      if (key) {
+        return {
+          role: 'dependent',
+          name: shortName(key.label) || key.label,
+          label: key.label,
+          ownerName: data.ownerName,
+          keyId: key.id,
+          key,
+        };
+      }
+    }
+    return {
+      role: 'owner',
+      name: data.ownerName,
+      label: data.ownerName,
+      ownerName: data.ownerName,
+    };
+  }, [activeProfile, data.keys, data.ownerName]);
 
   const value = useMemo<WalletContextValue>(
     () => ({
@@ -793,11 +1216,28 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       authMethod,
       passkeyInfo,
       backupPasskeyInfo,
+      hasRealWallet,
+      hasDemoWallet,
+      walletMode: data.mode,
+      isDemo: data.mode === 'demo',
+      isStandalone: Boolean(data.standalone),
+      ownerName: data.ownerName,
+      profile,
+      peekInvite,
+
       unlockWithWebAuthn,
       unlockWithDemo,
+      createWallet,
+      completeWalletSetup,
+      acceptInvite,
+      openInviteFromLocal,
       addBackupPasskey,
       removeBackupPasskey,
       lock,
+
+      openDependent,
+      switchToOwner,
+
       balanceUsd: data.balanceUsd,
       currency: data.currency,
       setCurrency,
@@ -830,12 +1270,22 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       authMethod,
       passkeyInfo,
       backupPasskeyInfo,
+      hasRealWallet,
+      hasDemoWallet,
+      data,
+      profile,
+      peekInvite,
       unlockWithWebAuthn,
       unlockWithDemo,
+      createWallet,
+      completeWalletSetup,
+      acceptInvite,
+      openInviteFromLocal,
       addBackupPasskey,
       removeBackupPasskey,
       lock,
-      data,
+      openDependent,
+      switchToOwner,
       setCurrency,
       updateRules,
       resetRules,

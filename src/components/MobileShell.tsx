@@ -1,6 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import { usePathname } from 'next/navigation';
 import { useWallet } from '@/context/WalletContext';
 import BottomNav from './BottomNav';
 import KivoMark from './KivoMark';
@@ -20,6 +21,8 @@ function Splash() {
 
 export default function MobileShell({ children }: { children: ReactNode }) {
   const { hydrated, unlocked, toast } = useWallet();
+  const pathname = usePathname();
+  const isJoinRoute = pathname === '/join';
 
   return (
     <div className="relative min-h-dvh w-full">
@@ -34,7 +37,11 @@ export default function MobileShell({ children }: { children: ReactNode }) {
         {!hydrated ? (
           <Splash />
         ) : !unlocked ? (
-          <PasskeyGate />
+          isJoinRoute ? (
+            <main className="relative z-10 flex-1 px-5 pb-10 pt-5">{children}</main>
+          ) : (
+            <PasskeyGate />
+          )
         ) : (
           <>
             <main className="relative z-10 flex-1 px-5 pb-32 pt-5">{children}</main>

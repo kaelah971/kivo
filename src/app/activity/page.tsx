@@ -22,8 +22,22 @@ const MINE_TYPES = new Set(['send', 'receive', 'faucet']);
 const KEY_TYPES = new Set(['allowance_spend', 'agent_spend']);
 
 export default function ActivityPage() {
-  const { txs, openReceipt, currency } = useWallet();
+  const { txs: allTxs, openReceipt, currency, profile } = useWallet();
   const [filter, setFilter] = useState<Filter>('all');
+
+  /* Dependents only see activity on their own allowance key. */
+  const txs = useMemo(
+    () =>
+      profile.role === 'dependent' && profile.keyId
+        ? allTxs.filter((t) => t.keyId === profile.keyId)
+        : allTxs,
+    [allTxs, profile],
+  );
+
+  const filters = useMemo(
+    () => (profile.role === 'dependent' ? FILTERS.filter((f) => f.id !== 'mine') : FILTERS),
+    [profile.role],
+  );
 
   const sorted = useMemo(
     () => [...txs].sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()),
@@ -93,13 +107,17 @@ export default function ActivityPage() {
     };
   }, [txs]);
 
-  const activeLabel = FILTERS.find((f) => f.id === filter)?.label ?? 'All';
+  const activeLabel = filters.find((f) => f.id === filter)?.label ?? 'All';
 
   return (
     <div className="animate-fade-up">
       <PageHeader
         title="Activity"
-        subtitle="Settled receipts and Policy Layer refusals."
+        subtitle={
+          profile.role === 'dependent'
+            ? `${profile.name}’s allowance spends and Policy Layer refusals.`
+            : 'Settled receipts and Policy Layer refusals.'
+        }
         right={<ModeBadge />}
       />
 
@@ -195,7 +213,7 @@ export default function ActivityPage() {
         role="tablist"
         aria-label="Filter activity"
       >
-        {FILTERS.map((f) => {
+        {filters.map((f) => {
           const active = filter === f.id;
           return (
             <button

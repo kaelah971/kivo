@@ -1,15 +1,18 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import {
   Bot,
   CalendarDays,
   CircleCheck,
   Loader2,
   Play,
+  Share2,
   ShieldAlert,
   Snowflake,
   TriangleAlert,
+  UserRound,
   Zap,
 } from 'lucide-react';
 import { useWallet } from '@/context/WalletContext';
@@ -24,17 +27,21 @@ import {
   keyProgressPct,
   keyRemaining,
   periodLabel,
+  shortName,
 } from '@/lib/format';
 import type { SpendingKey } from '@/lib/fiber/types';
+import InviteSheet from './InviteSheet';
 import { Switch } from './ui';
 
 type Outcome = { kind: 'settled' | 'refused' | 'error'; message: string };
 type Pending = 'primary' | 'secondary' | 'custom' | null;
 
 export default function KeyCard({ spendingKey }: { spendingKey: SpendingKey }) {
-  const { rules, busyKeyId, spendWithKey, setKeyFrozen } = useWallet();
+  const { rules, busyKeyId, spendWithKey, setKeyFrozen, openDependent } = useWallet();
+  const router = useRouter();
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [pending, setPending] = useState<Pending>(null);
+  const [inviteOpen, setInviteOpen] = useState(false);
   const [customAmount, setCustomAmount] = useState('');
   const [customPayee, setCustomPayee] = useState(
     spendingKey.kind === 'allowance' ? 'Campus Cafe' : 'Research API',
@@ -117,6 +124,12 @@ export default function KeyCard({ spendingKey }: { spendingKey: SpendingKey }) {
   function handleCustom() {
     const amount = Number(customAmount);
     void runSpend(amount, customPayee, 'custom');
+  }
+
+  function handleOpenDependent() {
+    if (openDependent(spendingKey.id)) {
+      router.push('/');
+    }
   }
 
   return (
@@ -249,6 +262,28 @@ export default function KeyCard({ spendingKey }: { spendingKey: SpendingKey }) {
           tone="warn"
         />
       </div>
+
+      {/* Household: open dependent wallet or invite via link */}
+      {isAllowance ? (
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={handleOpenDependent}
+            className="btn-secondary h-11 px-2.5 text-[12px]"
+          >
+            <UserRound className="h-4 w-4 shrink-0 text-butter-300" />
+            Open {shortName(spendingKey.label)}’s wallet
+          </button>
+          <button
+            type="button"
+            onClick={() => setInviteOpen(true)}
+            className="btn-soft-butter h-11 px-2.5 text-[12px]"
+          >
+            <Share2 className="h-4 w-4 shrink-0" />
+            Invite via link
+          </button>
+        </div>
+      ) : null}
 
       {/* Spend tester */}
       <div className="mt-3.5 rounded-2xl border border-white/[0.07] bg-black/25 p-3.5">
@@ -400,6 +435,14 @@ export default function KeyCard({ spendingKey }: { spendingKey: SpendingKey }) {
         Daily or weekly cap {formatUsd(spendingKey.periodLimitUsd)}, max {formatUsd(spendingKey.maxPerTapUsd)} per
         tap, rule ceiling {formatRuleUsd(rules.globalMaxPerTapUsd)}.
       </span>
+
+      {isAllowance ? (
+        <InviteSheet
+          open={inviteOpen}
+          spendingKey={spendingKey}
+          onClose={() => setInviteOpen(false)}
+        />
+      ) : null}
     </article>
   );
 }

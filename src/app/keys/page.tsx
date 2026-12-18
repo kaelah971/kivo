@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { Bot, ChevronDown, Plus, ShieldAlert, ShieldCheck, Sparkles } from 'lucide-react';
+import DependentKeyView from '@/components/DependentKeyView';
 import KeyCard from '@/components/KeyCard';
 import KeyFormSheet from '@/components/KeyFormSheet';
 import ModeBadge from '@/components/ModeBadge';
@@ -11,6 +12,12 @@ import { useWallet } from '@/context/WalletContext';
 import type { KeyKind } from '@/lib/fiber/types';
 
 export default function KeysPage() {
+  const { profile } = useWallet();
+  if (profile.role === 'dependent') return <DependentKeyView />;
+  return <OwnerKeysPage />;
+}
+
+function OwnerKeysPage() {
   const { keys, rules } = useWallet();
   const [formKind, setFormKind] = useState<KeyKind | null>(null);
 
@@ -21,7 +28,7 @@ export default function KeysPage() {
     <div className="animate-fade-up">
       <PageHeader
         title="Keys"
-        subtitle="Give out a key, not your wallet."
+        subtitle="Give out a key, not your wallet. Family members get their own wallet — here or by invite."
         right={<ModeBadge />}
       />
 
@@ -82,9 +89,10 @@ export default function KeysPage() {
               <Sparkles className="h-5 w-5" />
             </div>
             <p className="mt-3 text-[14px] font-bold text-cream">No allowances yet</p>
-            <p className="mx-auto mt-1 max-w-[280px] text-[12px] leading-relaxed text-cream-dim">
+            <p className="mx-auto mt-1 max-w-[290px] text-[12px] leading-relaxed text-cream-dim">
               Give someone a capped weekly key with a per-tap limit, an end date and a one-tap
-              freeze.
+              freeze. Then open their wallet on this browser or send an invite link so they get
+              their own Kivo wallet on their device.
             </p>
             <button
               type="button"

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ArrowLeftRight, Clock3, Home, KeyRound, UserRound, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/format';
+import { useWallet } from '@/context/WalletContext';
 
 function NavItem({
   href,
@@ -40,6 +41,8 @@ function NavItem({
 
 export default function BottomNav() {
   const pathname = usePathname();
+  const { profile } = useWallet();
+  const isDependent = profile.role === 'dependent';
   const isActive = (href: string) =>
     href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
   const payActive = isActive('/pay');
@@ -56,7 +59,7 @@ export default function BottomNav() {
         <div className="flex justify-center">
           <Link
             href="/pay"
-            aria-label="Pay — send or receive"
+            aria-label={isDependent ? 'Scan to pay' : 'Pay — send or receive'}
             aria-current={payActive ? 'page' : undefined}
             className="group relative -mt-7 flex flex-col items-center gap-1.5 focus-visible:outline-none"
           >
@@ -74,12 +77,12 @@ export default function BottomNav() {
                 payActive ? 'text-butter-300' : 'text-cream-dim',
               )}
             >
-              Pay
+              {isDependent ? 'Scan' : 'Pay'}
             </span>
           </Link>
         </div>
 
-        <NavItem href="/keys" label="Keys" active={isActive('/keys')} icon={KeyRound} />
+        <NavItem href="/keys" label={isDependent ? 'My Key' : 'Keys'} active={isActive('/keys')} icon={KeyRound} />
         <NavItem href="/me" label="Me" active={isActive('/me')} icon={UserRound} />
       </div>
     </nav>
