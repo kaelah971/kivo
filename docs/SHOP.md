@@ -141,4 +141,6 @@ Playwright (`shop-test.mjs`) — local live-mode app + demo, **all 14 sections p
 
 Related suites: `address-test.mjs` (Me You card teal card, Receive address, distinct wallet/demo/invited addresses), savings/card/onboarding-household regressions all pass.
 
+Production (`prod-shop-check.mjs`): Me You card + copy, open shop, $12.50 till sale → shop balance, stall onboarding + product + public stall page + Pay with Kivo, Terminals empty → Pair a phone form → 6-char code + QR ($20/$25) → Sam redeems from Me → terminal till, $15 sale → shop balance $27.50, terminal has no More/Withdraw, owner removes terminal, shop address shown, withdraw $27.50 → main Kivo balance $27.50 / shop $0; demo Mama’s Kitchen $10 sale → demo shop $10 / main $45; zero errors, zero Fiber calls.
+
 Screenshots: `shots/shop-01-landing.png` … `shots/shop-26-demo-today.png` (incl. `shop-09-stall-onboarding.png`, `shop-10-stall.png`, `shop-13-terminals-empty.png`, `shop-14-pair-form.png`, `shop-15-pair-code.png`, `shop-16-terminal-today.png`, `shop-22-shop-address.png`, `shop-23-withdraw-receipt.png`, `shop-24-shop-balance-cleared.png`, `shop-25-activity.png`).
