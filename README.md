@@ -5,6 +5,9 @@ Set your own Wallet Rules, issue capped & freezeable keys to family members (or 
 
 Built for the CKBoost *Show Me the Use Case: Fiber Network Product Hackathon*.
 
+- **Live demo:** https://kivo-ashen.vercel.app
+- **Source:** https://github.com/kaelah971/kivo
+
 | | |
 |---|---|
 | **Stack** | Next.js 15 (App Router) · TypeScript strict · Tailwind CSS · lucide-react · qrcode.react |
@@ -14,6 +17,8 @@ Built for the CKBoost *Show Me the Use Case: Fiber Network Product Hackathon*.
 | **Design** | Mobile-first dark fintech shell, centered `max-w-[430px]` on desktop |
 
 > **Honesty rule:** Test Dollars are demo USD units — not real money. Every receipt is labelled **Live Fiber Testnet** or **Interactive Sandbox**. Kivo never claims Fiber enforces weekly/per-tap caps itself: channel capacity bounds total locked exposure on CKB; Kivo's Policy Layer checks every rule before dispatching a payment.
+
+> **Hosted demo note:** the Vercel deployment (https://kivo-ashen.vercel.app) runs in **Interactive Sandbox** mode because no local `fnn` nodes are reachable from Vercel's servers. Run locally with your own Fiber testnet nodes to see **Live Fiber Testnet** receipts.
 
 ---
 
