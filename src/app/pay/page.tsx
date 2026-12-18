@@ -31,6 +31,7 @@ import ScanTab from '@/components/ScanTab';
 import ScannedPaySheet from '@/components/ScannedPaySheet';
 import { Sheet } from '@/components/ui';
 import { useWallet } from '@/context/WalletContext';
+import { shortAddress } from '@/lib/address';
 import { formatMoney, formatRuleUsd, formatUsd, round2 } from '@/lib/currency';
 import { avatarFor, cn, keyRemaining } from '@/lib/format';
 import {
@@ -79,9 +80,10 @@ function resolvePayEntry(params: URLSearchParams): {
 /* ------------------------------------------------------------------ */
 
 function ReceiveTab() {
-  const { currency, ownerName } = useWallet();
+  const { currency, ownerName, walletAddress } = useWallet();
   const [origin, setOrigin] = useState('');
   const [payeeName, setPayeeName] = useState(ownerName);
+  const [addressCopied, setAddressCopied] = useState(false);
   const [amount, setAmount] = useState('10');
   const [generated, setGenerated] = useState<{ payee: string; amountUsd: number }>({
     payee: ownerName,
@@ -157,6 +159,16 @@ function ReceiveTab() {
       window.setTimeout(() => setCopiedLink(false), 1600);
     } catch {
       setError('Could not copy automatically — select the link text and copy it manually.');
+    }
+  }
+
+  async function copyAddress() {
+    try {
+      await navigator.clipboard.writeText(walletAddress);
+      setAddressCopied(true);
+      window.setTimeout(() => setAddressCopied(false), 1600);
+    } catch {
+      setError('Could not copy the address automatically — long-press to copy it manually.');
     }
   }
 
@@ -339,6 +351,49 @@ function ReceiveTab() {
             When the payer confirms, Kivo creates a fresh Fiber invoice for this amount and settles
             over Fiber — live or Interactive Sandbox, whichever the payer is running.
           </span>
+        </p>
+      </div>
+
+      {/* Fiber wallet address */}
+      <div className="card p-4" aria-label="Your wallet address on Fiber">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-cream-mute">
+              Your wallet address on Fiber
+            </p>
+            <span className="chip mt-1.5 border-butter/25 bg-butter/10 text-butter-300">
+              Fiber Testnet
+            </span>
+            <p
+              className="mt-1.5 break-all font-mono text-[16px] font-extrabold tracking-[-0.01em] text-cream"
+              title={walletAddress}
+            >
+              {shortAddress(walletAddress)}
+            </p>
+            <button
+              type="button"
+              onClick={() => void copyAddress()}
+              aria-label="Copy wallet address"
+              className="mt-2 inline-flex h-9 items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.05] px-3.5 text-[12px] font-bold text-cream transition-colors hover:bg-white/[0.09] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
+            >
+              {addressCopied ? (
+                <Check className="h-3.5 w-3.5 text-mint" />
+              ) : (
+                <Copy className="h-3.5 w-3.5" />
+              )}
+              {addressCopied ? 'Copied' : 'Copy address'}
+            </button>
+          </div>
+          <div
+            className="shrink-0 rounded-2xl bg-white p-2 shadow-[0_12px_28px_-16px_rgba(0,0,0,0.8)]"
+            aria-label={`QR code for address ${shortAddress(walletAddress)}`}
+          >
+            <QRCodeSVG value={walletAddress} size={88} level="M" bgColor="#FFFFFF" fgColor="#0B100E" />
+          </div>
+        </div>
+        <p className="mt-3 text-[10.5px] leading-relaxed text-cream-mute">
+          Every Kivo signup gets a Fiber address (test format) with QR + copy. Real per-user Fiber
+          receiving is coming soon; payments in Kivo use your Kivo Code above or Scan to pay.
         </p>
       </div>
 

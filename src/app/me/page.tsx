@@ -3,10 +3,12 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { QRCodeSVG } from 'qrcode.react';
 import {
   ArrowLeft,
   Check,
   ChevronRight,
+  Copy,
   CreditCard,
   Fingerprint,
   Loader2,
@@ -21,12 +23,12 @@ import {
   Store,
 } from 'lucide-react';
 import CurrencySelector from '@/components/CurrencySelector';
-import KivoMark from '@/components/KivoMark';
 import ModeBadge from '@/components/ModeBadge';
 import PageHeader from '@/components/PageHeader';
 import { useWallet } from '@/context/WalletContext';
-import { formatRuleUsd, formatUsd } from '@/lib/currency';
-import { cn, formatDateTime, shortHash } from '@/lib/format';
+import { memberSinceLabel, shortAddress } from '@/lib/address';
+import { formatRuleUsd, formatUsd, round2 } from '@/lib/currency';
+import { avatarFor, cn, formatDateTime, initials, shortHash } from '@/lib/format';
 import type { FiberNodeSummary } from '@/lib/fiber/types';
 
 function NodeStatus({ label, node }: { label: string; node: FiberNodeSummary | null | undefined }) {
@@ -98,14 +100,46 @@ export default function MePage() {
     savings,
     shop,
     shopSalesTodayUsd,
+    txs,
+    keys,
+    walletAddress,
+    walletCreatedAt,
+    notify,
   } = useWallet();
   const router = useRouter();
 
   const [backupBusy, setBackupBusy] = useState(false);
   const [backupError, setBackupError] = useState<string | null>(null);
+  const [addressCopied, setAddressCopied] = useState(false);
 
   const status = fiberStatus;
   const checkedLabel = status?.checkedAt ? formatDateTime(status.checkedAt) : null;
+
+  const paymentTypes = new Set(['send', 'allowance_spend', 'agent_spend', 'card_spend', 'shop_sale']);
+  const scopedTxs =
+    profile.role === 'dependent' && profile.keyId
+      ? txs.filter((t) => t.keyId === profile.keyId)
+      : txs;
+  const settledPayments = scopedTxs.filter(
+    (t) => t.status === 'settled' && paymentTypes.has(t.type),
+  );
+  const paymentsCount = settledPayments.length;
+  const movedUsd = round2(
+    settledPayments.reduce((sum, t) => sum + Math.abs(t.amountUsd), 0),
+  );
+  const keysCount = profile.role === 'dependent' ? 1 : keys.length;
+  const memberSince = memberSinceLabel(walletCreatedAt);
+  const palette = avatarFor(profile.name || 'Kivo');
+
+  async function copyAddress() {
+    try {
+      await navigator.clipboard.writeText(walletAddress);
+      setAddressCopied(true);
+      window.setTimeout(() => setAddressCopied(false), 1600);
+    } catch {
+      notify('Could not copy the address — long-press to copy it manually.');
+    }
+  }
 
   async function handleAddBackup() {
     setBackupError(null);
@@ -119,26 +153,117 @@ export default function MePage() {
     <div className="animate-fade-up">
       <PageHeader
         title="Me"
-        subtitle="Your passkey, display currency and Fiber status."
+        subtitle="Your address, passkey, display currency and Fiber status."
         right={<ModeBadge />}
       />
 
-      {/* Identity / passkey */}
-      <section className="card p-4">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-3">
-            <KivoMark className="h-11 w-11" />
-            <div className="min-w-0">
-              <p className="text-[14.5px] font-bold text-cream">{profile.name}</p>
-              <p className="mt-0.5 text-[11.5px] text-cream-mute">
-                {profile.role === 'dependent'
-                  ? isStandalone
-                    ? 'Allowance wallet on this device · scoped key only'
-                    : `Allowance wallet in ${ownerName}’s household`
-                  : 'Passkey-secured wallet · no seed phrase'}
+      {/* You — profile, Fiber address, QR + stats */}
+      <section className="card relative overflow-hidden p-4" aria-label="Your profile">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-12 -top-16 h-44 w-44 rounded-full bg-butter/[0.12] blur-[46px]"
+        />
+        <div className="relative flex items-start justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-3">
+              <span
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-[13px] font-extrabold"
+                style={{ backgroundColor: palette.bg, color: palette.fg }}
+                aria-hidden="true"
+              >
+                {initials(profile.name || 'Kivo')}
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-[19px] font-extrabold leading-tight tracking-[-0.03em] text-cream">
+                  {profile.name}
+                </p>
+                <p className="mt-0.5 text-[11px] text-cream-mute">Member since {memberSince}</p>
+              </div>
+            </div>
+
+            <div className="mt-4">
+              <p className="text-[11px] font-semibold text-cream-dim">
+                {profile.role === 'dependent' && !isStandalone
+                  ? 'Household address on Fiber'
+                  : 'Your address on Fiber'}
               </p>
+              <span className="chip mt-1.5 border-butter/25 bg-butter/10 text-butter-300">
+                Fiber Testnet
+              </span>
+              <p
+                className="mt-1.5 break-all font-mono text-[17px] font-extrabold tracking-[-0.01em] text-cream"
+                title={walletAddress}
+              >
+                {shortAddress(walletAddress)}
+              </p>
+              <button
+                type="button"
+                onClick={() => void copyAddress()}
+                aria-label="Copy wallet address"
+                className="mt-2 inline-flex h-9 items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.05] px-3.5 text-[12px] font-bold text-cream transition-colors hover:bg-white/[0.09] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
+              >
+                {addressCopied ? (
+                  <Check className="h-3.5 w-3.5 text-mint" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5" />
+                )}
+                {addressCopied ? 'Copied' : 'Copy'}
+              </button>
             </div>
           </div>
+
+          <div
+            className="shrink-0 rounded-2xl bg-white p-2 shadow-[0_12px_28px_-16px_rgba(0,0,0,0.8)]"
+            aria-label={`QR code for address ${shortAddress(walletAddress)}`}
+          >
+            <QRCodeSVG
+              value={walletAddress}
+              size={96}
+              level="M"
+              bgColor="#FFFFFF"
+              fgColor="#0B100E"
+            />
+          </div>
+        </div>
+
+        <div className="relative mt-4 grid grid-cols-3 gap-2" aria-label="Wallet stats">
+          <div className="rounded-2xl border border-white/[0.06] bg-white/[0.03] px-2 py-2.5 text-center">
+            <p className="tabular text-[17px] font-extrabold leading-none text-cream">
+              {paymentsCount}
+            </p>
+            <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.1em] text-cream-mute">
+              Payments
+            </p>
+          </div>
+          <div className="rounded-2xl border border-white/[0.06] bg-white/[0.03] px-2 py-2.5 text-center">
+            <p className="tabular text-[17px] font-extrabold leading-none text-cream">
+              {keysCount}
+            </p>
+            <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.1em] text-cream-mute">
+              Keys
+            </p>
+          </div>
+          <div className="rounded-2xl border border-white/[0.06] bg-white/[0.03] px-2 py-2.5 text-center">
+            <p className="tabular truncate text-[15px] font-extrabold leading-none text-cream">
+              {formatUsd(movedUsd)}
+            </p>
+            <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.1em] text-cream-mute">
+              Moved
+            </p>
+          </div>
+        </div>
+
+        <p className="relative mt-3 text-[10.5px] leading-relaxed text-cream-mute">
+          Test address generated for your Kivo wallet — Fiber-style public key for this build. Real
+          per-user Fiber nodes &amp; channels are coming soon; live payments currently settle
+          through Kivo’s local Fiber nodes.
+        </p>
+      </section>
+
+      {/* Passkey & lock */}
+      <section className="card mt-4 p-4">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-[13px] font-bold text-cream">Passkey &amp; lock</p>
           <span
             className={cn(
               'chip shrink-0',
@@ -151,6 +276,13 @@ export default function MePage() {
             {authMethod === 'webauthn' ? 'Face ID / Passkey' : 'Demo Passkey'}
           </span>
         </div>
+        <p className="mt-1 text-[11.5px] text-cream-mute">
+          {profile.role === 'dependent'
+            ? isStandalone
+              ? 'Allowance wallet on this device · scoped key only'
+              : `Allowance wallet in ${ownerName}’s household`
+            : 'Passkey-secured wallet · no seed phrase'}
+        </p>
 
         <div className="mt-3 rounded-2xl border border-white/[0.06] bg-white/[0.03] px-3.5 py-3">
           <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-cream-mute">

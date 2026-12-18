@@ -39,6 +39,7 @@ import {
   type ShopProduct,
   type ShopState,
 } from '@/lib/shop';
+import { generateFiberAddress, isValidFiberAddress } from '@/lib/address';
 import { shortName } from '@/lib/format';
 import {
   createPasskey,
@@ -135,6 +136,10 @@ interface WalletData {
   keys: SpendingKey[];
   txs: WalletTransaction[];
   ownerName: string;
+  /** Fiber-style test wallet address shown on the owner/dependent profile card. */
+  address: string;
+  /** ISO timestamp when this wallet was created (for "Member since …"). */
+  createdAt: string;
   mode: WalletMode;
   /** True for a device booted from an invite link: a scoped allowance wallet with no owner view. */
   standalone: boolean;
@@ -166,6 +171,8 @@ export interface WalletContextValue {
   isDemo: boolean;
   isStandalone: boolean;
   ownerName: string;
+  walletAddress: string;
+  walletCreatedAt: string;
   profile: ProfileView;
   peekInvite: (keyId: string) => InvitePeek | null;
 
@@ -249,6 +256,7 @@ export interface WalletContextValue {
   removeShopProduct: (productId: string) => void;
   setShopHelper: (keyId: string | null) => { ok: boolean; error?: string };
   recordShopSale: (input: { amountUsd: number; note?: string }) => CardPayResult;
+  withdrawShopBalance: (amountUsd: number) => CardPayResult;
 
   rules: WalletRules;
   updateRules: (patch: Partial<WalletRules>) => void;
@@ -357,6 +365,8 @@ function createDemoData(): WalletData {
     currency: 'USD',
     rules: sanitizeRules(DEFAULT_RULES),
     ownerName: 'Kivo Owner',
+    address: generateFiberAddress(),
+    createdAt: new Date(now).toISOString(),
     mode: 'demo',
     standalone: false,
     card: null,
@@ -444,6 +454,8 @@ function createFreshWalletData(name: string, currency: CurrencyCode): WalletData
     keys: [],
     txs: [],
     ownerName: name.trim().slice(0, 40) || 'Kivo Owner',
+    address: generateFiberAddress(),
+    createdAt: new Date().toISOString(),
     mode: 'wallet',
     standalone: false,
     card: null,
@@ -469,6 +481,8 @@ function createInvitedWalletData(invite: InvitePayload, currency: CurrencyCode):
     keys: [key],
     txs: [],
     ownerName: invite.ownerName || 'Household',
+    address: generateFiberAddress(),
+    createdAt: new Date().toISOString(),
     mode: 'wallet',
     standalone: true,
     card: null,
@@ -656,6 +670,8 @@ function normalizeShop(raw: unknown): ShopState | null {
     dailyLimitUsd: Math.max(perSaleLimitUsd, dailyLimitUsd),
     products,
     helperKeyId: typeof s.helperKeyId === 'string' && s.helperKeyId ? s.helperKeyId : null,
+    balanceUsd: Number.isFinite(Number(s.balanceUsd)) && Number(s.balanceUsd) > 0 ? round2(Number(s.balanceUsd)) : 0,
+    address: isValidFiberAddress(s.address) ? s.address : generateFiberAddress(),
   };
 }
 
@@ -685,6 +701,11 @@ function normalizeData(raw: unknown, fallbackMode: WalletMode): WalletData | nul
       typeof r.ownerName === 'string' && r.ownerName.trim()
         ? r.ownerName.trim().slice(0, 40)
         : 'Kivo Owner',
+    address: isValidFiberAddress(r.address) ? r.address : generateFiberAddress(),
+    createdAt:
+      typeof r.createdAt === 'string' && !Number.isNaN(new Date(r.createdAt).getTime())
+        ? r.createdAt
+        : new Date().toISOString(),
     mode: r.mode === 'demo' || r.mode === 'wallet' ? r.mode : fallbackMode,
     standalone: Boolean(r.standalone),
     card: normalizeCard(r.card),
@@ -2040,6 +2061,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         dailyLimitUsd: Math.min(100000, daily),
         products: [],
         helperKeyId: null,
+        balanceUsd: 0,
+        address: generateFiberAddress(),
       };
       setData({ ...current, shop });
       notify(`${name} is open`);
@@ -2248,13 +2271,63 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         timestamp: nowIso,
         mode: 'test',
       };
-      setData((prev) => ({
-        ...prev,
-        balanceUsd: round2(prev.balanceUsd + amount),
-        txs: [tx, ...prev.txs],
-      }));
+      setData((prev) =>
+        prev.shop
+          ? {
+              ...prev,
+              shop: { ...prev.shop, balanceUsd: round2(prev.shop.balanceUsd + amount) },
+              txs: [tx, ...prev.txs],
+            }
+          : prev,
+      );
       setActiveReceipt(tx);
-      notify(`Test sale +${formatUsd(amount)} · ${shop.name}`);
+      notify(`Test sale +${formatUsd(amount)} → ${shop.name} balance`);
+      return { ok: true, transaction: tx };
+    },
+    [notify],
+  );
+
+  const withdrawShopBalance = useCallback(
+    (amountUsd: number): CardPayResult => {
+      if (activeProfileRef.current.role !== 'owner') {
+        return { ok: false, error: 'Only the shop owner can withdraw the shop balance.' };
+      }
+      const current = dataRef.current;
+      const shop = current.shop;
+      if (!shop) return { ok: false, error: 'Open a shop first.' };
+      const cents = round2(amountUsd);
+      if (!Number.isFinite(cents) || cents <= 0) {
+        return { ok: false, error: 'Enter an amount greater than $0.00.' };
+      }
+      const available = round2(shop.balanceUsd);
+      if (available <= 0) {
+        return { ok: false, error: 'Shop balance is empty — take a payment first.' };
+      }
+      if (cents > available) {
+        return { ok: false, error: `You can withdraw up to ${formatUsd(available)} from the shop balance.` };
+      }
+      const takeAll = cents >= available - 0.0001;
+      const newShopBalance = takeAll ? 0 : Math.max(0, round2(shop.balanceUsd - cents));
+      const tx: WalletTransaction = {
+        id: makeId('tx'),
+        status: 'settled',
+        type: 'shop_withdraw',
+        title: 'Shop balance → Kivo wallet',
+        memo: 'Shop withdrawal · test',
+        amountUsd: cents,
+        routingFeeUsd: 0,
+        latencyMs: 0,
+        timestamp: new Date().toISOString(),
+        mode: 'test',
+      };
+      setData({
+        ...current,
+        balanceUsd: round2(current.balanceUsd + cents),
+        shop: { ...shop, balanceUsd: newShopBalance },
+        txs: [tx, ...current.txs],
+      });
+      setActiveReceipt(tx);
+      notify(`Withdrew ${formatUsd(cents)} from ${shop.name} to Kivo balance`);
       return { ok: true, transaction: tx };
     },
     [notify],
@@ -2317,6 +2390,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       isDemo: data.mode === 'demo',
       isStandalone: Boolean(data.standalone),
       ownerName: data.ownerName,
+      walletAddress: data.address,
+      walletCreatedAt: data.createdAt,
       profile,
       peekInvite,
 
@@ -2364,6 +2439,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       removeShopProduct,
       setShopHelper,
       recordShopSale,
+      withdrawShopBalance,
       rules: data.rules,
       updateRules,
       resetRules,
@@ -2432,6 +2508,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       removeShopProduct,
       setShopHelper,
       recordShopSale,
+      withdrawShopBalance,
       updateRules,
       resetRules,
       addKey,

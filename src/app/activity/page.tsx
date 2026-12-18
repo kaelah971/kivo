@@ -28,6 +28,7 @@ const MINE_TYPES = new Set([
   'savings_withdraw',
   'savings_payout',
   'shop_sale',
+  'shop_withdraw',
 ]);
 const KEY_TYPES = new Set(['allowance_spend', 'agent_spend']);
 /** Internal Test Dollar moves — not income or spending, so excluded from the net summary. */
@@ -36,6 +37,7 @@ const SUMMARY_EXCLUDED_TYPES = new Set([
   'savings_deposit',
   'savings_withdraw',
   'savings_payout',
+  'shop_withdraw',
 ]);
 
 export default function ActivityPage() {

@@ -19,7 +19,7 @@ export default function TxRow({
   const isCard = tx.type === 'card_spend' || tx.type === 'card_topup';
   const isSavings =
     tx.type === 'savings_deposit' || tx.type === 'savings_withdraw' || tx.type === 'savings_payout';
-  const isShop = tx.type === 'shop_sale';
+  const isShop = tx.type === 'shop_sale' || tx.type === 'shop_withdraw';
 
   return (
     <button

@@ -29,6 +29,7 @@ const TYPE_LABELS: Record<WalletTransaction['type'], string> = {
   savings_withdraw: 'Savings withdrawal',
   savings_payout: 'Family savings payout',
   shop_sale: 'Shop sale',
+  shop_withdraw: 'Shop withdrawal',
 };
 
 function DetailRow({
@@ -75,7 +76,8 @@ export default function ReceiptModal() {
   const isSavingsWithdraw = tx.type === 'savings_withdraw';
   const isSavingsPayout = tx.type === 'savings_payout';
   const isSavings = isSavingsDeposit || isSavingsWithdraw || isSavingsPayout;
-  const isShop = tx.type === 'shop_sale';
+  const isShop = tx.type === 'shop_sale' || tx.type === 'shop_withdraw';
+  const isShopWithdraw = tx.type === 'shop_withdraw';
   const isSandbox = tx.mode === 'sandbox';
   const isTestCard = tx.mode === 'test' || isCard;
   const key = tx.keyId ? keys.find((k) => k.id === tx.keyId) : undefined;
@@ -136,7 +138,9 @@ export default function ReceiptModal() {
                   ? 'Blocked by card checks'
                   : 'Blocked by Policy Layer'
               : isShop
-                ? 'Shop sale recorded'
+                ? isShopWithdraw
+                  ? 'Shop balance withdrawn'
+                  : 'Shop sale recorded'
                 : isSavings
                   ? isSavingsDeposit
                     ? 'Moved to savings'
@@ -211,7 +215,9 @@ export default function ReceiptModal() {
             )}
             <span>
               {isShop
-                ? 'Test shop sale — simulated customer payment credited to your Kivo balance in Test Dollars. No real customer, real money or Fiber payment is involved. Real merchant acquiring is coming soon.'
+                ? isShopWithdraw
+                  ? 'Test shop withdrawal — moved Test Dollars from your shop balance to your main Kivo balance. No real customer payment, real money or Fiber payment is involved; real merchant acquiring is coming soon.'
+                  : 'Test shop sale — simulated customer payment credited to your shop balance in Test Dollars. Withdraw it to your main Kivo balance anytime. No real customer, real money or Fiber payment is involved. Real merchant acquiring is coming soon.'
                 : isSavings
                   ? isSavingsDeposit
                     ? 'Test savings deposit — moved Test Dollars from your Kivo balance into savings. Yield is simulated test yield at an indicative rate; it changes and isn’t a promise.'
@@ -250,6 +256,8 @@ export default function ReceiptModal() {
               'Personal savings (test)'
             ) : isSavingsPayout ? (
               'Family savings (test)'
+            ) : isShopWithdraw ? (
+              'Shop balance (test)'
             ) : isShop ? (
               'Customer (test sale)'
             ) : isFaucet ? (
@@ -306,7 +314,9 @@ export default function ReceiptModal() {
                 : isCard
                   ? 'Card check'
                   : isShop
-                    ? 'Sale check'
+                    ? isShopWithdraw
+                      ? 'Withdrawal'
+                      : 'Sale check'
                     : isSavings
                       ? 'Movement'
                       : 'Settlement'
@@ -323,7 +333,9 @@ export default function ReceiptModal() {
                 : isCard
                   ? 'Instant · simulated test card'
                   : isShop
-                    ? 'Instant · test shop sale'
+                    ? isShopWithdraw
+                      ? 'Instant · test shop withdrawal'
+                      : 'Instant · test shop sale'
                     : isSavings
                       ? 'Instant · test savings'
                       : formatLatency(tx.latencyMs)}

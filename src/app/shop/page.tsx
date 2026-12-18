@@ -28,6 +28,7 @@ import PageHeader from '@/components/PageHeader';
 import TxRow from '@/components/TxRow';
 import { Sheet } from '@/components/ui';
 import { useWallet } from '@/context/WalletContext';
+import { shortAddress } from '@/lib/address';
 import { formatUsd, round2 } from '@/lib/currency';
 import { cn, shortName } from '@/lib/format';
 import { buildStallLink, SHOP_DEFAULT_DAILY_USD, SHOP_DEFAULT_PER_SALE_USD } from '@/lib/shop';
@@ -354,6 +355,8 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
     removeShopProduct,
     setShopHelper,
     recordShopSale,
+    withdrawShopBalance,
+    balanceUsd,
   } = useWallet();
 
   const [tab, setTab] = useState<ShopTab>('today');
@@ -361,10 +364,16 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
   /* Stall */
   const [origin, setOrigin] = useState('');
   const [copied, setCopied] = useState(false);
+  const [addressCopied, setAddressCopied] = useState(false);
   const [shareNote, setShareNote] = useState<string | null>(null);
   const [productName, setProductName] = useState('');
   const [productPrice, setProductPrice] = useState('');
   const [productError, setProductError] = useState<string | null>(null);
+
+  /* Withdraw shop balance */
+  const [withdrawOpen, setWithdrawOpen] = useState(false);
+  const [withdrawAmount, setWithdrawAmount] = useState('');
+  const [withdrawError, setWithdrawError] = useState<string | null>(null);
 
   /* Till */
   const [amount, setAmount] = useState('');
@@ -430,6 +439,40 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
 
   const amountNum = Number(amount);
   const chargeValid = Number.isFinite(amountNum) && amountNum > 0;
+  const withdrawNum = Number(withdrawAmount);
+  const withdrawValid = Number.isFinite(withdrawNum) && withdrawNum > 0;
+
+  function openWithdraw() {
+    setWithdrawAmount(String(round2(shop?.balanceUsd ?? 0)));
+    setWithdrawError(null);
+    setWithdrawOpen(true);
+  }
+
+  function handleWithdrawSubmit(event: FormEvent) {
+    event.preventDefault();
+    setWithdrawError(null);
+    if (!withdrawValid) {
+      setWithdrawError('Enter an amount greater than $0.00.');
+      return;
+    }
+    const res = withdrawShopBalance(withdrawNum);
+    if (!res.ok) {
+      setWithdrawError(res.error ?? 'Could not withdraw the shop balance.');
+      return;
+    }
+    setWithdrawOpen(false);
+  }
+
+  async function copyAddress() {
+    if (!shop) return;
+    try {
+      await navigator.clipboard.writeText(shop.address);
+      setAddressCopied(true);
+      window.setTimeout(() => setAddressCopied(false), 1600);
+    } catch {
+      /* clipboard unavailable */
+    }
+  }
 
   function pressKey(key: string) {
     setChargeError(null);
@@ -675,6 +718,32 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
             </p>
           </section>
 
+          {role === 'owner' ? (
+            <section className="card mt-3 p-4" aria-label="Shop balance">
+              <div className="flex items-center justify-between gap-4">
+                <div className="min-w-0">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-cream-mute">
+                    Shop balance
+                  </p>
+                  <p className="tabular mt-1 text-[27px] font-extrabold leading-none tracking-[-0.04em] text-cream">
+                    {formatUsd(shop.balanceUsd)}
+                  </p>
+                  <p className="mt-1.5 text-[11px] leading-snug text-cream-mute">
+                    Till sales land here first. Withdraw to your main Kivo balance anytime.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={openWithdraw}
+                  disabled={round2(shop.balanceUsd) <= 0}
+                  className="btn-primary h-11 shrink-0 px-4 text-[12.5px] disabled:opacity-50"
+                >
+                  <ArrowRight className="h-4 w-4" /> Withdraw to Kivo
+                </button>
+              </div>
+            </section>
+          ) : null}
+
           <div className="mt-3 grid grid-cols-2 gap-2">
             <button
               type="button"
@@ -788,6 +857,56 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
                 </button>
               ) : null}
             </div>
+          </section>
+
+          {/* Shop fiber address */}
+          <section className="card mt-3 p-4" aria-label="Shop address">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-cream-mute">
+                  Shop address on Fiber
+                </p>
+                <span className="chip mt-1.5 border-[#C9E4FF]/25 bg-[#C9E4FF]/10 text-[#C9E4FF]">
+                  Fiber Testnet
+                </span>
+                <p
+                  className="mt-1.5 break-all font-mono text-[16px] font-extrabold tracking-[-0.01em] text-cream"
+                  title={shop.address}
+                >
+                  {shortAddress(shop.address)}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => void copyAddress()}
+                  aria-label="Copy shop address"
+                  className="mt-2 inline-flex h-9 items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.05] px-3.5 text-[12px] font-bold text-cream transition-colors hover:bg-white/[0.09] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
+                >
+                  {addressCopied ? (
+                    <Check className="h-3.5 w-3.5 text-mint" />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5" />
+                  )}
+                  {addressCopied ? 'Copied' : 'Copy'}
+                </button>
+              </div>
+              <div
+                className="shrink-0 rounded-2xl bg-white p-2 shadow-[0_12px_28px_-16px_rgba(0,0,0,0.8)]"
+                aria-label={`QR code for shop address ${shortAddress(shop.address)}`}
+              >
+                <QRCodeSVG
+                  value={shop.address}
+                  size={88}
+                  level="M"
+                  bgColor="#FFFFFF"
+                  fgColor="#0B100E"
+                />
+              </div>
+            </div>
+            <p className="mt-3 text-[10.5px] leading-relaxed text-cream-mute">
+              Where customers pay into on Fiber · test address for this shop. Till and stall
+              payments on this device credit your shop balance — real per-shop Fiber receiving is
+              coming soon.
+            </p>
           </section>
 
           {role === 'helper' ? (
@@ -931,9 +1050,10 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
               {chargeValid ? `Charge ${formatUsd(amountNum)}` : 'Enter a price'}
             </button>
             <p className="mt-2.5 text-center text-[10.5px] leading-relaxed text-cream-mute">
-              Test till — records a simulated Test Dollar sale and credits {shop.name}’s owner Kivo
-              balance. Checks: shop open, ≤ {formatUsd(shop.perSaleLimitUsd)} per sale, ≤{' '}
-              {formatUsd(dailyRemaining)} left today. No real customer payment or Fiber dispatch.
+              Test till — records a simulated Test Dollar sale into {shop.name}’s shop balance
+              (withdraw it to your main Kivo balance in Today). Checks: shop open, ≤{' '}
+              {formatUsd(shop.perSaleLimitUsd)} per sale, ≤ {formatUsd(dailyRemaining)} left today.
+              No real customer payment or Fiber dispatch.
             </p>
           </div>
         </section>
@@ -1292,14 +1412,22 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
             <h3 className="text-[13px] font-bold text-cream">Shop status &amp; payouts</h3>
             <dl className="mt-3 space-y-2 text-[12px]">
               <div className="flex justify-between gap-3">
-                <dt className="text-cream-mute">Where money lands</dt>
+                <dt className="text-cream-mute">Shop balance</dt>
+                <dd className="tabular font-semibold text-cream">{formatUsd(shop.balanceUsd)}</dd>
+              </div>
+              <div className="flex justify-between gap-3">
+                <dt className="text-cream-mute">Withdrawals</dt>
                 <dd className="text-right font-semibold text-cream">
-                  Owner Kivo balance · Test Dollars
+                  To your main Kivo balance · Test Dollars
                 </dd>
               </div>
               <div className="flex justify-between gap-3">
                 <dt className="text-cream-mute">Fees</dt>
                 <dd className="font-semibold text-cream">$0.00 (test shop)</dd>
+              </div>
+              <div className="flex justify-between gap-3">
+                <dt className="text-cream-mute">Shop address</dt>
+                <dd className="font-mono text-[11px] text-cream-dim">{shortAddress(shop.address)}</dd>
               </div>
               <div className="flex justify-between gap-3">
                 <dt className="text-cream-mute">Shop ID</dt>
@@ -1337,6 +1465,97 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
             </span>
           </p>
         </section>
+      ) : null}
+
+      {/* Withdraw shop balance → main Kivo balance */}
+      {role === 'owner' ? (
+        <Sheet
+          open={withdrawOpen}
+          onClose={() => setWithdrawOpen(false)}
+          title="Withdraw to Kivo balance"
+        >
+          <form onSubmit={handleWithdrawSubmit} className="space-y-4 pb-1" noValidate>
+            <div className="grid grid-cols-2 gap-2 text-center">
+              <div className="rounded-2xl border border-white/[0.06] bg-white/[0.03] px-3 py-2.5">
+                <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-cream-mute">
+                  Shop balance
+                </p>
+                <p className="tabular mt-1 text-[16px] font-bold text-cream">
+                  {formatUsd(shop.balanceUsd)}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-butter/20 bg-butter/[0.07] px-3 py-2.5">
+                <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-butter-300">
+                  Main Kivo balance
+                </p>
+                <p className="tabular mt-1 text-[16px] font-bold text-cream">
+                  {formatUsd(balanceUsd)}
+                </p>
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="shop-withdraw-amount" className="label">
+                Amount to withdraw (Test Dollars)
+              </label>
+              <div className="relative">
+                <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[22px] font-semibold text-cream-mute">
+                  $
+                </span>
+                <input
+                  id="shop-withdraw-amount"
+                  value={withdrawAmount}
+                  onChange={(e) => {
+                    setWithdrawAmount(e.target.value.replace(/[^0-9.]/g, ''));
+                    setWithdrawError(null);
+                  }}
+                  inputMode="decimal"
+                  placeholder="0.00"
+                  className="field h-14 pl-9 pr-4 text-[24px] font-bold tracking-[-0.02em]"
+                />
+              </div>
+              <div className="mt-2 flex items-center justify-between gap-2">
+                <p className="text-[11px] text-cream-mute">
+                  Main Kivo balance after:{' '}
+                  <span className="font-bold text-cream">
+                    {formatUsd(round2(balanceUsd + (withdrawValid ? withdrawNum : 0)))}
+                  </span>
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setWithdrawAmount(String(round2(shop.balanceUsd)));
+                    setWithdrawError(null);
+                  }}
+                  className="shrink-0 text-[10.5px] font-bold text-butter-300 underline decoration-dotted underline-offset-2"
+                >
+                  Use full balance
+                </button>
+              </div>
+            </div>
+
+            <p className="flex items-start gap-2 rounded-2xl border border-white/[0.07] bg-white/[0.03] px-3.5 py-2.5 text-[11px] leading-relaxed text-cream-dim">
+              <Wallet className="mt-0.5 h-3.5 w-3.5 shrink-0 text-butter-300" />
+              <span>
+                Moves Test Dollars from {shop.name}’s shop balance to your main Kivo balance to
+                spend, save or send. Test shop move only — not a bank payout or Fiber payment.
+              </span>
+            </p>
+
+            {withdrawError ? <ErrorAlert>{withdrawError}</ErrorAlert> : null}
+
+            <button
+              type="submit"
+              disabled={!withdrawValid}
+              className="btn-primary h-[52px] w-full text-[14px]"
+            >
+              <ArrowRight className="h-4 w-4" />
+              {withdrawValid
+                ? `Withdraw ${formatUsd(round2(withdrawNum))} to Kivo balance`
+                : 'Withdraw to Kivo balance'}
+            </button>
+          </form>
+        </Sheet>
       ) : null}
 
       <p className="mt-5 px-2 text-center text-[10.5px] leading-relaxed text-cream-mute">

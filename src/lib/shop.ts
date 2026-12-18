@@ -34,6 +34,10 @@ export interface ShopState {
   products: ShopProduct[];
   /** Allowance key id of the family member allowed to use the till (own-key helper). */
   helperKeyId: string | null;
+  /** Shop's own balance (Test Dollars) — till sales credit this; owner withdraws to main Kivo balance. */
+  balanceUsd: number;
+  /** Fiber-style test wallet address for this shop (shown with QR + copy). */
+  address: string;
 }
 
 export interface StallPayload {
