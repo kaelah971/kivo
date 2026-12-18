@@ -1,0 +1,196 @@
+1
+00:00:00,650 --> 00:00:05,826
+Somewhere between "here's my card" and "call me if you need anything," there's a gap.
+
+2
+00:00:05,976 --> 00:00:09,872
+A traditional transfer to family across borders can take days,
+
+3
+00:00:09,772 --> 00:00:11,942
+and cost around six percent.
+
+4
+00:00:12,142 --> 00:00:15,600
+And handing over your wallet is still all, or nothing.
+
+5
+00:00:17,390 --> 00:00:22,241
+This is Kivo: a passkey-secured family wallet, built on Fiber Network.
+
+6
+00:00:22,341 --> 00:00:24,442
+One wallet, many keys.
+
+7
+00:00:24,442 --> 00:00:29,746
+Each key gets its own limit, its own end date, and its own list of who it can pay.
+
+8
+00:00:29,896 --> 00:00:31,092
+You keep your wallet.
+
+9
+00:00:31,092 --> 00:00:32,704
+Everyone else gets a key.
+
+10
+00:00:34,600 --> 00:00:39,172
+Let's walk through the whole app, end to end, on live Fiber testnet.
+
+11
+00:00:39,522 --> 00:00:41,612
+Signing up starts with a passkey.
+
+12
+00:00:41,612 --> 00:00:44,373
+No seed phrase, nothing to download.
+
+13
+00:00:44,423 --> 00:00:49,413
+Pick your name and the currency you think in, and Kivo opens a fresh wallet.
+
+14
+00:00:51,670 --> 00:00:55,961
+Home is your wallet at a glance: balance, active allowances,
+
+15
+00:00:55,861 --> 00:00:57,914
+and all the ways to move money.
+
+16
+00:00:58,214 --> 00:01:00,977
+Open Keys, and give someone an allowance.
+
+17
+00:01:00,977 --> 00:01:05,759
+Set the name, the weekly cap, the most per tap, and an end date.
+
+18
+00:01:06,009 --> 00:01:10,235
+Spend a dollar fifty, and the Policy Layer checks the rules first.
+
+19
+00:01:10,235 --> 00:01:12,912
+Then Fiber settles it in a fraction of a second,
+
+20
+00:01:12,812 --> 00:01:15,318
+with the real payment hash on the receipt.
+
+21
+00:01:15,568 --> 00:01:19,165
+Try twelve dollars, and it's blocked before a cent moves.
+
+22
+00:01:19,415 --> 00:01:22,176
+Freeze the key, and it stops instantly.
+
+23
+00:01:24,680 --> 00:01:27,230
+Open a family member's wallet right here,
+
+24
+00:01:27,130 --> 00:01:30,228
+or send a link so they can join from their own phone.
+
+25
+00:01:34,280 --> 00:01:39,363
+To pay, scan a Kivo Code, or tap a link, and say yes with your passkey.
+
+26
+00:01:39,563 --> 00:01:44,261
+And for family abroad, Send quotes the corridor in both currencies:
+
+27
+00:01:44,161 --> 00:01:49,290
+thirty dollars shows as about forty-eight thousand naira at Kivo's reference rate.
+
+28
+00:01:49,490 --> 00:01:54,898
+Confirm, and it settles in Test Dollars over Fiber, with both currencies on the receipt.
+
+29
+00:01:57,510 --> 00:01:59,760
+Here is the key: Fiber.
+
+30
+00:01:59,910 --> 00:02:05,571
+Fiber is a payment channel on Nervos CKB, moving money off-chain in about a second,
+
+31
+00:02:05,471 --> 00:02:09,034
+with zero measured routing fee on the direct channel.
+
+32
+00:02:09,184 --> 00:02:13,777
+In live mode, one Test Dollar sits on one test CKB,
+
+33
+00:02:13,677 --> 00:02:17,286
+and every receipt carries the real payment hash from the node.
+
+34
+00:02:17,386 --> 00:02:18,860
+Kivo is the rules.
+
+35
+00:02:18,860 --> 00:02:20,565
+Fiber is the settlement.
+
+36
+00:02:22,550 --> 00:02:25,729
+And it's one wallet for every way money moves.
+
+37
+00:02:25,929 --> 00:02:28,263
+A daily budget for an AI agent.
+
+38
+00:02:28,263 --> 00:02:30,097
+Savings one slide away.
+
+39
+00:02:30,097 --> 00:02:32,001
+A test-mode Dollar Card.
+
+40
+00:02:32,001 --> 00:02:34,774
+And a shop that turns your phone into the till.
+
+41
+00:02:36,970 --> 00:02:40,614
+Only you can move your money, with your passkey and a backup.
+
+42
+00:02:40,814 --> 00:02:45,721
+And anything still ahead, like real cards, cash-out, or the hosted sandbox,
+
+43
+00:02:45,621 --> 00:02:47,662
+Kivo labels plainly.
+
+44
+00:02:47,912 --> 00:02:50,431
+Because trust isn't a feature you add later.
+
+45
+00:02:50,431 --> 00:02:51,927
+It's the product.
+
+46
+00:02:54,330 --> 00:02:55,189
+Kivo.
+
+47
+00:02:55,189 --> 00:02:57,441
+Give out a key, not your wallet.
+
+48
+00:02:57,441 --> 00:03:01,596
+Built on Fiber Network, for families who move money across borders.
+
+49
+00:03:01,846 --> 00:03:04,932
+Try it at kivo-ashen dot vercel dot app.
+

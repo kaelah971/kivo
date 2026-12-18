@@ -7,6 +7,11 @@ Built for the CKBoost *Show Me the Use Case: Fiber Network Product Hackathon*.
 
 - **Live demo:** https://kivo-ashen.vercel.app
 - **Source:** https://github.com/kaelah971/kivo
+- **Demo film (3:07):** [demo/kivo-demo-3min.mp4](demo/kivo-demo-3min.mp4) · story, full script and positioning: [docs/DEMO_VIDEO.md](docs/DEMO_VIDEO.md) · poster: [demo/kivo-demo-poster.png](demo/kivo-demo-poster.png) · storyboard: [demo/kivo-demo-storyboard.jpg](demo/kivo-demo-storyboard.jpg) · captions: [demo/kivo-demo-3min.srt](demo/kivo-demo-3min.srt)
+
+### Demo film: problem → product → Fiber → proof
+
+A 3-minute spec-ad-meets-walkthrough film with a calm American female narrator (Sarah), original music and four live chapters recorded in the real app on the local two-node Fiber testnet. **Hook (0:00):** “here’s my card” vs “call me if you need anything”, the gap, 1–3 days and ≈ 6% (illustrative), all or nothing. **Reveal (0:17):** This is Kivo, one wallet, many keys (Sam’s allowance, Claude the agent, the till phone). **Walkthrough (0:34):** create a wallet with a passkey → Home → give Sam an allowance → Policy Layer passes $1.50 and Fiber settles it with a real hash → $12 blocked → freeze stops the key → open Sam’s wallet / invite by link → scan Campus Cafe → quote $30 → ≈ ₦48,000 across borders → passkey confirm → live dual-currency receipt. **Fiber is the key (1:57):** “Kivo is the rules. Fiber is the settlement.” with the live channel card and real receipt hash. **Carousel (2:22):** AI agents, Savings, test-mode Dollar Card, Kivo Shop. **Trust (2:36):** passkeys, and Roadmap / Interactive Sandbox / Test mode labelled plainly. **Close (2:53):** “Give out a key, not your wallet. Built on Fiber Network.” and kivo-ashen.vercel.app.
 
 | | |
 |---|---|
@@ -419,4 +424,4 @@ kivo/
 - **Recovery:** passkeys sync through iCloud Keychain / Google Password Manager; **Me → Backup passkey** registers a second credential on this browser so either passkey unlocks Kivo. Cross-device encrypted backup and social guardian recovery are on the roadmap.
 - **Period resets:** `spentInPeriodUsd` is tracked per key; automatic weekly/daily rollover belongs in the production policy service.
 
-See [docs/PROJECT_IDEA.md](docs/PROJECT_IDEA.md), [docs/POSITIONING.md](docs/POSITIONING.md), [docs/PRD_AND_TRD.md](docs/PRD_AND_TRD.md), [docs/BUILD_SPEC.md](docs/BUILD_SPEC.md), [docs/DOLLAR_CARD.md](docs/DOLLAR_CARD.md), [docs/SAVINGS.md](docs/SAVINGS.md), [docs/SHOP.md](docs/SHOP.md), [docs/WALLET_ADDRESS.md](docs/WALLET_ADDRESS.md), [docs/RECEIVE_AND_CASHOUT.md](docs/RECEIVE_AND_CASHOUT.md), [docs/CROSS_BORDER_CORRIDOR.md](docs/CROSS_BORDER_CORRIDOR.md), [docs/CKB.md](docs/CKB.md), [docs/LANDING_PAGE.md](docs/LANDING_PAGE.md) and [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md) for the full product thesis and sprint plan.
+See [docs/PROJECT_IDEA.md](docs/PROJECT_IDEA.md), [docs/POSITIONING.md](docs/POSITIONING.md), [docs/PRD_AND_TRD.md](docs/PRD_AND_TRD.md), [docs/BUILD_SPEC.md](docs/BUILD_SPEC.md), [docs/DOLLAR_CARD.md](docs/DOLLAR_CARD.md), [docs/SAVINGS.md](docs/SAVINGS.md), [docs/SHOP.md](docs/SHOP.md), [docs/WALLET_ADDRESS.md](docs/WALLET_ADDRESS.md), [docs/RECEIVE_AND_CASHOUT.md](docs/RECEIVE_AND_CASHOUT.md), [docs/CROSS_BORDER_CORRIDOR.md](docs/CROSS_BORDER_CORRIDOR.md), [docs/CKB.md](docs/CKB.md), [docs/LANDING_PAGE.md](docs/LANDING_PAGE.md), [docs/DEMO_VIDEO.md](docs/DEMO_VIDEO.md) and [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md) for the full product thesis and sprint plan.
