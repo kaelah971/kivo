@@ -17,6 +17,7 @@ A 3-minute spec-ad-meets-walkthrough film with a calm American female narrator (
 |---|---|
 | **Stack** | Next.js 15 (App Router) · TypeScript strict · Tailwind CSS · lucide-react · qrcode.react · qr-scanner |
 | **Auth** | Native WebAuthn passkeys (ES256 / Face ID / Touch ID / Windows Hello) + Backup passkey; explicit Demo Passkey demo mode |
+| **Recovery** | Every new real wallet gets a **12-word BIP39 recovery phrase** + **AES-256-GCM encrypted backup file** (PBKDF2-SHA256 key from the phrase): confirm/backup gate after onboarding, Home banner until backed up, **Me → Recovery phrase** to reveal/copy/download, and **`/restore`** on a new device (phrase + backup file or backup code → preview → new passkey → wallet back at the same address). No servers; phrase + file both required |
 | **Payments** | Local Fiber (`fnn`) JSON-RPC via `/api/fiber/*` with automatic, clearly-labelled **Interactive Sandbox** fallback |
 | **Household** | Owner wallet + dependent wallets (same-browser profiles, invite links/QRs, standalone scoped wallets on other devices) |
 | **Dollar Card** | **Kivo Dollar Card (test)** for subscriptions, top up from Kivo balance, up to $150/day, freeze in one tap, one simulated ID check; DSTV, Netflix, Spotify & more; **real card issuing coming soon** |
@@ -98,10 +99,12 @@ https://<host>/pay?to=Campus%20Cafe&amount=1.50&memo=Lunch
 ### New-user onboarding (real wallet, not the demo seed)
 
 - The locked `/` route opens with a **full-width landing page** laid out screen by screen after [renpay.app](https://renpay.app/) in Kivo brand colors. Its hero offers **Create my wallet** (fresh browsers), **Open my wallet** (a passkey already exists), **Try the demo** (explicit secondary; sample data, no passkey) and **Open a shop**.
-- **Create my wallet** → opens *What should people call you?* directly (`#onboard-name`) + display currency + **Create with my passkey** (WebAuthn) → stores a brand-new **fresh** wallet in `kivo.wallet.v3`: your name, your currency, `$0.00` balance, zero keys, zero receipts. It never loads the demo seed. **Back** returns to the landing.
-- Demo data lives under its own key (`kivo.wallet.demo.v3`) and is only entered by tapping **Try the demo**. Onboarding a passkey never writes or opens demo storage.
+- **Create my wallet** → opens *What should people call you?* directly (`#onboard-name`) + display currency + **Create with my passkey** (WebAuthn) → stores a brand-new **fresh** wallet in `kivo.wallet.v3`: your name, your currency, `$0.00` balance, zero keys, zero receipts, plus a generated 12-word recovery phrase. It never loads the demo seed. **Back** returns to the landing.
+- **Back up your wallet.** Right after creation a new wallet lands on the recovery screen: *“Lose your phone, keep your wallet.”*, the 12 numbered words, **Copy phrase**, **Download backup** (encrypted `.kivo.txt`), **Copy backup code instead**, **I’ve saved my recovery phrase** and **Do this later in Me**. Confirming (or skipping for this tab) opens Home; until the phrase is confirmed and a backup downloaded, Home shows a **Back up your wallet** nudge and Me shows **Recovery phrase · Not set / Backup pending**. Full details: [docs/RECOVERY.md](docs/RECOVERY.md).
+- Demo data lives under its own key (`kivo.wallet.demo.v3`) and is only entered by tapping **Try the demo**. Demo wallets have no recovery phrase and never show the backup gate or banner. Onboarding a passkey never writes or opens demo storage.
 - Returning owners see **Open my wallet** in the landing hero (and **Log in** in the header): passkey verification via `verifyAnyPasskey`, accepting the primary or backup credential. A legacy passkey with no wallet yet finishes onboarding first.
-- **Lock Kivo** clears the session. Locked routes other than `/` (for example `/me` straight after locking) keep the compact welcome gate with **Open my wallet** / **Create my wallet** / **Try the demo**; real wallets can only re-open with a passkey.
+- **Lost your phone?** On the landing hero, footer, or the compact welcome gate choose **Restore a wallet with your recovery phrase** → `/restore`: enter the 12 words, load the encrypted backup file (or paste the `KIVO-BACKUP-1.` code), **Unlock my backup** → preview (name, same address, balance, keys, receipts) → **Create my passkey & restore wallet** → the wallet is back on this device with a new passkey.
+- **Lock Kivo** clears the session. Locked routes other than `/` (for example `/me` straight after locking) keep the compact welcome gate with **Open my wallet** / **Create my wallet** / **Try the demo** / **Restore a wallet with a recovery phrase**; real wallets can only re-open with a passkey.
 
 ### Owner ↔ dependent model
 
@@ -120,6 +123,19 @@ https://<host>/pay?to=Campus%20Cafe&amount=1.50&memo=Lunch
 - **Same-browser profiles are a shared-device convenience, not separate authentication.** Profile switching is scoped per tab (`sessionStorage`) and anyone using that unlocked browser profile can switch back to the owner view. Passkey unlock protects the wallet when the session is locked; it is not a per-profile login.
 - **No cross-device sync backend yet.** On a device booted from an invite link, the standalone wallet enforces its snapshot of caps, expiry, allowlist and freeze state locally on every spend (server-side Policy Layer + `/api/fiber/pay`). Freezing the key or editing rules from the owner’s device does **not** push to that standalone device, and its spending does not update the owner’s ledger. On the same browser the shared ledger keeps everything in sync instantly.
 - **No recovery/revocation of an invite link** beyond the key’s own expiry, caps and allowlist snapshot.
+
+---
+
+## Recovery phrase & encrypted backup
+
+**Lose your phone, keep your wallet.** Every new real Kivo wallet gets a **12-word BIP39 recovery phrase** and can export an **AES-256-GCM encrypted backup file** (`kivo-backup-<name>.kivo.txt`, or a `KIVO-BACKUP-1.…` backup code) locked under that phrase (PBKDF2-SHA256, 210,000 iterations, random salt). Both are needed to bring the wallet back on another device, and everything happens locally in the browser (Web Crypto, no servers).
+
+- **Onboarding gate:** after **Create with my passkey**, the new wallet shows *“Lose your phone, keep your wallet.”* with the 12 numbered words, copy/download actions, **I’ve saved my recovery phrase** and **Do this later in Me**.
+- **Me → Recovery phrase** (`/recovery`): masked words behind **Reveal recovery phrase**, copy phrase, download a fresh backup (latest balance, keys, receipts, contacts, savings, card, shop), copy a backup code, created / last-backup timestamps, and a 3-step “How recovery works”. Older wallets get **Create recovery phrase**.
+- **Restore** (`/restore`, public while locked): live 12-word counter with wordlist + checksum validation, backup file upload or backup-code paste, decrypted preview (name, same address, balance, keys, receipts), warning before replacing a wallet already on this browser, then **Create my passkey & restore wallet** → Home, restored at the same address with a new passkey for this device.
+- **Honest limits:** the phrase alone does not fetch a wallet (phrase + backup file are both required); the backup is a snapshot, so download a fresh one after big changes; the phrase is stored in this device’s local wallet ledger so it can be re-opened in Me (lock Kivo when stepping away); restoring replaces this browser’s wallet and creates a new passkey here (old passkeys stay on the old device). Live cross-device sync of changes is still on the roadmap.
+
+Full mechanism, data model, honest limits and verification: [docs/RECOVERY.md](docs/RECOVERY.md) · screenshots: [shots/recovery-01-onboarding.png](shots/recovery-01-onboarding.png), [shots/recovery-05-page-revealed.png](shots/recovery-05-page-revealed.png), [shots/recovery-08-restore-preview.png](shots/recovery-08-restore-preview.png), [shots/recovery-09-restored-home.png](shots/recovery-09-restored-home.png), [shots/recovery-10-home-banner.png](shots/recovery-10-home-banner.png).
 
 ---
 
@@ -294,7 +310,7 @@ Live mode settles from your connected owner node's channel; the displayed Test D
 
 ```text
 [Kivo mobile-first UI]
-   │  WebAuthn passkey (Face ID / Touch ID / Windows Hello), no seed phrase
+   │  WebAuthn passkey (Face ID / Touch ID / Windows Hello) + 12-word recovery phrase backup
    │  Owner sends above threshold → passkey confirmation
    ▼
 [Policy Layer, src/lib/policy.ts]  ← same pure function in UI + API
@@ -324,9 +340,11 @@ Live mode settles from your connected owner node's channel; the displayed Test D
 
 | Route | What it does |
 |---|---|
-| `/` | **Locked:** full-width Ren-style landing page in Kivo colors (hero **Create my wallet** / **Open my wallet**, **Open a shop**, **Try the demo**; Keys with limits · Pay · feature carousel · currency/settlement tiles · Security · Kivo for shops · Developers · FAQ · Get started CTA · footer). **Unlocked:** light playful owner Home (sticker avatar + Hi greeting, big balance + tick dial, action pills Add money/Send/Receive/Cash out, orange Savings card with Slide to save $5, lime Active allowances card + Wallet Rules pill, Kivo Dollar Card + Kivo Shop tiles, Send again, This week), or the dependent allowance home when a dependent profile is active |
+| `/` | **Locked:** full-width Ren-style landing page in Kivo colors (hero **Create my wallet** / **Open my wallet**, **Open a shop**, **Try the demo**, **Lost your device? Restore a wallet with your recovery phrase**; Keys with limits · Pay · feature carousel · currency/settlement tiles · Security · Kivo for shops · Developers · FAQ · Get started CTA · footer). **Unlocked:** back up gate for new wallets (**Lose your phone, keep your wallet.** → 12 words, download backup, confirm/skip), then the light playful owner Home (sticker avatar + Hi greeting, big balance + tick dial, recovery nudge until backed up, action pills Add money/Send/Receive/Cash out, orange Savings card with Slide to save $5, lime Active allowances card + Wallet Rules pill, Kivo Dollar Card + Kivo Shop tiles, Send again, This week), or the dependent allowance home when a dependent profile is active |
 | `/keys` | Owner: Family Allowances + Agent Keys, Freeze, Spend Tester, **Open {name}’s wallet**, **Invite via link** (QR + link). Dependent: read-only **My Key** view (limits, allowlist, receipts, no freeze/invite) |
-| `/join?i=…` | Household invite landing: matching local ledger → open dependent profile; new device → dependent onboarding (passkey → standalone scoped wallet); different existing wallet → safe refusal; same-device standalone → passkey unlock |
+| `/join?i=…` | Household invite landing: matching local ledger → open dependent profile; new device → dependent onboarding (passkey → standalone scoped wallet, with its own recovery phrase); different existing wallet → safe refusal; same-device standalone → passkey unlock |
+| `/restore` | **Public restore flow** (locked or unlocked): 12-word recovery phrase with live validation + BIP39 checksum, encrypted backup file or `KIVO-BACKUP-1.` code, decrypted preview, existing-wallet warning, **Create my passkey & restore wallet** → wallet back at the same address |
+| `/recovery` | **Recovery phrase page** (owner or standalone wallet): create (older wallets) / reveal / copy phrase, download fresh encrypted backup, copy backup code, timestamps, how recovery works. Dependent profiles get an owner-only guard; demo wallets get an explanatory card |
 | `/activity` | Monthly net summary + Money in / Money out + 7-day bars; All / My Spend / Allowances / Refused filters; dependent profiles see only their key’s receipts |
 | `/pay` | **Scan** (camera, paste link, upload QR image, demo codes, demo QR sheet) · **Send** (owner; **saved contacts** with payout details, add/edit/delete sheets, empty state for real wallets, `?to=Name` / `?add=1`; **cross-border corridor**: corridor chips, You send in USD/GBP/EUR/SGD, live They receive conversion box + reference-rate footnote, Fiber vs remittance fee/speed strip, passkey confirm, dual-currency send with masked payout details) · **Receive** (owner; editable Kivo Code QR + link, **request in local currency** NGN/KES/IDR/GBP/EUR with USD equivalent + `cur`/`local` link context, note, **Fiber wallet address card with QR + Copy**, raw Fiber invoice). Dependents get Scan only, locked to their allowance key |
 | `/card` | **Kivo Dollar Card (test)** (owner): landing + Get my card + simulated One ID check, card visual, **Top up from Kivo**, **Freeze / Unfreeze card**, $150/day meter, **My subscriptions** (pay now / remove), subscription catalog (DSTV, GOtv, Netflix, Showmax, YouTube, Spotify, Apple Music). Dependent guard card |
@@ -334,7 +352,9 @@ Live mode settles from your connected owner node's channel; the displayed Test D
 | `/shop` | **Kivo Shop (test)**: owner landing/Open shop, workspace tabs **Today · Sales · Charge · Stall · More** (stats, checklist Shop opened · Phone paired · Stall open · First payment, till keypad, stall onboarding + QR/link + products, limits, **Terminals: pair a phone with 6-char code + QR + tighter limits**, Developers coming-soon sheet, pause, teal **Shop balance + Withdraw to Kivo**, teal **Shop address on Fiber + QR/copy**). Paired terminal gets Today · Sales · Charge · Stall read-only (no withdraw/settings/menu edits); other dependents get a guard card with a Pair this phone code form |
 | `/stall?s=…` | Public stall menu (no unlock needed): shop name, tagline and product list; each item links to `/pay?to=…&amount=…&memo=…` (Kivo Pay) |
 | `/faucet` | 1-tap Test Dollars faucet with receipt + honest funding note; dependent profiles get an owner-only guard card |
-| `/me` | **You profile card** (name, Member since, Fiber address + chip + short 0x + Copy + QR, Payments / Keys / Moved stats), Passkey & lock credential, **Backup passkey** (real owner wallets), Lock, currency picker, Wallet Rules shortcut (owner) or owner-controls note (dependent), Savings/Card/Shop shortcuts (owner), Fiber Network status, Reset demo (demo mode only) |
+| `/me` | **You profile card** (name, Member since, Fiber address + chip + short 0x + Copy + QR, Payments / Keys / Moved stats), Passkey & lock credential, **Recovery phrase** row (Backed up / Backup pending / Not set → `/recovery`), **Backup passkey** (real owner wallets), Lock, currency picker, Wallet Rules shortcut (owner) or owner-controls note (dependent), Savings/Card/Shop shortcuts (owner), Fiber Network status, Reset demo (demo mode only) |
+| `/recovery` | **Recovery phrase** (owner or standalone wallet): create for older wallets, reveal masked 12 words, copy phrase, download fresh encrypted backup file, copy `KIVO-BACKUP-1.` backup code, timestamps, how recovery works, link to `/restore`. Dependent profiles get an owner-only guard; demo wallets get an explanatory card |
+| `/restore` | **Public restore page** (works while locked; also linked from landing, compact gate and `/recovery`): 12-word phrase input with live count + BIP39 checksum validation, encrypted backup file upload or backup-code paste, **Unlock my backup** → decrypted preview (name, address, balance, keys, receipts), existing-wallet warning, **Create my passkey & restore wallet** → restored wallet at the same address, unlocked with a new passkey |
 | `/ckb` | **CKB & Fiber channel** (live): real owner-node channel position in testnet CKB (your side / other side / in channel, state), what CKB is used for, Fund with CKB (node `ckt1…` L1 address + QR + Copy + Nervos testnet faucet link). Sandbox: honest explanation with no fake numbers or address |
 | `/me/rules` | Owner-only: global max per tap, default weekly allowance, passkey threshold, payee allowlist, Panic Switch, reset; dependent guard card |
 | `GET /api/fiber/status` | Probes owner/recipient `node_info` + `list_channels` (2 s timeout) → `{ mode, owner, recipient, endpoints, reason }` |
@@ -379,17 +399,18 @@ kivo/
 ├── src/
 │   ├── app/
 │   │   ├── layout.tsx · globals.css · page.tsx · icon.svg
-│   │   ├── activity/ · pay/ · keys/ · card/ · savings/ · shop/ · stall/ · faucet/ · join/ · me/ · me/rules/
+│   │   ├── activity/ · pay/ · keys/ · card/ · savings/ · shop/ · stall/ · faucet/ · join/ · me/ · me/rules/ · recovery/ · restore/
 │   │   └── api/fiber/{status,invoice,pay}/route.ts
 │   ├── components/
 │   │   ├── landing/{LandingPage,PhoneMocks}.tsx   # locked `/` landing page (Ren layout, Kivo colors)
+│   │   ├── RecoveryBackup · RecoveryKit            # onboarding backup gate + 12-word grid / copy / download actions
 │   │   ├── MobileShell · BottomNav · PasskeyGate · BalanceCard · SendAgainRow
 │   │   ├── KeyCard · KeyFormSheet · InviteSheet · DependentHome · DependentKeyView
 │   │   ├── DollarCardVisual · ReceiptModal · ModeBadge · CurrencySelector
 │   │   └── KivoMark · PageHeader · TxRow · ui (Switch, Sheet)
 │   ├── context/WalletContext.tsx
 │   └── lib/
-│       ├── currency.ts · webauthn.ts · policy.ts · format.ts · invite.ts · card.ts · savings.ts · shop.ts · address.ts
+│       ├── currency.ts · webauthn.ts · recovery.ts · bip39-wordlist.ts · policy.ts · format.ts · invite.ts · card.ts · savings.ts · shop.ts · address.ts
 │       └── fiber/{types.ts, rpc.ts, sandbox.ts}
 ├── .env.example
 ├── next.config.ts · tailwind.config.ts · postcss.config.mjs · tsconfig.json
@@ -401,6 +422,7 @@ kivo/
 - Real wallet data (name, rules, keys, receipts, display currency) lives only in `localStorage` (`kivo.wallet.v3`) on this device. The explicit demo wallet uses a separate key (`kivo.wallet.demo.v3`); onboarding a real wallet never initializes or loads demo data.
 - The session unlock flag (`kivo.session.v2`), session mode (`kivo.session.mode.v2`) and active household profile (`kivo.activeProfile.v2`) live in `sessionStorage` per tab. **Lock Kivo** clears them.
 - A registered passkey's credential ID lives in `localStorage` (`kivo.passkey.v2`); the backup credential ID lives under `kivo.passkey.backup.v2`. Private keys never leave the device / password manager.
+- The recovery phrase (`recovery.phrase`, with `createdAt` / `confirmedAt` / `backupAt`) lives inside the real wallet ledger in `localStorage` so the owner can reveal it again on `/recovery`; the demo wallet never has one. Encrypted backups (`kivo-backup-<name>.kivo.txt`, `KIVO-BACKUP-1.` codes) contain only ciphertext plus a plaintext name/address hint and are created and decrypted entirely in the browser with Web Crypto (PBKDF2-SHA256 210,000 iterations → AES-256-GCM). Nothing is uploaded; `kivo.recovery.skip.v1` in `sessionStorage` only remembers a per-tab “Do this later in Me”.
 - Invite links carry only the owner display name, the allowance key snapshot and the rules snapshot (caps, expiry, allowlist), base64url JSON in the URL fragment/query `?i=`. No balance, other keys, receipts or passkey data is included.
 - The Kivo Dollar Card (`state.card`) and subscriptions (`state.subscriptions`) live inside the same wallet ledger in `localStorage`; card receipts use `mode: 'test'` and never call Fiber APIs. Card test details (last4, expiry, test CVV, holder name) are fake and hold no real card network data.
 - Savings pots and the family payout plan (`state.savings`: balances, simulated earned yield, `lastAccruedAt`, `familyPlan`) live in the same wallet ledger; savings receipts use `mode: 'test'` and never call Fiber APIs. Yield is simulated test yield, not real interest.
@@ -421,7 +443,7 @@ kivo/
 - **Demo policy trust model:** `/api/fiber/pay` re-runs the exact policy function on the key/rules/balance snapshot supplied by the client so refusals are enforced server-side in this hackathon build. Production moves state server-side (authenticated sessions, per-owner policy storage) and signs client-side.
 - **Custody:** the owner's local `fnn` node holds channel keys in Live mode; production roadmap is `fiber-js` WASM + CKB `secp256r1` lock scripts and verifiable CKB policy cells / receipts.
 - **Real money rails:** testnet only (CKB / cWBTC UDT). Production relies on regulated stablecoin UDTs + corridor fiat on/off-ramp partners.
-- **Recovery:** passkeys sync through iCloud Keychain / Google Password Manager; **Me → Backup passkey** registers a second credential on this browser so either passkey unlocks Kivo. Cross-device encrypted backup and social guardian recovery are on the roadmap.
+- **Recovery phrase & restore:** every new real wallet gets a 12-word BIP39 recovery phrase (official English wordlist) and an encrypted backup file (PBKDF2-SHA256 210k iterations → AES-256-GCM) or `KIVO-BACKUP-1.` backup code. The phrase and backup file are **both required** to restore on another device; Kivo has no servers and cannot recover wallets. Backups are snapshots (download a fresh one after big changes; live cross-device sync is still on the roadmap). The phrase is stored in this device’s local wallet ledger so the owner can reveal it again on `/recovery` (lock Kivo when stepping away). Restoring replaces the wallet on that browser and creates a new passkey for the device; old passkeys are not revoked remotely. **Me → Backup passkey** still adds a second credential for the same browser, and passkeys can sync via iCloud Keychain / Google Password Manager. Social guardian recovery and on-chain recovery contracts are roadmap.
 - **Period resets:** `spentInPeriodUsd` is tracked per key; automatic weekly/daily rollover belongs in the production policy service.
 
-See [docs/PROJECT_IDEA.md](docs/PROJECT_IDEA.md), [docs/POSITIONING.md](docs/POSITIONING.md), [docs/PRD_AND_TRD.md](docs/PRD_AND_TRD.md), [docs/BUILD_SPEC.md](docs/BUILD_SPEC.md), [docs/DOLLAR_CARD.md](docs/DOLLAR_CARD.md), [docs/SAVINGS.md](docs/SAVINGS.md), [docs/SHOP.md](docs/SHOP.md), [docs/WALLET_ADDRESS.md](docs/WALLET_ADDRESS.md), [docs/RECEIVE_AND_CASHOUT.md](docs/RECEIVE_AND_CASHOUT.md), [docs/CROSS_BORDER_CORRIDOR.md](docs/CROSS_BORDER_CORRIDOR.md), [docs/CKB.md](docs/CKB.md), [docs/LANDING_PAGE.md](docs/LANDING_PAGE.md), [docs/DEMO_VIDEO.md](docs/DEMO_VIDEO.md) and [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md) for the full product thesis and sprint plan.
+See [docs/PROJECT_IDEA.md](docs/PROJECT_IDEA.md), [docs/POSITIONING.md](docs/POSITIONING.md), [docs/PRD_AND_TRD.md](docs/PRD_AND_TRD.md), [docs/BUILD_SPEC.md](docs/BUILD_SPEC.md), [docs/DOLLAR_CARD.md](docs/DOLLAR_CARD.md), [docs/SAVINGS.md](docs/SAVINGS.md), [docs/SHOP.md](docs/SHOP.md), [docs/WALLET_ADDRESS.md](docs/WALLET_ADDRESS.md), [docs/RECEIVE_AND_CASHOUT.md](docs/RECEIVE_AND_CASHOUT.md), [docs/CROSS_BORDER_CORRIDOR.md](docs/CROSS_BORDER_CORRIDOR.md), [docs/CKB.md](docs/CKB.md), [docs/LANDING_PAGE.md](docs/LANDING_PAGE.md), [docs/RECOVERY.md](docs/RECOVERY.md), [docs/DEMO_VIDEO.md](docs/DEMO_VIDEO.md) and [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md) for the full product thesis and sprint plan.

@@ -10,6 +10,7 @@ import {
   Plus,
   QrCode,
   Send,
+  ShieldCheck,
   SlidersHorizontal,
   Store,
 } from 'lucide-react';
@@ -49,7 +50,21 @@ function OwnerHome() {
     shopSalesTodayUsd,
     saveToSavings,
     notify,
+    isDemo,
+    recoveryInfo,
   } = useWallet();
+
+  const backupNeeded = !isDemo && (!recoveryInfo || !recoveryInfo.confirmedAt || !recoveryInfo.backupAt);
+  const backupTitle = !recoveryInfo
+    ? 'Add a recovery phrase'
+    : !recoveryInfo.confirmedAt
+      ? 'Save your recovery phrase'
+      : 'Back up your wallet';
+  const backupText = !recoveryInfo
+    ? 'Lose your phone, keep your wallet. Get a 12-word backup phrase.'
+    : !recoveryInfo.confirmedAt
+      ? 'Write down your 12 words so you can restore this wallet on a new phone.'
+      : 'Download an encrypted backup file so you can restore this wallet on a new phone.';
 
   const [addMoneyOpen, setAddMoneyOpen] = useState(false);
   const [cashOutOpen, setCashOutOpen] = useState(false);
@@ -191,6 +206,29 @@ function OwnerHome() {
           </div>
         </div>
       </section>
+
+      {/* Recovery phrase nudge: owner real wallets until phrase + backup file exist */}
+      {backupNeeded ? (
+        <Link
+          href="/recovery"
+          className="flex items-center gap-3 rounded-[22px] border border-butter/60 bg-butter/20 px-3.5 py-3 transition-colors hover:bg-butter/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/70"
+        >
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-butter text-[#211905] shadow-[0_8px_16px_-10px_rgba(240,169,10,0.9)]">
+            <ShieldCheck className="h-5 w-5" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[12.5px] font-extrabold leading-tight text-cream">
+              {backupTitle}
+            </span>
+            <span className="mt-0.5 block text-[10.5px] font-semibold leading-snug text-cream-dim">
+              {backupText}
+            </span>
+          </span>
+          <span className="shrink-0 rounded-full bg-white px-3 py-1.5 text-[11px] font-extrabold text-cream shadow-[0_6px_14px_-8px_rgba(70,45,10,0.5)]">
+            Back up
+          </span>
+        </Link>
+      ) : null}
 
       {/* Action pills (Add / Send / Receive / Cash out) */}
       <section aria-label="Quick actions" className="grid grid-cols-4 gap-2">

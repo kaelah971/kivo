@@ -1,10 +1,12 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
+import Link from 'next/link';
 import {
   ArrowLeft,
   ArrowRight,
   Fingerprint,
+  KeyRound,
   Loader2,
   Plus,
   ShieldAlert,
@@ -118,8 +120,8 @@ export default function PasskeyGate({
               <span className="text-butter-300">not your wallet.</span>
             </h1>
             <p className="mt-4 max-w-[340px] text-[14.5px] leading-relaxed text-cream-dim">
-              Tap. Paid. Anywhere. Your Kivo wallet lives in your browser, one passkey, one
-              wallet, no seed phrase.
+              Tap. Paid. Anywhere. Your Kivo wallet opens with a passkey, and a 12-word recovery
+              phrase brings it back on a new phone.
             </p>
           </div>
 
@@ -163,7 +165,7 @@ export default function PasskeyGate({
                 <span className="min-w-0 flex-1">
                   <span className="block text-[15px] font-bold text-cream">Create my wallet</span>
                   <span className="mt-0.5 block text-[12px] leading-relaxed text-cream-dim">
-                    Protected by your passkey. Nothing to install, no seed phrase.
+                    Protected by your passkey · 12-word backup phrase · nothing to install.
                   </span>
                 </span>
                 <ArrowRight className="h-4 w-4 shrink-0 text-cream-dim transition-transform group-hover:translate-x-0.5" />
@@ -197,6 +199,13 @@ export default function PasskeyGate({
               </span>
               <ArrowRight className="h-4 w-4 shrink-0 text-cream-dim transition-transform group-hover:translate-x-0.5" />
             </button>
+
+            <Link
+              href="/restore"
+              className="flex items-center justify-center gap-1.5 rounded-full py-2 text-[12.5px] font-bold text-cream-dim underline decoration-black/20 underline-offset-4 transition-colors hover:text-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
+            >
+              <KeyRound className="h-3.5 w-3.5" /> Restore a wallet with a recovery phrase
+            </Link>
           </div>
 
           {error ? (
@@ -215,7 +224,7 @@ export default function PasskeyGate({
                 ? 'Your primary or backup passkey can open this wallet here.'
                 : 'Your passkey stays on your device or password manager. Kivo never sees it.'}
               <br />
-              Lost your phone? A synced or backup passkey still opens this wallet.
+              Lost your phone? Use your recovery phrase and backup file to restore the wallet.
             </p>
           </div>
         </>
@@ -328,7 +337,7 @@ export default function PasskeyGate({
 
           <p className="mt-4 px-2 text-[11px] leading-relaxed text-cream-mute">
             Your passkey protects this wallet, and your phone or computer keeps it, Kivo never
-            sees it. No seed phrase, nothing to install.
+            sees it. Next you’ll get a 12-word recovery phrase to back it up.
           </p>
 
           <button

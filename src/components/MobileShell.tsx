@@ -7,6 +7,7 @@ import BottomNav from './BottomNav';
 import KivoMark from './KivoMark';
 import PasskeyGate from './PasskeyGate';
 import ReceiptModal from './ReceiptModal';
+import RecoveryBackup from './RecoveryBackup';
 import LandingPage from './landing/LandingPage';
 
 function Splash() {
@@ -21,10 +22,13 @@ function Splash() {
 }
 
 export default function MobileShell({ children }: { children: ReactNode }) {
-  const { hydrated, unlocked, toast } = useWallet();
+  const { hydrated, unlocked, toast, pendingRecoveryOnboarding } = useWallet();
   const pathname = usePathname();
   const isPublicRoute =
-    pathname === '/join' || pathname === '/stall' || pathname.startsWith('/stall/');
+    pathname === '/join' ||
+    pathname === '/stall' ||
+    pathname.startsWith('/stall/') ||
+    pathname === '/restore';
   const isLandingRoute = pathname === '/';
 
   if (hydrated && !unlocked && isLandingRoute) {
@@ -53,6 +57,8 @@ export default function MobileShell({ children }: { children: ReactNode }) {
           ) : (
             <PasskeyGate />
           )
+        ) : pendingRecoveryOnboarding ? (
+          <RecoveryBackup />
         ) : (
           <>
             <main className="relative z-10 flex-1 px-5 pb-32 pt-5">{children}</main>

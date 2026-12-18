@@ -50,6 +50,16 @@ import { DEMO_SEED_CONTACTS, accountLast4, sanitizeCorridor } from '@/lib/corrid
 import { isValidSticker } from '@/lib/stickers';
 import { shortName } from '@/lib/format';
 import {
+  backupCode,
+  backupFileText,
+  backupFilename,
+  createEncryptedBackup,
+  generateRecoveryPhrase,
+  isValidRecoveryPhrase,
+  normalizePhrase,
+  sanitizeStoredPhrase,
+} from '@/lib/recovery';
+import {
   createPasskey,
   describePasskeyError,
   verifyAnyPasskey,
@@ -84,6 +94,7 @@ const BACKUP_PASSKEY_KEY = 'kivo.passkey.backup.v2';
 const SESSION_KEY = 'kivo.session.v2';
 const SESSION_MODE_KEY = 'kivo.session.mode.v2';
 const ACTIVE_PROFILE_KEY = 'kivo.activeProfile.v2';
+const RECOVERY_SKIP_KEY = 'kivo.recovery.skip.v1';
 
 export type AuthMethod = 'webauthn' | 'demo';
 export type WalletMode = 'demo' | 'wallet';
@@ -166,6 +177,18 @@ interface WalletData {
   contacts: SavedContact[];
   /** Playful avatar sticker chosen on Home (optional, validated against STICKERS). */
   sticker?: string;
+  /** 12-word recovery phrase + backup timestamps (real wallets only). */
+  recovery?: RecoveryInfo;
+}
+
+export interface RecoveryInfo {
+  /** BIP39 12-word recovery phrase. Stored on this device so the owner can view it again in Me. */
+  phrase: string;
+  createdAt: string;
+  /** When the owner confirmed they wrote the phrase down. */
+  confirmedAt?: string;
+  /** When an encrypted backup file was last created from this wallet. */
+  backupAt?: string;
 }
 
 /** Input for saving or updating a recipient contact. */
@@ -226,6 +249,22 @@ export interface WalletContextValue {
   addBackupPasskey: () => Promise<{ ok: boolean; error?: string }>;
   removeBackupPasskey: () => void;
   lock: () => void;
+
+  /* Recovery phrase + encrypted backup */
+  recoveryPhrase: string | null;
+  recoveryInfo: { createdAt: string; confirmedAt?: string; backupAt?: string } | null;
+  pendingRecoveryOnboarding: boolean;
+  confirmRecoveryPhrase: () => void;
+  skipRecoveryForNow: () => void;
+  ensureRecoveryPhrase: () => { ok: boolean; phrase?: string; error?: string };
+  downloadEncryptedBackup: () => Promise<{
+    ok: boolean;
+    filename?: string;
+    text?: string;
+    code?: string;
+    error?: string;
+  }>;
+  restoreWalletFromBackup: (input: { data: unknown; phrase: string }) => Promise<{ ok: boolean; error?: string }>;
 
   /* Household profiles */
   openDependent: (keyId: string) => boolean;
@@ -522,7 +561,8 @@ function createDemoData(): WalletData {
   };
 }
 
-function createFreshWalletData(name: string, currency: CurrencyCode): WalletData {
+function createFreshWalletData(name: string, currency: CurrencyCode, recoveryPhrase?: string): WalletData {
+  const now = new Date().toISOString();
   return {
     balanceUsd: 0,
     currency,
@@ -531,7 +571,7 @@ function createFreshWalletData(name: string, currency: CurrencyCode): WalletData
     txs: [],
     ownerName: name.trim().slice(0, 40) || 'Kivo Owner',
     address: generateFiberAddress(),
-    createdAt: new Date().toISOString(),
+    createdAt: now,
     mode: 'wallet',
     standalone: false,
     card: null,
@@ -539,10 +579,12 @@ function createFreshWalletData(name: string, currency: CurrencyCode): WalletData
     savings: emptySavings(),
     shop: null,
     contacts: [],
+    recovery: recoveryPhrase ? { phrase: recoveryPhrase, createdAt: now } : undefined,
   };
 }
 
-function createInvitedWalletData(invite: InvitePayload, currency: CurrencyCode): WalletData {
+function createInvitedWalletData(invite: InvitePayload, currency: CurrencyCode, recoveryPhrase?: string): WalletData {
+  const now = new Date().toISOString();
   const key: SpendingKey = {
     ...invite.key,
     id: invite.key.id || makeId('key'),
@@ -559,7 +601,7 @@ function createInvitedWalletData(invite: InvitePayload, currency: CurrencyCode):
     txs: [],
     ownerName: invite.ownerName || 'Household',
     address: generateFiberAddress(),
-    createdAt: new Date().toISOString(),
+    createdAt: now,
     mode: 'wallet',
     standalone: true,
     card: null,
@@ -567,6 +609,7 @@ function createInvitedWalletData(invite: InvitePayload, currency: CurrencyCode):
     savings: emptySavings(),
     shop: null,
     contacts: [],
+    recovery: recoveryPhrase ? { phrase: recoveryPhrase, createdAt: now } : undefined,
   };
 }
 
@@ -920,6 +963,21 @@ function sanitizePayout(raw: unknown): PayoutSnapshot | undefined {
   return { method: r.method === 'mobile_money' ? 'mobile_money' : 'bank', provider, last4 };
 }
 
+function normalizeRecovery(raw: unknown, mode: WalletMode): RecoveryInfo | undefined {
+  if (mode !== 'wallet' || !raw || typeof raw !== 'object') return undefined;
+  const r = raw as Partial<RecoveryInfo>;
+  const phrase = sanitizeStoredPhrase(r.phrase);
+  if (!phrase) return undefined;
+  const iso = (value: unknown): string | undefined =>
+    typeof value === 'string' && !Number.isNaN(new Date(value).getTime()) ? value : undefined;
+  return {
+    phrase,
+    createdAt: iso(r.createdAt) ?? new Date().toISOString(),
+    confirmedAt: iso(r.confirmedAt),
+    backupAt: iso(r.backupAt),
+  };
+}
+
 function normalizeData(raw: unknown, fallbackMode: WalletMode): WalletData | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Partial<WalletData>;
@@ -928,6 +986,7 @@ function normalizeData(raw: unknown, fallbackMode: WalletMode): WalletData | nul
   const currency = CURRENCY_CODES.includes(r.currency as CurrencyCode)
     ? (r.currency as CurrencyCode)
     : 'USD';
+  const mode: WalletMode = r.mode === 'demo' || r.mode === 'wallet' ? r.mode : fallbackMode;
   const keys = r.keys.filter(
     (k): k is SpendingKey =>
       !!k && typeof k === 'object' && typeof k.id === 'string' && typeof k.label === 'string',
@@ -951,7 +1010,7 @@ function normalizeData(raw: unknown, fallbackMode: WalletMode): WalletData | nul
       typeof r.createdAt === 'string' && !Number.isNaN(new Date(r.createdAt).getTime())
         ? r.createdAt
         : new Date().toISOString(),
-    mode: r.mode === 'demo' || r.mode === 'wallet' ? r.mode : fallbackMode,
+    mode,
     standalone: Boolean(r.standalone),
     card: normalizeCard(r.card),
     subscriptions: normalizeSubscriptions(r.subscriptions),
@@ -959,6 +1018,7 @@ function normalizeData(raw: unknown, fallbackMode: WalletMode): WalletData | nul
     shop: normalizeShop(r.shop),
     contacts: normalizeContacts(r.contacts),
     sticker: isValidSticker(r.sticker) ? r.sticker : undefined,
+    recovery: normalizeRecovery(r.recovery, mode),
   };
 }
 
@@ -1021,6 +1081,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const [backupPasskeyInfo, setBackupPasskeyInfo] = useState<StoredPasskey | null>(null);
   const [hasRealWallet, setHasRealWallet] = useState(false);
   const [hasDemoWallet, setHasDemoWallet] = useState(false);
+  const [recoverySkipped, setRecoverySkipped] = useState(false);
   const [data, setData] = useState<WalletData>(() => createDemoData());
   const dataRef = useRef(data);
   dataRef.current = data;
@@ -1072,6 +1133,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       const realWallet = readWallet('wallet');
       setHasRealWallet(!!realWallet);
       setHasDemoWallet(!!readWallet('demo'));
+      setRecoverySkipped(sessionStorage.getItem(RECOVERY_SKIP_KEY) === '1');
 
       const session = sessionStorage.getItem(SESSION_KEY);
       if (session === 'webauthn' || session === 'demo') {
@@ -1221,7 +1283,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         const info = await createPasskey(name);
         localStorage.setItem(PASSKEY_KEY, JSON.stringify(info));
         setPasskeyInfo(info);
-        const fresh = createFreshWalletData(name, input.currency);
+        const phrase = generateRecoveryPhrase();
+        const fresh = createFreshWalletData(name, input.currency, phrase);
         writeWallet(fresh);
         setHasRealWallet(true);
         setData(fresh);
@@ -1229,13 +1292,12 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         setUnlocked(true);
         setActiveProfile({ role: 'owner' });
         writeSession('wallet', 'webauthn', { role: 'owner' });
-        notify(`Welcome, ${name}`);
         return { ok: true };
       } catch (error) {
         return { ok: false, error: describePasskeyError(error) };
       }
     },
-    [notify],
+    [],
   );
 
   /** Existing passkey from a previous build but no wallet data yet: verify it, then ask name/currency. */
@@ -1250,7 +1312,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       try {
         const ok = await verifyAnyPasskey(ids);
         if (!ok) return { ok: false, error: 'Passkey verification failed. Try again.' };
-        const fresh = createFreshWalletData(name, input.currency);
+        const fresh = createFreshWalletData(name, input.currency, generateRecoveryPhrase());
         writeWallet(fresh);
         setHasRealWallet(true);
         setData(fresh);
@@ -1258,13 +1320,12 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         setUnlocked(true);
         setActiveProfile({ role: 'owner' });
         writeSession('wallet', 'webauthn', { role: 'owner' });
-        notify(`Wallet ready, ${name}`);
         return { ok: true };
       } catch (error) {
         return { ok: false, error: describePasskeyError(error) };
       }
     },
-    [credentialIds, notify],
+    [credentialIds],
   );
 
   /** Accept a household invite on a device without the owner's ledger: scoped allowance wallet. */
@@ -1296,7 +1357,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
           const ok = await verifyAnyPasskey(ids);
           if (!ok) return { ok: false, error: 'Passkey verification failed. Try again.' };
         }
-        const invited = createInvitedWalletData(input.invite, input.currency);
+        const invited = createInvitedWalletData(input.invite, input.currency, generateRecoveryPhrase());
         writeWallet(invited);
         setHasRealWallet(true);
         setData(invited);
@@ -1375,6 +1436,144 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     setBackupPasskeyInfo(null);
     notify('Backup passkey removed');
   }, [notify]);
+
+  /* ---------- Recovery phrase + encrypted backup ---------- */
+
+  const confirmRecoveryPhrase = useCallback(() => {
+    try {
+      sessionStorage.removeItem(RECOVERY_SKIP_KEY);
+    } catch {
+      /* ignore */
+    }
+    setRecoverySkipped(false);
+    setData((prev) =>
+      prev.recovery
+        ? { ...prev, recovery: { ...prev.recovery, confirmedAt: new Date().toISOString() } }
+        : prev,
+    );
+  }, []);
+
+  const skipRecoveryForNow = useCallback(() => {
+    try {
+      sessionStorage.setItem(RECOVERY_SKIP_KEY, '1');
+    } catch {
+      /* ignore */
+    }
+    setRecoverySkipped(true);
+  }, []);
+
+  const ensureRecoveryPhrase = useCallback((): { ok: boolean; phrase?: string; error?: string } => {
+    const current = dataRef.current;
+    if (current.mode !== 'wallet') {
+      return { ok: false, error: 'The demo wallet uses sample data and doesn’t need a recovery phrase.' };
+    }
+    if (current.recovery?.phrase) return { ok: true, phrase: current.recovery.phrase };
+    try {
+      const phrase = generateRecoveryPhrase();
+      setData((prev) => ({
+        ...prev,
+        recovery: { phrase, createdAt: new Date().toISOString() },
+      }));
+      return { ok: true, phrase };
+    } catch (error) {
+      return {
+        ok: false,
+        error: error instanceof Error ? error.message : 'Could not create a recovery phrase.',
+      };
+    }
+  }, []);
+
+  const downloadEncryptedBackup = useCallback(async (): Promise<{
+    ok: boolean;
+    filename?: string;
+    text?: string;
+    code?: string;
+    error?: string;
+  }> => {
+    const current = dataRef.current;
+    const phrase = current.recovery?.phrase;
+    if (current.mode !== 'wallet' || !phrase) {
+      return { ok: false, error: 'Create your recovery phrase first.' };
+    }
+    try {
+      const envelope = await createEncryptedBackup(phrase, current);
+      const now = new Date().toISOString();
+      setData((prev) =>
+        prev.recovery ? { ...prev, recovery: { ...prev.recovery, backupAt: now } } : prev,
+      );
+      return {
+        ok: true,
+        filename: backupFilename(current.ownerName),
+        text: backupFileText(envelope),
+        code: backupCode(envelope),
+      };
+    } catch (error) {
+      return {
+        ok: false,
+        error: error instanceof Error ? error.message : 'Could not create the encrypted backup.',
+      };
+    }
+  }, []);
+
+  /** Restore a decrypted backup on this device with a brand-new passkey. */
+  const restoreWalletFromBackup = useCallback(
+    async (input: { data: unknown; phrase: string }): Promise<{ ok: boolean; error?: string }> => {
+      if (!webAuthnSupported()) {
+        return {
+          ok: false,
+          error: 'Passkeys are not available in this browser, so the restored wallet can’t be secured here.',
+        };
+      }
+      const restored = normalizeData(input.data, 'wallet');
+      if (!restored || restored.mode !== 'wallet') {
+        return { ok: false, error: 'That backup doesn’t contain a Kivo wallet.' };
+      }
+      if (!isValidRecoveryPhrase(input.phrase)) {
+        return { ok: false, error: 'That recovery phrase is not valid.' };
+      }
+      try {
+        const info = await createPasskey(restored.ownerName || 'Kivo Member');
+        const now = new Date().toISOString();
+        const next: WalletData = {
+          ...restored,
+          mode: 'wallet',
+          recovery: {
+            phrase: normalizePhrase(input.phrase),
+            createdAt: restored.recovery?.createdAt ?? now,
+            confirmedAt: now,
+            backupAt: restored.recovery?.backupAt,
+          },
+        };
+        localStorage.setItem(PASSKEY_KEY, JSON.stringify(info));
+        try {
+          localStorage.removeItem(BACKUP_PASSKEY_KEY);
+          sessionStorage.removeItem(RECOVERY_SKIP_KEY);
+        } catch {
+          /* ignore */
+        }
+        setPasskeyInfo(info);
+        setBackupPasskeyInfo(null);
+        setRecoverySkipped(false);
+        writeWallet(next);
+        setHasRealWallet(true);
+        setData(next);
+        setAuthMethod('webauthn');
+        setUnlocked(true);
+        setActiveReceipt(null);
+        const profile: ActiveProfile =
+          next.standalone && next.keys[0]
+            ? { role: 'dependent', keyId: next.keys[0].id }
+            : { role: 'owner' };
+        setActiveProfile(profile);
+        writeSession('wallet', 'webauthn', profile);
+        notify(`Welcome back, ${next.ownerName}`);
+        return { ok: true };
+      } catch (error) {
+        return { ok: false, error: describePasskeyError(error) };
+      }
+    },
+    [notify],
+  );
 
   const lock = useCallback(() => {
     clearSession();
@@ -2919,6 +3118,23 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   }, [data.shop, activeProfile]);
   const isShopHelper = Boolean(shopTerminal);
 
+  const recoveryPhrase = data.mode === 'wallet' && data.recovery ? data.recovery.phrase : null;
+  const recoveryInfo = data.mode === 'wallet' && data.recovery
+    ? {
+        createdAt: data.recovery.createdAt,
+        ...(data.recovery.confirmedAt ? { confirmedAt: data.recovery.confirmedAt } : {}),
+        ...(data.recovery.backupAt ? { backupAt: data.recovery.backupAt } : {}),
+      }
+    : null;
+  const pendingRecoveryOnboarding =
+    hydrated &&
+    unlocked &&
+    data.mode === 'wallet' &&
+    !data.standalone &&
+    !!data.recovery?.phrase &&
+    !data.recovery.confirmedAt &&
+    !recoverySkipped;
+
   const value = useMemo<WalletContextValue>(
     () => ({
       hydrated,
@@ -2948,6 +3164,14 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       addBackupPasskey,
       removeBackupPasskey,
       lock,
+      recoveryPhrase,
+      recoveryInfo,
+      pendingRecoveryOnboarding,
+      confirmRecoveryPhrase,
+      skipRecoveryForNow,
+      ensureRecoveryPhrase,
+      downloadEncryptedBackup,
+      restoreWalletFromBackup,
 
       openDependent,
       switchToOwner,
@@ -3036,6 +3260,14 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       addBackupPasskey,
       removeBackupPasskey,
       lock,
+      recoveryPhrase,
+      recoveryInfo,
+      pendingRecoveryOnboarding,
+      confirmRecoveryPhrase,
+      skipRecoveryForNow,
+      ensureRecoveryPhrase,
+      downloadEncryptedBackup,
+      restoreWalletFromBackup,
       openDependent,
       switchToOwner,
       setCurrency,

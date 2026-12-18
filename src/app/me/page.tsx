@@ -108,6 +108,7 @@ export default function MePage() {
     walletAddress,
     walletCreatedAt,
     notify,
+    recoveryInfo,
   } = useWallet();
   const router = useRouter();
 
@@ -281,7 +282,7 @@ export default function MePage() {
             ? isStandalone
               ? 'Allowance wallet on this device · scoped key only'
               : `Allowance wallet in ${ownerName}’s household`
-            : 'Passkey-secured wallet · no seed phrase'}
+            : 'Passkey-secured wallet · 12-word recovery phrase'}
         </p>
 
         <div className="mt-3 rounded-2xl border border-black/[0.06] bg-black/[0.035] px-3.5 py-3">
@@ -299,8 +300,7 @@ export default function MePage() {
             </p>
           )}
           <p className="mt-1.5 text-[10.5px] leading-relaxed text-cream-mute">
-            Your passkey stays in your device or password manager. Kivo never sees a password or
-            seed phrase.
+            Your passkey stays in your device or password manager. Kivo never sees it.
           </p>
         </div>
 
@@ -339,6 +339,37 @@ export default function MePage() {
                     ? `Pairing code waiting, enter it in Shop to take payments for ${shop.name}`
                     : `Enter a pairing code to take payments for ${shop.name}`}
               </span>
+            </span>
+          </span>
+          <ChevronRight className="h-4 w-4 shrink-0 text-cream-mute" />
+        </Link>
+      ) : null}
+
+      {/* Recovery phrase, real wallets (owner or standalone scoped wallet) */}
+      {walletMode === 'wallet' && (profile.role === 'owner' || isStandalone) ? (
+        <Link
+          href="/recovery"
+          className="card mt-4 flex items-center gap-3 p-4 transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
+        >
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-butter/40 bg-butter/15 text-butter-300">
+            <ShieldCheck className="h-[18px] w-[18px]" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="flex items-center gap-2">
+              <span className="text-[13px] font-bold text-cream">Recovery phrase</span>
+              {recoveryInfo?.confirmedAt && recoveryInfo?.backupAt ? (
+                <span className="chip border-mint/25 bg-mint/10 text-mint">
+                  <Check className="h-3 w-3" /> Backed up
+                </span>
+              ) : (
+                <span className="chip border-butter/30 bg-butter/15 text-butter-300">
+                  {recoveryInfo ? 'Backup pending' : 'Not set'}
+                </span>
+              )}
+            </span>
+            <span className="mt-1 block text-[11.5px] leading-relaxed text-cream-dim">
+              Lose your phone, keep your wallet. A 12-word recovery phrase and encrypted backup file
+              bring this wallet back on a new device.
             </span>
           </span>
           <ChevronRight className="h-4 w-4 shrink-0 text-cream-mute" />
@@ -418,8 +449,8 @@ export default function MePage() {
         ) : null}
 
         <p className="mt-3 text-[10.5px] leading-relaxed text-cream-mute">
-          Either passkey unlocks Kivo on this browser. Cross-device encrypted backup and social
-          recovery are on the roadmap.
+          Either passkey unlocks Kivo on this browser. To bring the wallet to a new phone, use your
+          recovery phrase and encrypted backup file; live cross-device sync is on the roadmap.
         </p>
       </section>
       ) : null}

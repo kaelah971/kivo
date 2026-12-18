@@ -112,8 +112,8 @@ const SETTLE_TILES = [
 
 const SECURITY_POINTS = [
   {
-    title: 'Face ID, no seed phrase',
-    text: 'Your wallet opens with a passkey you already carry on your device.',
+    title: 'Passkey unlock, plus a recovery phrase',
+    text: 'Your wallet opens with a passkey you already carry. A 12-word phrase and encrypted backup bring it back on a new phone.',
   },
   {
     title: 'Limits that hold',
@@ -219,7 +219,7 @@ const FAQS = [
   },
   {
     q: 'What if I get a new phone?',
-    a: 'Your passkey can sync through iCloud Keychain or Google Password Manager, and you can add a backup passkey in Me. The wallet ledger lives in this browser for now; cross-device sync is on the roadmap.',
+    a: 'Your passkey can sync through iCloud Keychain or Google Password Manager, and you can add a backup passkey in Me. Every wallet also gets a 12-word recovery phrase: enter it with your encrypted backup file on the Restore page and the wallet comes back at the same address, with a new passkey for that device. Live cross-device sync of changes is on the roadmap.',
   },
   {
     q: 'Is Kivo a bank?',
@@ -261,6 +261,7 @@ const FOOTER_COLS: Array<{
     links: [
       { label: 'Help', href: '#faq' },
       { label: 'Get started', href: '#start' },
+      { label: 'Restore a wallet', href: '/restore' },
       { label: 'Back to top', href: '#top' },
     ],
   },
@@ -761,7 +762,7 @@ export default function LandingPage() {
                 Open a shop
               </Link>
             </div>
-            <div className="mt-4">
+            <div className="mt-4 flex flex-col items-center gap-1.5">
               <button
                 type="button"
                 onClick={handleDemo}
@@ -772,6 +773,13 @@ export default function LandingPage() {
                 Try the demo
                 <ArrowRight className="h-3.5 w-3.5" />
               </button>
+              <Link
+                href="/restore"
+                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12.5px] font-semibold text-[#57534B] underline decoration-black/20 underline-offset-4 transition-colors hover:text-[#16130F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC531]/70"
+              >
+                <KeyRound className="h-3.5 w-3.5 text-[#C2410C]" />
+                Lost your device? Restore a wallet with your recovery phrase
+              </Link>
             </div>
           </div>
 
