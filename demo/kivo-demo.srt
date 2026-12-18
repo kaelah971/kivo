@@ -1,0 +1,252 @@
+1
+00:00:00,650 --> 00:00:05,826
+Somewhere between "here's my card" and "call me if you need anything," there's a gap.
+
+2
+00:00:05,976 --> 00:00:09,872
+A traditional transfer to family across borders can take days,
+
+3
+00:00:09,772 --> 00:00:11,942
+and cost around six percent.
+
+4
+00:00:12,142 --> 00:00:15,600
+And handing over your wallet is still all, or nothing.
+
+5
+00:00:17,390 --> 00:00:22,241
+This is Kivo: a passkey-secured family wallet, built on Fiber Network.
+
+6
+00:00:22,341 --> 00:00:24,442
+One wallet, many keys.
+
+7
+00:00:24,442 --> 00:00:29,746
+Each key gets its own limit, its own end date, and its own list of who it can pay.
+
+8
+00:00:29,896 --> 00:00:31,092
+You keep your wallet.
+
+9
+00:00:31,092 --> 00:00:32,704
+Everyone else gets a key.
+
+10
+00:00:34,600 --> 00:00:39,172
+Let's walk through the whole app, end to end, on live Fiber testnet.
+
+11
+00:00:39,522 --> 00:00:41,542
+Signing up starts with a passkey.
+
+12
+00:00:41,542 --> 00:00:44,466
+Nothing to download, no app to install.
+
+13
+00:00:44,516 --> 00:00:49,506
+Pick your name and the currency you think in, and Kivo opens a fresh wallet.
+
+14
+00:00:49,706 --> 00:00:52,934
+Next, Kivo gives you a twelve-word recovery phrase.
+
+15
+00:00:52,934 --> 00:00:57,111
+Write it down, then download the encrypted backup file it unlocks.
+
+16
+00:00:57,211 --> 00:00:58,384
+Lose your phone?
+
+17
+00:00:58,384 --> 00:01:01,180
+Those two bring your wallet back on a new phone.
+
+18
+00:01:04,430 --> 00:01:08,721
+Home is your wallet at a glance: balance, active allowances,
+
+19
+00:01:08,621 --> 00:01:10,674
+and all the ways to move money.
+
+20
+00:01:10,974 --> 00:01:13,737
+Open Keys, and give someone an allowance.
+
+21
+00:01:13,737 --> 00:01:18,519
+Set the name, the weekly cap, the most per tap, and an end date.
+
+22
+00:01:18,769 --> 00:01:22,995
+Spend a dollar fifty, and the Policy Layer checks the rules first.
+
+23
+00:01:22,995 --> 00:01:25,672
+Then Fiber settles it in a fraction of a second,
+
+24
+00:01:25,572 --> 00:01:28,078
+with the real payment hash on the receipt.
+
+25
+00:01:28,328 --> 00:01:31,925
+Try twelve dollars, and it's blocked before a cent moves.
+
+26
+00:01:32,175 --> 00:01:34,936
+Freeze the key, and it stops instantly.
+
+27
+00:01:37,440 --> 00:01:39,990
+Open a family member's wallet right here,
+
+28
+00:01:39,890 --> 00:01:42,988
+or send a link so they can join from their own phone.
+
+29
+00:01:47,040 --> 00:01:52,123
+To pay, scan a Kivo Code, or tap a link, and say yes with your passkey.
+
+30
+00:01:52,323 --> 00:01:57,021
+And for family abroad, Send quotes the corridor in both currencies:
+
+31
+00:01:56,921 --> 00:02:02,050
+thirty dollars shows as about forty-eight thousand naira at Kivo's reference rate.
+
+32
+00:02:02,250 --> 00:02:07,658
+Confirm, and it settles in Test Dollars over Fiber, with both currencies on the receipt.
+
+33
+00:02:10,120 --> 00:02:15,110
+And for families with a business back home, Kivo turns a phone into the till.
+
+34
+00:02:16,360 --> 00:02:21,165
+Set limits per sale and per day, then ring up a sale in a tap.
+
+35
+00:02:22,615 --> 00:02:25,887
+Pair a staff phone, with its own tighter limits.
+
+36
+00:02:29,337 --> 00:02:34,002
+Or open a stall link, so customers can order and pay from their phone.
+
+37
+00:02:36,202 --> 00:02:41,192
+Every sale lands in your shop balance, and you withdraw it to Kivo whenever you like.
+
+38
+00:02:44,880 --> 00:02:46,505
+What if your phone is lost?
+
+39
+00:02:46,505 --> 00:02:48,617
+Kivo already planned for that.
+
+40
+00:02:48,817 --> 00:02:53,900
+Open Restore on a new phone, enter your twelve words, and load the backup file.
+
+41
+00:02:54,100 --> 00:02:58,581
+Unlock it to preview the wallet, then add a new passkey for this device.
+
+42
+00:02:58,581 --> 00:03:01,784
+Same address, same balance, same keys.
+
+43
+00:03:05,630 --> 00:03:07,880
+Here is the key: Fiber.
+
+44
+00:03:08,030 --> 00:03:13,691
+Fiber is a payment channel on Nervos CKB, moving money off-chain in about a second,
+
+45
+00:03:13,591 --> 00:03:17,154
+with zero measured routing fee on the direct channel.
+
+46
+00:03:17,304 --> 00:03:21,897
+In live mode, one Test Dollar sits on one test CKB,
+
+47
+00:03:21,797 --> 00:03:25,406
+and every receipt carries the real payment hash from the node.
+
+48
+00:03:25,506 --> 00:03:26,980
+Kivo is the rules.
+
+49
+00:03:26,980 --> 00:03:28,685
+Fiber is the settlement.
+
+50
+00:03:30,670 --> 00:03:33,849
+And it's one wallet for every way money moves.
+
+51
+00:03:34,049 --> 00:03:36,383
+A daily budget for an AI agent.
+
+52
+00:03:36,383 --> 00:03:38,217
+Savings one slide away.
+
+53
+00:03:38,217 --> 00:03:40,121
+A test-mode Dollar Card.
+
+54
+00:03:40,121 --> 00:03:42,894
+And a shop that turns your phone into the till.
+
+55
+00:03:45,090 --> 00:03:48,734
+Only you can move your money, with your passkey and a backup.
+
+56
+00:03:48,934 --> 00:03:53,841
+And anything still ahead, like real cards, cash-out, or the hosted sandbox,
+
+57
+00:03:53,741 --> 00:03:55,782
+Kivo labels plainly.
+
+58
+00:03:56,032 --> 00:03:58,551
+Because trust isn't a feature you add later.
+
+59
+00:03:58,551 --> 00:04:00,047
+It's the product.
+
+60
+00:04:02,450 --> 00:04:03,309
+Kivo.
+
+61
+00:04:03,309 --> 00:04:05,561
+Give out a key, not your wallet.
+
+62
+00:04:05,561 --> 00:04:09,716
+Built on Fiber Network, for families who move money across borders.
+
+63
+00:04:09,966 --> 00:04:13,052
+Try it at kivo-ashen dot vercel dot app.
+

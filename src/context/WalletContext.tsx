@@ -1496,11 +1496,13 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       return { ok: false, error: 'Create your recovery phrase first.' };
     }
     try {
-      const envelope = await createEncryptedBackup(phrase, current);
       const now = new Date().toISOString();
-      setData((prev) =>
-        prev.recovery ? { ...prev, recovery: { ...prev.recovery, backupAt: now } } : prev,
-      );
+      // Stamp backupAt before encrypting so the backup file itself records when it was made.
+      const snapshot: WalletData = current.recovery
+        ? { ...current, recovery: { ...current.recovery, backupAt: now } }
+        : current;
+      const envelope = await createEncryptedBackup(phrase, snapshot);
+      setData(snapshot);
       return {
         ok: true,
         filename: backupFilename(current.ownerName),
