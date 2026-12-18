@@ -15,6 +15,9 @@ next-env.d.ts
 .env
 .env*.local
 
+# local reference captures of renpay.app (layout reference only, not published)
+/shots/ren/
+
 # misc
 .DS_Store
 *.pem

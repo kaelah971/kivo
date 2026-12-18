@@ -18,7 +18,15 @@ import KivoMark from './KivoMark';
 type Step = 'welcome' | 'onboard';
 type Busy = 'passkey' | 'create' | 'demo' | null;
 
-export default function PasskeyGate() {
+export default function PasskeyGate({
+  startStep = 'welcome',
+  startIntent = 'create',
+  onBackToWelcome,
+}: {
+  startStep?: Step;
+  startIntent?: 'create' | 'legacy';
+  onBackToWelcome?: () => void;
+} = {}) {
   const {
     unlockWithWebAuthn,
     unlockWithDemo,
@@ -29,8 +37,8 @@ export default function PasskeyGate() {
     hasRealWallet,
   } = useWallet();
 
-  const [step, setStep] = useState<Step>('welcome');
-  const [intent, setIntent] = useState<'create' | 'legacy'>('create');
+  const [step, setStep] = useState<Step>(startStep);
+  const [intent, setIntent] = useState<'create' | 'legacy'>(startIntent);
   const [name, setName] = useState('');
   const [currency, setCurrency] = useState<CurrencyInfo['code']>('USD');
   const [busy, setBusy] = useState<Busy>(null);
@@ -326,6 +334,10 @@ export default function PasskeyGate() {
           <button
             type="button"
             onClick={() => {
+              if (onBackToWelcome) {
+                onBackToWelcome();
+                return;
+              }
               setStep('welcome');
               setError(null);
               setBusy(null);

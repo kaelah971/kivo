@@ -19,7 +19,7 @@ Built for the CKBoost *Show Me the Use Case: Fiber Network Product Hackathon*.
 | **Shop** | **Kivo Shop (test)**, family-run shop with owner-set **per-sale + daily limits**, **Terminals: pair a phone** with a one-time **6-char code + QR** and its **own tighter limits** (take payments only; no settings/pairing/withdraw; remove in one tap), till keypad, stall onboarding + link & QR menu, **own shop balance + address**, withdraw shop balance to main Kivo balance, pause, **Developers (coming soon)** |
 | **Addresses** | Every signup / wallet / shop gets its own **Fiber-style address** (`0x02…`/`0x03…` 66 hex, short like `0x9C71…525c`) with QR + Copy, shown on Me (“You” card), Pay → Receive and the Shop page |
 | **State** | React Context + `localStorage` (`kivo.wallet.v3` real wallet, `kivo.wallet.demo.v3` demo) · `sessionStorage` (unlock session + active profile per tab) |
-| **Design** | Mobile-first dark fintech shell, butter-yellow brand, centered `max-w-[430px]` on desktop |
+| **Design** | Full-width **Ren-style landing page on locked `/`** in Kivo brand colors (warm paper, ink, butter / orange / lime / sky / teal stickers) + light, playful warm-paper inside shell for the app, centered `max-w-[430px]` on desktop |
 
 > **Honesty rule:** Test Dollars are demo USD units, not real money. Every receipt is labelled **Live Fiber Testnet** or **Interactive Sandbox**. Kivo never claims Fiber enforces weekly/per-tap caps itself: channel capacity bounds total locked exposure on CKB; Kivo's Policy Layer checks every rule before dispatching a payment.
 
@@ -92,11 +92,11 @@ https://<host>/pay?to=Campus%20Cafe&amount=1.50&memo=Lunch
 
 ### New-user onboarding (real wallet, not the demo seed)
 
-- The welcome gate offers **Create my wallet** (primary) and **Try the demo** (explicit secondary; sample data, no passkey).
-- **Create my wallet** → *What should people call you?* (name) + display currency + **Create with my passkey** (WebAuthn) → stores a brand-new **fresh** wallet in `kivo.wallet.v3`: your name, your currency, `$0.00` balance, zero keys, zero receipts. It never loads the demo seed.
+- The locked `/` route opens with a **full-width landing page** laid out screen by screen after [renpay.app](https://renpay.app/) in Kivo brand colors. Its hero offers **Create my wallet** (fresh browsers), **Open my wallet** (a passkey already exists), **Try the demo** (explicit secondary; sample data, no passkey) and **Open a shop**.
+- **Create my wallet** → opens *What should people call you?* directly (`#onboard-name`) + display currency + **Create with my passkey** (WebAuthn) → stores a brand-new **fresh** wallet in `kivo.wallet.v3`: your name, your currency, `$0.00` balance, zero keys, zero receipts. It never loads the demo seed. **Back** returns to the landing.
 - Demo data lives under its own key (`kivo.wallet.demo.v3`) and is only entered by tapping **Try the demo**. Onboarding a passkey never writes or opens demo storage.
-- Returning owners see **Open my wallet** (passkey verification via `verifyAnyPasskey`, accepting the primary or backup credential). A legacy passkey with no wallet yet finishes onboarding first.
-- **Lock Kivo** clears the session and returns to the gate; real wallets can only re-open with a passkey.
+- Returning owners see **Open my wallet** in the landing hero (and **Log in** in the header): passkey verification via `verifyAnyPasskey`, accepting the primary or backup credential. A legacy passkey with no wallet yet finishes onboarding first.
+- **Lock Kivo** clears the session. Locked routes other than `/` (for example `/me` straight after locking) keep the compact welcome gate with **Open my wallet** / **Create my wallet** / **Try the demo**; real wallets can only re-open with a passkey.
 
 ### Owner ↔ dependent model
 
@@ -191,6 +191,14 @@ The inside pages moved from the dark fintech shell to a **light, playful style**
 - **Slide to save:** drag the coin on the orange Savings card (or press ArrowRight/Enter on it) → **Moved to savings** receipt and $5.00 moves into Personal savings via the existing `saveToSavings` flow.
 - **No em dashes:** every long dash (U+2014) was removed from the app copy, API messages, comments, tests and docs (replaced with commas/colons or dropped).
 - **Structure kept:** same routes, same feature logic and honesty labels (Live Fiber Testnet / Interactive Sandbox, Test card · simulated, Shop · test (simulated), Savings · test (simulated)).
+
+## Landing page (Ren-style layout, Kivo brand colors)
+
+The locked `/` is a **full-width, responsive landing page replicated screen by screen from [renpay.app](https://renpay.app/)** (sticky pill nav with Personal / Shops / Developers / Help dropdowns, Log in + **Open Kivo**, live pill, huge hero, three-phone stage, Keys with limits, Pay, horizontal feature carousel, “Dollars, shown in your own money.” tabs + tiles, Security 2×2, Kivo for shops with 3 steps + 4 features, For developers code tabs, Help FAQ accordion, giant “Get started. Open Kivo.” CTA and an ink rounded footer), rendered entirely in Kivo's palette: warm paper `#F3EFE8`, ink `#16130F`, white cards, butter `#FFC531` primary pills, burnt orange `#C2410C` accent text, orange, lime, sky and teal sticker cards.
+
+- **Wired to the real flows:** **Create my wallet** opens `#onboard-name` + **Create with my passkey** directly; **Open my wallet** / **Log in** run the passkey unlock; **Try the demo** opens the demo wallet only; **Open a shop** goes to `/shop`. Locked routes other than `/` keep the compact gate, and `/join` and `/stall` are untouched.
+- **Honest copy:** hosted Vercel = Interactive Sandbox, live Fiber = local two-node testnet, Shop / Savings / Dollar Card = test-mode previews, Cash out + API keys/webhooks + cross-device sync = roadmap, “not a bank”.
+- Full screen-by-screen mapping, CTA wiring, accessibility notes and verification: [docs/LANDING_PAGE.md](docs/LANDING_PAGE.md) · screenshots: [shots/landing/desktop-hero.png](shots/landing/desktop-hero.png), [shots/landing/desktop-full.png](shots/landing/desktop-full.png), [shots/landing/desktop-more.png](shots/landing/desktop-more.png), [shots/landing/desktop-business.png](shots/landing/desktop-business.png), [shots/landing/mobile-hero.png](shots/landing/mobile-hero.png), [shots/landing/mobile-full.png](shots/landing/mobile-full.png), [shots/landing-test-02-onboard.png](shots/landing-test-02-onboard.png), [shots/landing-test-04-locked-with-wallet.png](shots/landing-test-04-locked-with-wallet.png).
 
 ## CKB & the Fiber channel (testnet)
 
@@ -310,7 +318,7 @@ Live mode settles from your connected owner node's channel; the displayed Test D
 
 | Route | What it does |
 |---|---|
-| `/` | Welcome/onboarding gate (name + currency + passkey → fresh wallet; explicit demo) → **light playful owner Home** (sticker avatar + Hi greeting, big balance + tick dial, action pills Add money/Send/Receive/Cash out, orange Savings card with Slide to save $5, lime Active allowances card + Wallet Rules pill, Kivo Dollar Card + Kivo Shop tiles, Send again, This week), or the dependent allowance home when a dependent profile is active |
+| `/` | **Locked:** full-width Ren-style landing page in Kivo colors (hero **Create my wallet** / **Open my wallet**, **Open a shop**, **Try the demo**; Keys with limits · Pay · feature carousel · currency/settlement tiles · Security · Kivo for shops · Developers · FAQ · Get started CTA · footer). **Unlocked:** light playful owner Home (sticker avatar + Hi greeting, big balance + tick dial, action pills Add money/Send/Receive/Cash out, orange Savings card with Slide to save $5, lime Active allowances card + Wallet Rules pill, Kivo Dollar Card + Kivo Shop tiles, Send again, This week), or the dependent allowance home when a dependent profile is active |
 | `/keys` | Owner: Family Allowances + Agent Keys, Freeze, Spend Tester, **Open {name}’s wallet**, **Invite via link** (QR + link). Dependent: read-only **My Key** view (limits, allowlist, receipts, no freeze/invite) |
 | `/join?i=…` | Household invite landing: matching local ledger → open dependent profile; new device → dependent onboarding (passkey → standalone scoped wallet); different existing wallet → safe refusal; same-device standalone → passkey unlock |
 | `/activity` | Monthly net summary + Money in / Money out + 7-day bars; All / My Spend / Allowances / Refused filters; dependent profiles see only their key’s receipts |
@@ -368,6 +376,7 @@ kivo/
 │   │   ├── activity/ · pay/ · keys/ · card/ · savings/ · shop/ · stall/ · faucet/ · join/ · me/ · me/rules/
 │   │   └── api/fiber/{status,invoice,pay}/route.ts
 │   ├── components/
+│   │   ├── landing/{LandingPage,PhoneMocks}.tsx   # locked `/` landing page (Ren layout, Kivo colors)
 │   │   ├── MobileShell · BottomNav · PasskeyGate · BalanceCard · SendAgainRow
 │   │   ├── KeyCard · KeyFormSheet · InviteSheet · DependentHome · DependentKeyView
 │   │   ├── DollarCardVisual · ReceiptModal · ModeBadge · CurrencySelector
@@ -409,4 +418,4 @@ kivo/
 - **Recovery:** passkeys sync through iCloud Keychain / Google Password Manager; **Me → Backup passkey** registers a second credential on this browser so either passkey unlocks Kivo. Cross-device encrypted backup and social guardian recovery are on the roadmap.
 - **Period resets:** `spentInPeriodUsd` is tracked per key; automatic weekly/daily rollover belongs in the production policy service.
 
-See [docs/PROJECT_IDEA.md](docs/PROJECT_IDEA.md), [docs/POSITIONING.md](docs/POSITIONING.md), [docs/PRD_AND_TRD.md](docs/PRD_AND_TRD.md), [docs/BUILD_SPEC.md](docs/BUILD_SPEC.md), [docs/DOLLAR_CARD.md](docs/DOLLAR_CARD.md), [docs/SAVINGS.md](docs/SAVINGS.md), [docs/SHOP.md](docs/SHOP.md), [docs/WALLET_ADDRESS.md](docs/WALLET_ADDRESS.md), [docs/RECEIVE_AND_CASHOUT.md](docs/RECEIVE_AND_CASHOUT.md), [docs/CROSS_BORDER_CORRIDOR.md](docs/CROSS_BORDER_CORRIDOR.md), [docs/CKB.md](docs/CKB.md) and [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md) for the full product thesis and sprint plan.
+See [docs/PROJECT_IDEA.md](docs/PROJECT_IDEA.md), [docs/POSITIONING.md](docs/POSITIONING.md), [docs/PRD_AND_TRD.md](docs/PRD_AND_TRD.md), [docs/BUILD_SPEC.md](docs/BUILD_SPEC.md), [docs/DOLLAR_CARD.md](docs/DOLLAR_CARD.md), [docs/SAVINGS.md](docs/SAVINGS.md), [docs/SHOP.md](docs/SHOP.md), [docs/WALLET_ADDRESS.md](docs/WALLET_ADDRESS.md), [docs/RECEIVE_AND_CASHOUT.md](docs/RECEIVE_AND_CASHOUT.md), [docs/CROSS_BORDER_CORRIDOR.md](docs/CROSS_BORDER_CORRIDOR.md), [docs/CKB.md](docs/CKB.md), [docs/LANDING_PAGE.md](docs/LANDING_PAGE.md) and [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md) for the full product thesis and sprint plan.

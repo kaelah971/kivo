@@ -7,6 +7,7 @@ import BottomNav from './BottomNav';
 import KivoMark from './KivoMark';
 import PasskeyGate from './PasskeyGate';
 import ReceiptModal from './ReceiptModal';
+import LandingPage from './landing/LandingPage';
 
 function Splash() {
   return (
@@ -24,6 +25,15 @@ export default function MobileShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const isPublicRoute =
     pathname === '/join' || pathname === '/stall' || pathname.startsWith('/stall/');
+  const isLandingRoute = pathname === '/';
+
+  if (hydrated && !unlocked && isLandingRoute) {
+    return (
+      <div className="relative min-h-dvh w-full">
+        <LandingPage />
+      </div>
+    );
+  }
 
   return (
     <div className="relative min-h-dvh w-full">

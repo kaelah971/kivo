@@ -238,6 +238,50 @@ input.kivo-range:focus-visible::-webkit-slider-thumb {
   animation: kivo-slide-pulse 1.8s ease-in-out infinite;
 }
 
+@keyframes landing-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-12px);
+  }
+}
+
+@keyframes landing-float-slow {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-18px);
+  }
+}
+
+@keyframes landing-twinkle {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.82);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+}
+
+.landing-float {
+  animation: landing-float 6s ease-in-out infinite;
+}
+
+.landing-float-slow {
+  animation: landing-float-slow 9s ease-in-out infinite;
+}
+
+.landing-twinkle {
+  animation: landing-twinkle 3.4s ease-in-out infinite;
+}
+
 @keyframes kivo-float {
   0%,
   100% {
