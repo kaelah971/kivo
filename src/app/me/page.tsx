@@ -7,6 +7,7 @@ import {
   ArrowLeft,
   Check,
   ChevronRight,
+  CreditCard,
   Fingerprint,
   Loader2,
   Lock,
@@ -22,7 +23,7 @@ import KivoMark from '@/components/KivoMark';
 import ModeBadge from '@/components/ModeBadge';
 import PageHeader from '@/components/PageHeader';
 import { useWallet } from '@/context/WalletContext';
-import { formatRuleUsd } from '@/lib/currency';
+import { formatRuleUsd, formatUsd } from '@/lib/currency';
 import { cn, formatDateTime, shortHash } from '@/lib/format';
 import type { FiberNodeSummary } from '@/lib/fiber/types';
 
@@ -91,6 +92,7 @@ export default function MePage() {
     walletMode,
     isStandalone,
     switchToOwner,
+    card,
   } = useWallet();
   const router = useRouter();
 
@@ -299,6 +301,25 @@ export default function MePage() {
                 ) : null}
               </div>
             </div>
+            <ChevronRight className="h-4 w-4 shrink-0 text-cream-mute" />
+          </Link>
+
+          {/* Kivo Dollar Card shortcut */}
+          <Link
+            href="/card"
+            className="card-soft mt-3 flex items-center justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
+          >
+            <span className="flex min-w-0 items-center gap-3">
+              <CreditCard className="h-[18px] w-[18px] shrink-0 text-butter-300" />
+              <span className="min-w-0">
+                <span className="block text-[13px] font-bold text-cream">Kivo Dollar Card</span>
+                <span className="block text-[11px] text-cream-mute">
+                  {card
+                    ? `Test card · ${formatUsd(card.balanceUsd)} balance · ${card.frozen ? 'Frozen' : 'Active'}`
+                    : 'Test card for subscriptions · real issuing coming soon'}
+                </span>
+              </span>
+            </span>
             <ChevronRight className="h-4 w-4 shrink-0 text-cream-mute" />
           </Link>
 

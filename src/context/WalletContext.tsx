@@ -10,7 +10,14 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { round2 } from '@/lib/currency';
+import { formatUsd, round2 } from '@/lib/currency';
+import {
+  CARD_DAILY_LIMIT_USD,
+  addOneMonth,
+  type CardSubscription,
+  type DollarCard,
+  type SubscriptionPayInput,
+} from '@/lib/card';
 import { shortName } from '@/lib/format';
 import {
   createPasskey,
@@ -92,6 +99,14 @@ export interface SpendResult {
   error?: string;
 }
 
+export interface CardPayResult {
+  ok: boolean;
+  refused?: boolean;
+  transaction?: WalletTransaction;
+  reason?: string;
+  error?: string;
+}
+
 interface WalletData {
   balanceUsd: number;
   currency: CurrencyCode;
@@ -102,6 +117,9 @@ interface WalletData {
   mode: WalletMode;
   /** True for a device booted from an invite link: a scoped allowance wallet with no owner view. */
   standalone: boolean;
+  /** Kivo Dollar Card (test) — null until the owner runs the test ID check. */
+  card: DollarCard | null;
+  subscriptions: CardSubscription[];
 }
 
 export interface InvitePeek {
@@ -154,6 +172,17 @@ export interface WalletContextValue {
   balanceUsd: number;
   currency: CurrencyCode;
   setCurrency: (code: CurrencyCode) => void;
+
+  /* Kivo Dollar Card (test) + subscriptions */
+  card: DollarCard | null;
+  subscriptions: CardSubscription[];
+  cardSpentTodayUsd: number;
+  cardRemainingTodayUsd: number;
+  issueCard: (input?: { holderName?: string }) => Promise<{ ok: boolean; error?: string }>;
+  topUpCard: (amountUsd: number) => CardPayResult;
+  setCardFrozen: (frozen: boolean) => void;
+  paySubscription: (plan: SubscriptionPayInput) => Promise<CardPayResult>;
+  removeSubscription: (subscriptionId: string) => void;
 
   rules: WalletRules;
   updateRules: (patch: Partial<WalletRules>) => void;
@@ -264,6 +293,8 @@ function createDemoData(): WalletData {
     ownerName: 'Kivo Owner',
     mode: 'demo',
     standalone: false,
+    card: null,
+    subscriptions: [],
     keys: [
       {
         id: 'key_sam_seed',
@@ -347,6 +378,8 @@ function createFreshWalletData(name: string, currency: CurrencyCode): WalletData
     ownerName: name.trim().slice(0, 40) || 'Kivo Owner',
     mode: 'wallet',
     standalone: false,
+    card: null,
+    subscriptions: [],
   };
 }
 
@@ -368,7 +401,93 @@ function createInvitedWalletData(invite: InvitePayload, currency: CurrencyCode):
     ownerName: invite.ownerName || 'Household',
     mode: 'wallet',
     standalone: true,
+    card: null,
+    subscriptions: [],
   };
+}
+
+function normalizeCard(raw: unknown): DollarCard | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const c = raw as Partial<DollarCard>;
+  const digits = typeof c.last4 === 'string' ? c.last4.replace(/\D/g, '').slice(-4) : '';
+  if (digits.length !== 4) return null;
+  const balance = Number(c.balanceUsd);
+  const limit = Number(c.dailyLimitUsd);
+  return {
+    id: typeof c.id === 'string' && c.id ? c.id : makeId('card'),
+    last4: digits,
+    expiry: typeof c.expiry === 'string' && c.expiry ? c.expiry : '12/29',
+    cvv: typeof c.cvv === 'string' && c.cvv ? c.cvv.slice(0, 4) : '123',
+    holderName:
+      typeof c.holderName === 'string' && c.holderName.trim()
+        ? c.holderName.trim().slice(0, 40)
+        : 'Kivo Owner',
+    balanceUsd: Number.isFinite(balance) ? Math.max(0, round2(balance)) : 0,
+    dailyLimitUsd: Number.isFinite(limit)
+      ? Math.min(1000, Math.max(1, round2(limit)))
+      : CARD_DAILY_LIMIT_USD,
+    frozen: Boolean(c.frozen),
+    idVerified: Boolean(c.idVerified),
+    createdAt:
+      typeof c.createdAt === 'string' && c.createdAt
+        ? c.createdAt
+        : new Date().toISOString(),
+  };
+}
+
+function normalizeSubscriptions(raw: unknown): CardSubscription[] {
+  if (!Array.isArray(raw)) return [];
+  const out: CardSubscription[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const s = item as Partial<CardSubscription>;
+    if (
+      typeof s.id !== 'string' ||
+      typeof s.serviceId !== 'string' ||
+      typeof s.provider !== 'string' ||
+      typeof s.name !== 'string'
+    ) {
+      continue;
+    }
+    const amount = Number(s.amountUsd);
+    if (!Number.isFinite(amount) || amount <= 0) continue;
+    if (s.cadence !== 'monthly') continue;
+    if (typeof s.nextDueAt !== 'string' || Number.isNaN(new Date(s.nextDueAt).getTime())) {
+      continue;
+    }
+    out.push({
+      id: s.id,
+      serviceId: s.serviceId,
+      provider: s.provider.slice(0, 40),
+      name: s.name.slice(0, 60),
+      amountUsd: round2(amount),
+      cadence: 'monthly',
+      nextDueAt: s.nextDueAt,
+      lastPaidAt: typeof s.lastPaidAt === 'string' ? s.lastPaidAt : undefined,
+      createdAt:
+        typeof s.createdAt === 'string' && s.createdAt
+          ? s.createdAt
+          : new Date().toISOString(),
+    });
+    if (out.length >= 24) break;
+  }
+  return out;
+}
+
+function spentOnCardToday(txs: WalletTransaction[], now: Date = new Date()): number {
+  let total = 0;
+  for (const tx of txs) {
+    if (tx.type !== 'card_spend' || tx.status !== 'settled') continue;
+    const d = new Date(tx.timestamp);
+    if (
+      d.getFullYear() === now.getFullYear() &&
+      d.getMonth() === now.getMonth() &&
+      d.getDate() === now.getDate()
+    ) {
+      total += Math.abs(tx.amountUsd);
+    }
+  }
+  return round2(total);
 }
 
 function normalizeData(raw: unknown, fallbackMode: WalletMode): WalletData | null {
@@ -399,6 +518,8 @@ function normalizeData(raw: unknown, fallbackMode: WalletMode): WalletData | nul
         : 'Kivo Owner',
     mode: r.mode === 'demo' || r.mode === 'wallet' ? r.mode : fallbackMode,
     standalone: Boolean(r.standalone),
+    card: normalizeCard(r.card),
+    subscriptions: normalizeSubscriptions(r.subscriptions),
   };
 }
 
@@ -1177,6 +1298,231 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     [notify],
   );
 
+  /* ---------- Kivo Dollar Card (test) + subscriptions ---------- */
+
+  const issueCard = useCallback(
+    async (input?: { holderName?: string }): Promise<{ ok: boolean; error?: string }> => {
+      if (activeProfileRef.current.role === 'dependent') {
+        return { ok: false, error: 'Kivo Dollar Card is managed by the owner wallet.' };
+      }
+      if (dataRef.current.card) {
+        return { ok: false, error: 'You already have a Kivo Dollar Card.' };
+      }
+      // Simulated "One ID check" step — no real KYC or issuer is involved.
+      await new Promise((resolve) => window.setTimeout(resolve, 700));
+      if (dataRef.current.card) {
+        return { ok: false, error: 'You already have a Kivo Dollar Card.' };
+      }
+      const now = new Date();
+      const last4 = String(Math.floor(1000 + Math.random() * 9000));
+      const expiry = `${String(now.getMonth() + 1).padStart(2, '0')}/${String(
+        (now.getFullYear() + 3) % 100,
+      ).padStart(2, '0')}`;
+      const holder =
+        (input?.holderName ?? dataRef.current.ownerName).trim().slice(0, 40) ||
+        dataRef.current.ownerName;
+      const card: DollarCard = {
+        id: makeId('card'),
+        last4,
+        expiry,
+        cvv: '123',
+        holderName: holder,
+        balanceUsd: 0,
+        dailyLimitUsd: CARD_DAILY_LIMIT_USD,
+        frozen: false,
+        idVerified: true,
+        createdAt: now.toISOString(),
+      };
+      setData((prev) => ({ ...prev, card }));
+      notify('Test Dollar Card issued');
+      return { ok: true };
+    },
+    [notify],
+  );
+
+  const topUpCard = useCallback(
+    (amountUsd: number): CardPayResult => {
+      if (activeProfileRef.current.role === 'dependent') {
+        return { ok: false, error: 'Kivo Dollar Card is managed by the owner wallet.' };
+      }
+      const current = dataRef.current;
+      if (!current.card) {
+        return { ok: false, error: 'Get your Kivo Dollar Card first.' };
+      }
+      const cents = round2(amountUsd);
+      if (!Number.isFinite(cents) || cents <= 0) {
+        return { ok: false, error: 'Enter an amount greater than $0.00.' };
+      }
+      if (cents > current.balanceUsd) {
+        return {
+          ok: false,
+          error: `Not enough Kivo balance (${formatUsd(current.balanceUsd)} available). Add Test Dollars from the faucet first.`,
+        };
+      }
+      const nowIso = new Date().toISOString();
+      const tx: WalletTransaction = {
+        id: makeId('tx'),
+        status: 'settled',
+        type: 'card_topup',
+        title: 'Kivo balance → Dollar Card',
+        memo: 'Top up · test card',
+        amountUsd: -cents,
+        routingFeeUsd: 0,
+        latencyMs: 0,
+        timestamp: nowIso,
+        mode: 'test',
+      };
+      setData((prev) =>
+        prev.card
+          ? {
+              ...prev,
+              balanceUsd: round2(prev.balanceUsd - cents),
+              card: { ...prev.card, balanceUsd: round2(prev.card.balanceUsd + cents) },
+              txs: [tx, ...prev.txs],
+            }
+          : prev,
+      );
+      setActiveReceipt(tx);
+      notify(`Card topped up · ${formatUsd(cents)}`);
+      return { ok: true, transaction: tx };
+    },
+    [notify],
+  );
+
+  const setCardFrozen = useCallback(
+    (frozen: boolean) => {
+      if (activeProfileRef.current.role === 'dependent') return;
+      if (!dataRef.current.card) return;
+      setData((prev) => (prev.card ? { ...prev, card: { ...prev.card, frozen } } : prev));
+      notify(frozen ? 'Card frozen — payments blocked' : 'Card unfrozen — payments restored');
+    },
+    [notify],
+  );
+
+  const paySubscription = useCallback(
+    async (plan: SubscriptionPayInput): Promise<CardPayResult> => {
+      if (activeProfileRef.current.role === 'dependent') {
+        return { ok: false, error: 'Kivo Dollar Card is managed by the owner wallet.' };
+      }
+      const initial = dataRef.current;
+      if (!initial.card) {
+        return { ok: false, error: 'Get your Kivo Dollar Card first.' };
+      }
+      if (!initial.card.idVerified) {
+        return { ok: false, error: 'Complete the one-time test ID check first.' };
+      }
+      const amount = round2(plan.amountUsd);
+      if (!Number.isFinite(amount) || amount <= 0) {
+        return { ok: false, error: 'Invalid subscription amount.' };
+      }
+      // Small UX pause for the simulated card check (no network call is made).
+      await new Promise((resolve) => window.setTimeout(resolve, 420));
+
+      const current = dataRef.current;
+      const card = current.card;
+      if (!card) {
+        return { ok: false, error: 'Get your Kivo Dollar Card first.' };
+      }
+      const now = new Date();
+      const nowIso = now.toISOString();
+      const spentToday = spentOnCardToday(current.txs, now);
+      const title = `${plan.name} · Dollar Card`;
+      const memo = `Subscription · ${plan.provider} · monthly · test card`;
+
+      let refusalReason: string | null = null;
+      if (card.frozen) {
+        refusalReason = 'Blocked: Kivo Dollar Card is frozen — unfreeze it in one tap.';
+      } else if (round2(spentToday + amount) > card.dailyLimitUsd) {
+        const left = Math.max(0, round2(card.dailyLimitUsd - spentToday));
+        refusalReason = `Blocked: Exceeds your ${formatUsd(card.dailyLimitUsd)} daily card limit (${formatUsd(left)} left today).`;
+      } else if (card.balanceUsd < amount) {
+        refusalReason = `Blocked: Card balance is too low (${formatUsd(card.balanceUsd)} available) — top up from Kivo balance.`;
+      }
+
+      if (refusalReason) {
+        const tx: WalletTransaction = {
+          id: makeId('tx'),
+          status: 'refused',
+          type: 'card_spend',
+          title,
+          memo,
+          amountUsd: -amount,
+          routingFeeUsd: 0,
+          latencyMs: 0,
+          timestamp: nowIso,
+          refusalReason,
+          mode: 'test',
+        };
+        setData((prev) => ({ ...prev, txs: [tx, ...prev.txs] }));
+        return { ok: false, refused: true, reason: refusalReason, transaction: tx };
+      }
+
+      const nextDueAt = addOneMonth(now).toISOString();
+      const tx: WalletTransaction = {
+        id: makeId('tx'),
+        status: 'settled',
+        type: 'card_spend',
+        title,
+        memo,
+        amountUsd: -amount,
+        routingFeeUsd: 0,
+        latencyMs: 0,
+        timestamp: nowIso,
+        mode: 'test',
+      };
+      setData((prev) => {
+        if (!prev.card) return prev;
+        const existing = prev.subscriptions.find((s) => s.serviceId === plan.serviceId);
+        const updated: CardSubscription = existing
+          ? {
+              ...existing,
+              provider: plan.provider,
+              name: plan.name,
+              amountUsd: amount,
+              cadence: 'monthly',
+              nextDueAt,
+              lastPaidAt: nowIso,
+            }
+          : {
+              id: makeId('sub'),
+              serviceId: plan.serviceId,
+              provider: plan.provider,
+              name: plan.name,
+              amountUsd: amount,
+              cadence: 'monthly',
+              nextDueAt,
+              lastPaidAt: nowIso,
+              createdAt: nowIso,
+            };
+        const subscriptions = existing
+          ? prev.subscriptions.map((s) => (s.id === existing.id ? updated : s))
+          : [updated, ...prev.subscriptions];
+        return {
+          ...prev,
+          card: { ...prev.card, balanceUsd: round2(prev.card.balanceUsd - amount) },
+          subscriptions,
+          txs: [tx, ...prev.txs],
+        };
+      });
+      setActiveReceipt(tx);
+      notify(`${plan.name} paid with test card`);
+      return { ok: true, transaction: tx };
+    },
+    [notify],
+  );
+
+  const removeSubscription = useCallback(
+    (subscriptionId: string) => {
+      if (activeProfileRef.current.role === 'dependent') return;
+      setData((prev) => ({
+        ...prev,
+        subscriptions: prev.subscriptions.filter((s) => s.id !== subscriptionId),
+      }));
+      notify('Subscription removed');
+    },
+    [notify],
+  );
+
   const resetDemo = useCallback(() => {
     if (activeProfileRef.current.role === 'dependent') return;
     if (dataRef.current.mode !== 'demo') return;
@@ -1208,6 +1554,12 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       ownerName: data.ownerName,
     };
   }, [activeProfile, data.keys, data.ownerName]);
+
+  const cardSpentTodayUsd = useMemo(() => spentOnCardToday(data.txs), [data.txs]);
+  const cardRemainingTodayUsd = Math.max(
+    0,
+    round2((data.card?.dailyLimitUsd ?? CARD_DAILY_LIMIT_USD) - cardSpentTodayUsd),
+  );
 
   const value = useMemo<WalletContextValue>(
     () => ({
@@ -1241,6 +1593,15 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       balanceUsd: data.balanceUsd,
       currency: data.currency,
       setCurrency,
+      card: data.card,
+      subscriptions: data.subscriptions,
+      cardSpentTodayUsd,
+      cardRemainingTodayUsd,
+      issueCard,
+      topUpCard,
+      setCardFrozen,
+      paySubscription,
+      removeSubscription,
       rules: data.rules,
       updateRules,
       resetRules,
@@ -1287,6 +1648,13 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       openDependent,
       switchToOwner,
       setCurrency,
+      cardSpentTodayUsd,
+      cardRemainingTodayUsd,
+      issueCard,
+      topUpCard,
+      setCardFrozen,
+      paySubscription,
+      removeSubscription,
       updateRules,
       resetRules,
       addKey,

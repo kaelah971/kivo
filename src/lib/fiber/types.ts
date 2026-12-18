@@ -1,5 +1,7 @@
 export type CurrencyCode = 'USD' | 'NGN' | 'KES' | 'IDR' | 'EUR' | 'GBP';
 export type FiberMode = 'live' | 'sandbox';
+/** Wallet receipts can be live Fiber, Interactive Sandbox, or a simulated test card. */
+export type WalletTxMode = FiberMode | 'test';
 export type KeyKind = 'allowance' | 'agent';
 
 export interface WalletRules {
@@ -29,7 +31,14 @@ export interface SpendingKey {
 export interface WalletTransaction {
   id: string;
   status: 'settled' | 'refused';
-  type: 'send' | 'receive' | 'faucet' | 'allowance_spend' | 'agent_spend';
+  type:
+    | 'send'
+    | 'receive'
+    | 'faucet'
+    | 'allowance_spend'
+    | 'agent_spend'
+    | 'card_topup'
+    | 'card_spend';
   title: string; // e.g., "Sam -> Campus Cafe"
   memo?: string;
   amountUsd: number; // Negative outbound; positive inbound (balance unchanged if refused)
@@ -39,7 +48,7 @@ export interface WalletTransaction {
   paymentHash?: string; // Real Fiber payment_hash (settled only)
   refusalReason?: string; // e.g., "Exceeds $10.00 max per-tap rule"
   keyId?: string;
-  mode: FiberMode;
+  mode: WalletTxMode;
 }
 
 /* ---------- Fiber node / API contracts ---------- */

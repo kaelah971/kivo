@@ -22,6 +22,8 @@ const TYPE_LABELS: Record<WalletTransaction['type'], string> = {
   faucet: 'Test Dollars faucet',
   allowance_spend: 'Family allowance',
   agent_spend: 'Agent key spend',
+  card_topup: 'Dollar Card top-up',
+  card_spend: 'Dollar Card payment',
 };
 
 function DetailRow({
@@ -49,7 +51,7 @@ function DetailRow({
 }
 
 export default function ReceiptModal() {
-  const { activeReceipt, closeReceipt, currency, keys, notify } = useWallet();
+  const { activeReceipt, closeReceipt, currency, keys, card, notify } = useWallet();
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -61,7 +63,11 @@ export default function ReceiptModal() {
   const tx = activeReceipt;
   const refused = tx.status === 'refused';
   const isFaucet = tx.type === 'faucet';
+  const isCardSpend = tx.type === 'card_spend';
+  const isCardTopup = tx.type === 'card_topup';
+  const isCard = isCardSpend || isCardTopup;
   const isSandbox = tx.mode === 'sandbox';
+  const isTestCard = tx.mode === 'test' || isCard;
   const key = tx.keyId ? keys.find((k) => k.id === tx.keyId) : undefined;
   const payee = tx.title.includes('→')
     ? tx.title
@@ -114,10 +120,16 @@ export default function ReceiptModal() {
           </div>
           <h2 className="mt-3 text-[20px] font-bold tracking-[-0.02em] text-cream">
             {refused
-              ? 'Blocked by Policy Layer'
-              : isFaucet
-                ? 'Test Dollars added'
-                : 'Payment settled'}
+              ? isCard
+                ? 'Blocked by card checks'
+                : 'Blocked by Policy Layer'
+              : isCard
+                ? isCardTopup
+                  ? 'Card topped up'
+                  : 'Paid with test card'
+                : isFaucet
+                  ? 'Test Dollars added'
+                  : 'Payment settled'}
           </h2>
           <p
             className={cn(
@@ -144,27 +156,37 @@ export default function ReceiptModal() {
               <span>{tx.refusalReason || 'Blocked by Kivo Policy Layer.'}</span>
             </p>
             <p className="mt-1.5 pl-6 text-[11.5px] leading-relaxed text-[#E9A9A9]">
-              No Fiber payment was dispatched. $0.00 moved.
+              {isCard
+                ? 'No card charge was made. $0.00 moved.'
+                : 'No Fiber payment was dispatched. $0.00 moved.'}
             </p>
           </div>
         ) : (
           <div
             className={cn(
               'mt-4 flex items-start gap-2 rounded-2xl border px-4 py-3 text-[12px] leading-relaxed',
-              isSandbox
-                ? 'border-warn/25 bg-warn/10 text-[#F0D2A5]'
-                : 'border-mint/25 bg-mint/10 text-[#B9F3D6]',
+              isTestCard
+                ? 'border-butter/25 bg-butter/10 text-[#F7EDC4]'
+                : isSandbox
+                  ? 'border-warn/25 bg-warn/10 text-[#F0D2A5]'
+                  : 'border-mint/25 bg-mint/10 text-[#B9F3D6]',
             )}
           >
-            {isSandbox ? (
+            {isTestCard ? (
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
+            ) : isSandbox ? (
               <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
             ) : (
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
             )}
             <span>
-              {isSandbox
-                ? 'Interactive Sandbox receipt — simulated for this demo. No testnet funds moved. Start local fnn nodes to settle live over Fiber Testnet.'
-                : 'Live Fiber Testnet — settled over Fiber channels. Every value below was returned by the node.'}
+              {isTestCard
+                ? isCardTopup
+                  ? 'Test card top-up — moved Test Dollars from your Kivo balance to your test card ledger. No card issuer or card network is involved; real card issuing with a licensed partner is coming soon.'
+                  : 'Test card payment — simulated on your Kivo Dollar Card. No real card network, no real charge, and not a Fiber payment. Real card issuing with a licensed partner is coming soon.'
+                : isSandbox
+                  ? 'Interactive Sandbox receipt — simulated for this demo. No testnet funds moved. Start local fnn nodes to settle live over Fiber Testnet.'
+                  : 'Live Fiber Testnet — settled over Fiber channels. Every value below was returned by the node.'}
             </span>
           </div>
         )}
@@ -172,7 +194,7 @@ export default function ReceiptModal() {
         {/* Details */}
         <div className="mt-4 rounded-2xl border border-white/[0.07] bg-white/[0.025] px-4">
           <DetailRow label="Type">{TYPE_LABELS[tx.type]}</DetailRow>
-          <DetailRow label={key ? 'Key' : 'From'}>
+          <DetailRow label={key ? 'Key' : isCardTopup ? 'From' : isCardSpend ? 'Card' : 'From'}>
             {key ? (
               <span>
                 {key.label}
@@ -180,6 +202,10 @@ export default function ReceiptModal() {
                   {key.keyFingerprint}
                 </span>
               </span>
+            ) : isCardTopup ? (
+              'Kivo balance (Test Dollars)'
+            ) : isCardSpend ? (
+              `Kivo Dollar Card ···· ${card?.last4 ?? '••••'} (test)`
             ) : isFaucet ? (
               'Kivo Test Dollars faucet'
             ) : (
@@ -191,30 +217,41 @@ export default function ReceiptModal() {
             <span
               className={cn(
                 'inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-bold',
-                isSandbox
-                  ? 'border-warn/30 bg-warn/10 text-warn'
-                  : 'border-mint/30 bg-mint/10 text-mint',
+                isTestCard
+                  ? 'border-butter/30 bg-butter/10 text-butter-300'
+                  : isSandbox
+                    ? 'border-warn/30 bg-warn/10 text-warn'
+                    : 'border-mint/30 bg-mint/10 text-mint',
               )}
             >
               <span
-                className={cn('h-1.5 w-1.5 rounded-full', isSandbox ? 'bg-warn' : 'bg-mint')}
+                className={cn(
+                  'h-1.5 w-1.5 rounded-full',
+                  isTestCard ? 'bg-butter' : isSandbox ? 'bg-warn' : 'bg-mint',
+                )}
               />
-              {isSandbox ? 'Interactive Sandbox' : 'Live Fiber Testnet'}
+              {isTestCard ? 'Test card · simulated' : isSandbox ? 'Interactive Sandbox' : 'Live Fiber Testnet'}
             </span>
           </DetailRow>
-          <DetailRow label={isFaucet ? 'Credited' : 'Settlement'}>
+          <DetailRow label={isFaucet ? 'Credited' : isCard ? 'Card check' : 'Settlement'}>
             {refused
-              ? 'Not dispatched'
+              ? isCard
+                ? 'Not charged'
+                : 'Not dispatched'
               : isFaucet
                 ? 'Instant · demo credit'
-                : formatLatency(tx.latencyMs)}
+                : isCard
+                  ? 'Instant · simulated test card'
+                  : formatLatency(tx.latencyMs)}
           </DetailRow>
           <DetailRow label="Routing fee">
             {refused
               ? '—'
-              : `${formatUsd(tx.routingFeeUsd)}${
-                  tx.routingFeeUsd === 0 && !isFaucet && !isSandbox ? ' (measured)' : ''
-                }`}
+              : isCard
+                ? '$0.00 (test card — no fee)'
+                : `${formatUsd(tx.routingFeeUsd)}${
+                    tx.routingFeeUsd === 0 && !isFaucet && !isSandbox ? ' (measured)' : ''
+                  }`}
           </DetailRow>
           <DetailRow label="Timestamp">{formatDateTime(tx.timestamp)}</DetailRow>
         </div>

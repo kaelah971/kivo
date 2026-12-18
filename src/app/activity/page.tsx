@@ -18,7 +18,7 @@ const FILTERS: Array<{ id: Filter; label: string }> = [
   { id: 'refused', label: 'Refused' },
 ];
 
-const MINE_TYPES = new Set(['send', 'receive', 'faucet']);
+const MINE_TYPES = new Set(['send', 'receive', 'faucet', 'card_topup', 'card_spend']);
 const KEY_TYPES = new Set(['allowance_spend', 'agent_spend']);
 
 export default function ActivityPage() {
@@ -69,6 +69,8 @@ export default function ActivityPage() {
     let moneyOut = 0;
     for (const tx of txs) {
       if (tx.status !== 'settled') continue;
+      // Card top-ups are internal moves from Kivo balance to the test card — not spending.
+      if (tx.type === 'card_topup') continue;
       const d = new Date(tx.timestamp);
       if (Number.isNaN(d.getTime()) || d.getMonth() !== month || d.getFullYear() !== year) continue;
       if (tx.amountUsd > 0) moneyIn += tx.amountUsd;
@@ -91,6 +93,7 @@ export default function ActivityPage() {
     const byKey = new Map(days.map((d) => [d.key, d]));
     for (const tx of txs) {
       if (tx.status !== 'settled' || tx.amountUsd >= 0) continue;
+      if (tx.type === 'card_topup') continue;
       const d = new Date(tx.timestamp);
       if (Number.isNaN(d.getTime())) continue;
       const day = byKey.get(`${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`);

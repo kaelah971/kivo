@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { ChevronRight, Plus, Snowflake, SlidersHorizontal } from 'lucide-react';
+import { ChevronRight, CreditCard, Plus, Snowflake, SlidersHorizontal } from 'lucide-react';
 import BalanceCard from '@/components/BalanceCard';
 import CurrencySelector from '@/components/CurrencySelector';
 import DependentHome from '@/components/DependentHome';
@@ -28,7 +28,7 @@ export default function HomePage() {
 }
 
 function OwnerHome() {
-  const { keys, rules, txs, openReceipt, currency } = useWallet();
+  const { keys, rules, txs, openReceipt, currency, card, subscriptions } = useWallet();
 
   const allowances = keys.filter((k) => k.kind === 'allowance');
   const featured =
@@ -55,6 +55,44 @@ function OwnerHome() {
       </header>
 
       <BalanceCard />
+
+      {/* Kivo Dollar Card (test) */}
+      <section aria-labelledby="dollar-card-title">
+        <Link
+          href="/card"
+          className="card relative block overflow-hidden p-4 transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
+        >
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-10 -top-12 h-36 w-36 rounded-full bg-butter/[0.14] blur-[38px]"
+          />
+          <div className="relative flex items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-butter/25 bg-butter/10 text-butter-300">
+                <CreditCard className="h-5 w-5" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-butter-300">
+                  Kivo Dollar Card · Test
+                </p>
+                <h2 id="dollar-card-title" className="mt-0.5 truncate text-[14px] font-bold text-cream">
+                  {card ? `Card balance ${formatUsd(card.balanceUsd)}` : 'Pay DSTV, Netflix & more'}
+                </h2>
+                <p className="mt-0.5 text-[11px] leading-snug text-cream-mute">
+                  {card
+                    ? `${card.frozen ? 'Frozen' : 'Active'} · ${subscriptions.length} subscription${
+                        subscriptions.length === 1 ? '' : 's'
+                      } · real issuing coming soon`
+                    : 'Top up from Kivo, freeze in one tap. Real card issuing coming soon.'}
+                </p>
+              </div>
+            </div>
+            <span className="inline-flex shrink-0 items-center gap-0.5 text-[12px] font-bold text-butter-300">
+              {card ? 'Open' : 'Get card'} <ChevronRight className="h-4 w-4" />
+            </span>
+          </div>
+        </Link>
+      </section>
 
       {/* Send again */}
       <section aria-labelledby="send-again-title">

@@ -14,6 +14,7 @@ Built for the CKBoost *Show Me the Use Case: Fiber Network Product Hackathon*.
 | **Auth** | Native WebAuthn passkeys (ES256 / Face ID / Touch ID / Windows Hello) + Backup passkey; explicit Demo Passkey demo mode |
 | **Payments** | Local Fiber (`fnn`) JSON-RPC via `/api/fiber/*` with automatic, clearly-labelled **Interactive Sandbox** fallback |
 | **Household** | Owner wallet + dependent wallets (same-browser profiles, invite links/QRs, standalone scoped wallets on other devices) |
+| **Dollar Card** | **Kivo Dollar Card (test)** for subscriptions — top up from Kivo balance, up to $150/day, freeze in one tap, one simulated ID check; DSTV, Netflix, Spotify & more; **real card issuing coming soon** |
 | **State** | React Context + `localStorage` (`kivo.wallet.v3` real wallet, `kivo.wallet.demo.v3` demo) · `sessionStorage` (unlock session + active profile per tab) |
 | **Design** | Mobile-first dark fintech shell, butter-yellow brand, centered `max-w-[430px]` on desktop |
 
@@ -60,7 +61,8 @@ npm start
 8. **Me → Backup passkey** (real owner wallets) → add a second passkey (security key / another phone / password manager); **Lock Kivo** then unlock with either credential.
 9. **Faucet** (owner wallet) → one-tap **Test Dollars** top-up with a receipt; dependent profiles see an owner-only guard card instead.
 10. **Activity** → monthly net summary, Money in / Money out, 7-day money-out bars, filters; dependent profiles see only receipts on their own allowance key.
-11. **Demo mode** (only via **Try the demo**) → sample wallet with Sam’s seeded allowance and **Me → Reset demo data**; real wallets never show the reset control and dependents never see owner controls.
+11. **Dollar Card (test)** → Home’s **Kivo Dollar Card** card (or Me → Kivo Dollar Card) → **Get my card** → simulated **One ID check** → **Top up from Kivo** (e.g. faucet $25 → top up $25) → pick **DSTV Compact** (or Netflix/Spotify/Showmax/GOtv/YouTube/Apple Music) → **Pay with test card** → receipt labelled **Test card · simulated**. Tap **Freeze card** → next charge refused; **Unfreeze card** restores. The $150/day cap, low card balance and frozen checks all refuse before any simulated charge and log refused receipts. Real card issuing is shown as **coming soon**; card operations never touch Fiber.
+12. **Demo mode** (only via **Try the demo**) → sample wallet with Sam’s seeded allowance and **Me → Reset demo data**; the same test Dollar Card flow works in demo storage; real wallets never show the reset control and dependents never see owner controls.
 
 ---
 
@@ -106,6 +108,22 @@ https://<host>/pay?to=Campus%20Cafe&amount=1.50&memo=Lunch
 - **Same-browser profiles are a shared-device convenience, not separate authentication.** Profile switching is scoped per tab (`sessionStorage`) and anyone using that unlocked browser profile can switch back to the owner view. Passkey unlock protects the wallet when the session is locked; it is not a per-profile login.
 - **No cross-device sync backend yet.** On a device booted from an invite link, the standalone wallet enforces its snapshot of caps, expiry, allowlist and freeze state locally on every spend (server-side Policy Layer + `/api/fiber/pay`). Freezing the key or editing rules from the owner’s device does **not** push to that standalone device, and its spending does not update the owner’s ledger. On the same browser the shared ledger keeps everything in sync instantly.
 - **No recovery/revocation of an invite link** beyond the key’s own expiry, caps and allowlist snapshot.
+
+---
+
+## Kivo Dollar Card (test) & subscriptions
+
+A virtual **Dollar Card for subscriptions** — the reference feature set adapted to Kivo:
+
+- **Get my card** (landing hero with a butter-yellow test card) → **One ID check** sheet (simulated test check, name on card) → test card issued (`···· last4`, expiry, `$150.00` daily limit, active).
+- **Top up from Kivo**: move Test Dollars from your Kivo balance to the card ledger ($10/$25/$50/$100 presets or custom); clear error when Kivo balance is too low.
+- **Up to $150 a day**: daily card limit with a spent-today meter; a charge over the remaining daily limit is refused.
+- **Freeze in one tap**: frozen overlay + every subscription charge refused until unfrozen.
+- **Subscriptions like DSTV**: catalog with sample monthly Test Dollar prices — DSTV Compact $24.99, DSTV Premium $44.99, GOtv Max $12.99, Netflix Standard $15.49, Showmax Entertainment $8.99, YouTube Premium $13.99, Spotify Family $16.99, Apple Music Family $10.99. Pay a plan with the test card → it appears in **My subscriptions** (next due date, **Pay now with card**, **Remove**).
+- **Test card in demo & live — real issuing coming soon.** There is no card issuer or card network partner yet, so both the demo wallet and the live app treat the Dollar Card as a test card: top-ups and card payments are simulated Test Dollar ledger entries, never real card charges and never Fiber payments. **Zero `/api/fiber/pay` calls** happen during card operations, and card receipts always read **Test card · simulated** — never “Live Fiber Testnet — settled over Fiber channels”. Automatic background renewals and real merchant billing are also marked coming soon; today each cycle is paid in one tap.
+- **Owner-only**: dependent profiles get a guard card on `/card` and no top-up/freeze/subscribe controls. Card receipts are labelled **TEST CARD** in Activity; Activity summary counts card spends as money out and excludes card top-ups (internal Kivo → card move) so nothing is double-counted.
+
+Full spec, checks, data model and verification: [docs/DOLLAR_CARD.md](docs/DOLLAR_CARD.md) · screenshots: [shots/card-01-landing.png](shots/card-01-landing.png), [shots/card-02-issued.png](shots/card-02-issued.png), [shots/card-06-subscription-receipt.png](shots/card-06-subscription-receipt.png), [shots/card-09-frozen.png](shots/card-09-frozen.png).
 
 ---
 
@@ -184,6 +202,7 @@ Live mode settles from your connected owner node's channel; the displayed Test D
 | `/join?i=…` | Household invite landing: matching local ledger → open dependent profile; new device → dependent onboarding (passkey → standalone scoped wallet); different existing wallet → safe refusal; same-device standalone → passkey unlock |
 | `/activity` | Monthly net summary + Money in / Money out + 7-day bars; All / My Spend / Allowances / Refused filters; dependent profiles see only their key’s receipts |
 | `/pay` | **Scan** (camera, paste link, upload QR image, demo codes, demo QR sheet) · **Send** (owner) · **Receive** (owner, editable Kivo Code QR + link, raw Fiber invoice). Dependents get Scan only, locked to their allowance key |
+| `/card` | **Kivo Dollar Card (test)** (owner): landing + Get my card + simulated One ID check, card visual, **Top up from Kivo**, **Freeze / Unfreeze card**, $150/day meter, **My subscriptions** (pay now / remove), subscription catalog (DSTV, GOtv, Netflix, Showmax, YouTube, Spotify, Apple Music). Dependent guard card |
 | `/faucet` | 1-tap Test Dollars faucet with receipt + honest funding note; dependent profiles get an owner-only guard card |
 | `/me` | Identity, passkey credential, **Backup passkey** (real owner wallets), Lock, currency picker, Wallet Rules shortcut (owner) or owner-controls note (dependent), Fiber Network status, Reset demo (demo mode only) |
 | `/me/rules` | Owner-only: global max per tap, default weekly allowance, passkey threshold, payee allowlist, Panic Switch, reset; dependent guard card |
@@ -227,16 +246,16 @@ kivo/
 ├── src/
 │   ├── app/
 │   │   ├── layout.tsx · globals.css · page.tsx · icon.svg
-│   │   ├── activity/ · pay/ · keys/ · faucet/ · join/ · me/ · me/rules/
+│   │   ├── activity/ · pay/ · keys/ · card/ · faucet/ · join/ · me/ · me/rules/
 │   │   └── api/fiber/{status,invoice,pay}/route.ts
 │   ├── components/
 │   │   ├── MobileShell · BottomNav · PasskeyGate · BalanceCard · SendAgainRow
 │   │   ├── KeyCard · KeyFormSheet · InviteSheet · DependentHome · DependentKeyView
-│   │   ├── ReceiptModal · ModeBadge · CurrencySelector
+│   │   ├── DollarCardVisual · ReceiptModal · ModeBadge · CurrencySelector
 │   │   └── KivoMark · PageHeader · TxRow · ui (Switch, Sheet)
 │   ├── context/WalletContext.tsx
 │   └── lib/
-│       ├── currency.ts · webauthn.ts · policy.ts · format.ts · invite.ts
+│       ├── currency.ts · webauthn.ts · policy.ts · format.ts · invite.ts · card.ts
 │       └── fiber/{types.ts, rpc.ts, sandbox.ts}
 ├── .env.example
 ├── next.config.ts · tailwind.config.ts · postcss.config.mjs · tsconfig.json
@@ -249,11 +268,13 @@ kivo/
 - The session unlock flag (`kivo.session.v2`), session mode (`kivo.session.mode.v2`) and active household profile (`kivo.activeProfile.v2`) live in `sessionStorage` per tab. **Lock Kivo** clears them.
 - A registered passkey's credential ID lives in `localStorage` (`kivo.passkey.v2`); the backup credential ID lives under `kivo.passkey.backup.v2`. Private keys never leave the device / password manager.
 - Invite links carry only the owner display name, the allowance key snapshot and the rules snapshot (caps, expiry, allowlist) — base64url JSON in the URL fragment/query `?i=`. No balance, other keys, receipts or passkey data is included.
+- The Kivo Dollar Card (`state.card`) and subscriptions (`state.subscriptions`) live inside the same wallet ledger in `localStorage`; card receipts use `mode: 'test'` and never call Fiber APIs. Card test details (last4, expiry, test CVV, holder name) are fake and hold no real card network data.
 - No accounts, no analytics, no backend database. Seed history exists only in the explicit demo wallet and is generated client-side.
 
 ## Known limits & roadmap
 
 - **Household sync:** same-browser profiles share one ledger and sync across tabs via `storage` events; a device booted from an invite link holds a standalone scoped snapshot. Live cross-device sync (remote freeze/revocation and owner↔dependent ledger updates) needs a shared backend/sync service and is not built yet.
+- **Dollar Card (test) & subscriptions:** there is **no card issuer or card network partner yet** — the card is a test card in demo and live mode; top-ups and subscription payments are simulated Test Dollar ledger entries (never real charges, never Fiber payments). Real virtual card issuing with a licensed partner is coming soon. Subscription prices are sample Test Dollar amounts (not live merchant tariffs); background auto-renew and real merchant billing are coming soon — each cycle is paid in one tap today. Card spending is simulated client-side (not in `/api/fiber/pay`); production moves card checks and issuing behind a licensed issuer + backend ledger.
 - **Profile separation:** same-browser household profiles are a shared-device convenience, not independent authentication; anyone using that unlocked browser profile can switch profiles. Per-profile passkey/parental-PIN auth is a roadmap item.
 - **Demo policy trust model:** `/api/fiber/pay` re-runs the exact policy function on the key/rules/balance snapshot supplied by the client so refusals are enforced server-side in this hackathon build. Production moves state server-side (authenticated sessions, per-owner policy storage) and signs client-side.
 - **Custody:** the owner's local `fnn` node holds channel keys in Live mode; production roadmap is `fiber-js` WASM + CKB `secp256r1` lock scripts and verifiable CKB policy cells / receipts.
@@ -261,4 +282,4 @@ kivo/
 - **Recovery:** passkeys sync through iCloud Keychain / Google Password Manager; **Me → Backup passkey** registers a second credential on this browser so either passkey unlocks Kivo. Cross-device encrypted backup and social guardian recovery are on the roadmap.
 - **Period resets:** `spentInPeriodUsd` is tracked per key; automatic weekly/daily rollover belongs in the production policy service.
 
-See [docs/PROJECT_IDEA.md](docs/PROJECT_IDEA.md), [docs/POSITIONING.md](docs/POSITIONING.md), [docs/PRD_AND_TRD.md](docs/PRD_AND_TRD.md), [docs/BUILD_SPEC.md](docs/BUILD_SPEC.md) and [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md) for the full product thesis and sprint plan.
+See [docs/PROJECT_IDEA.md](docs/PROJECT_IDEA.md), [docs/POSITIONING.md](docs/POSITIONING.md), [docs/PRD_AND_TRD.md](docs/PRD_AND_TRD.md), [docs/BUILD_SPEC.md](docs/BUILD_SPEC.md), [docs/DOLLAR_CARD.md](docs/DOLLAR_CARD.md) and [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md) for the full product thesis and sprint plan.
