@@ -186,6 +186,7 @@ The inside pages moved from the dark fintech shell to a **light, playful style**
 
 - **Theme:** warm paper background with soft yellow/lime blobs, white rounded cards with soft shadows, heavy black ink text, bright butter/orange CTAs, lime/sky/teal/yellow accent cards, floating white bottom nav (black active pill, orange **Pay** button), light bottom sheets, pink/yellow/pastel avatars. Huge balances use big whole numbers with smaller decimals.
 - **Action pills (stolen from the second reference set):** **Add money** (orange pill) · **Send** · **Receive** · **Cash out** sit right under the balance on Home.
+- **Fit for big currencies:** the hero amount auto-shrinks for long amounts (e.g. ₦160,000, Rp1,620,000) so it never covers the tick dial; the **Cash out** pill keeps its label on one line with a small **Soon** badge on the pill.
 - **Sticker picker:** tap the avatar on Home → **Pick your sticker** sheet ("Change it whenever you like") with a big preview, a 12-sticker grid and a black **Use this sticker** CTA; the chosen sticker is stored in the wallet ledger (`data.sticker`) and survives reloads.
 - **Slide to save:** drag the coin on the orange Savings card (or press ArrowRight/Enter on it) → **Moved to savings** receipt and $5.00 moves into Personal savings via the existing `saveToSavings` flow.
 - **No em dashes:** every long dash (U+2014) was removed from the app copy, API messages, comments, tests and docs (replaced with commas/colons or dropped).
