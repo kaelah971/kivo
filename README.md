@@ -275,6 +275,7 @@ FIBER_LIVE_CURRENCY=Fibt
 
 4. Restart `npm run dev`. The header badge flips to **Live Fiber Testnet**; **Me → Fiber Network** shows both nodes' version, pubkey, peers and ready/total channels with a Refresh button.
 5. **Me → Fiber Network → Refresh** re-probes at any time.
+6. If many live sends have moved most of the channel's CKB to the recipient side, run `python scripts/rebalance_local_channel.py 240`: the recipient node pays an invoice created on the owner node, moving testnet CKB back to the owner's side of the same channel (ordinary Fiber payment in the other direction; our own two nodes only, no secrets). On 18 Dec 2026 this moved 240 CKB back in one payment and left the channel at owner local 309.15 / remote 90.85 CKB before the landing regression runs.
 
 > The live path is wired to the documented v0.10.1 RPC shapes and degrades to the labelled sandbox whenever a node is unreachable. If you plan to record a live demo, verify your own local node setup first and keep the channel funded inside the cap you want to test.
 
