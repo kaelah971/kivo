@@ -24,6 +24,9 @@ const TYPE_LABELS: Record<WalletTransaction['type'], string> = {
   agent_spend: 'Agent key spend',
   card_topup: 'Dollar Card top-up',
   card_spend: 'Dollar Card payment',
+  savings_deposit: 'Savings deposit',
+  savings_withdraw: 'Savings withdrawal',
+  savings_payout: 'Family savings payout',
 };
 
 function DetailRow({
@@ -66,6 +69,10 @@ export default function ReceiptModal() {
   const isCardSpend = tx.type === 'card_spend';
   const isCardTopup = tx.type === 'card_topup';
   const isCard = isCardSpend || isCardTopup;
+  const isSavingsDeposit = tx.type === 'savings_deposit';
+  const isSavingsWithdraw = tx.type === 'savings_withdraw';
+  const isSavingsPayout = tx.type === 'savings_payout';
+  const isSavings = isSavingsDeposit || isSavingsWithdraw || isSavingsPayout;
   const isSandbox = tx.mode === 'sandbox';
   const isTestCard = tx.mode === 'test' || isCard;
   const key = tx.keyId ? keys.find((k) => k.id === tx.keyId) : undefined;
@@ -123,13 +130,19 @@ export default function ReceiptModal() {
               ? isCard
                 ? 'Blocked by card checks'
                 : 'Blocked by Policy Layer'
-              : isCard
-                ? isCardTopup
-                  ? 'Card topped up'
-                  : 'Paid with test card'
-                : isFaucet
-                  ? 'Test Dollars added'
-                  : 'Payment settled'}
+              : isSavings
+                ? isSavingsDeposit
+                  ? 'Moved to savings'
+                  : isSavingsWithdraw
+                    ? 'Withdrawn to Kivo wallet'
+                    : 'Family payout released'
+                : isCard
+                  ? isCardTopup
+                    ? 'Card topped up'
+                    : 'Paid with test card'
+                  : isFaucet
+                    ? 'Test Dollars added'
+                    : 'Payment settled'}
           </h2>
           <p
             className={cn(
@@ -165,14 +178,18 @@ export default function ReceiptModal() {
           <div
             className={cn(
               'mt-4 flex items-start gap-2 rounded-2xl border px-4 py-3 text-[12px] leading-relaxed',
-              isTestCard
-                ? 'border-butter/25 bg-butter/10 text-[#F7EDC4]'
-                : isSandbox
-                  ? 'border-warn/25 bg-warn/10 text-[#F0D2A5]'
-                  : 'border-mint/25 bg-mint/10 text-[#B9F3D6]',
+              isSavings
+                ? 'border-mint/25 bg-mint/10 text-[#B9F3D6]'
+                : isTestCard
+                  ? 'border-butter/25 bg-butter/10 text-[#F7EDC4]'
+                  : isSandbox
+                    ? 'border-warn/25 bg-warn/10 text-[#F0D2A5]'
+                    : 'border-mint/25 bg-mint/10 text-[#B9F3D6]',
             )}
           >
-            {isTestCard ? (
+            {isTestCard && !isSavings ? (
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
+            ) : isSavings ? (
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
             ) : isSandbox ? (
               <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
@@ -180,13 +197,19 @@ export default function ReceiptModal() {
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
             )}
             <span>
-              {isTestCard
-                ? isCardTopup
-                  ? 'Test card top-up — moved Test Dollars from your Kivo balance to your test card ledger. No card issuer or card network is involved; real card issuing with a licensed partner is coming soon.'
-                  : 'Test card payment — simulated on your Kivo Dollar Card. No real card network, no real charge, and not a Fiber payment. Real card issuing with a licensed partner is coming soon.'
-                : isSandbox
-                  ? 'Interactive Sandbox receipt — simulated for this demo. No testnet funds moved. Start local fnn nodes to settle live over Fiber Testnet.'
-                  : 'Live Fiber Testnet — settled over Fiber channels. Every value below was returned by the node.'}
+              {isSavings
+                ? isSavingsDeposit
+                  ? 'Test savings deposit — moved Test Dollars from your Kivo balance into savings. Yield is simulated test yield at an indicative rate; it changes and isn’t a promise.'
+                  : isSavingsWithdraw
+                    ? 'Test savings withdrawal — moved Test Dollars from personal savings back to your Kivo balance. Yield is simulated test yield at an indicative rate; it changes and isn’t a promise.'
+                    : 'Family savings payout — moved Test Dollars from Family savings into your Kivo wallet on your payout plan. Yield is simulated test yield at an indicative rate; it changes and isn’t a promise.'
+                : isTestCard
+                  ? isCardTopup
+                    ? 'Test card top-up — moved Test Dollars from your Kivo balance to your test card ledger. No card issuer or card network is involved; real card issuing with a licensed partner is coming soon.'
+                    : 'Test card payment — simulated on your Kivo Dollar Card. No real card network, no real charge, and not a Fiber payment. Real card issuing with a licensed partner is coming soon.'
+                  : isSandbox
+                    ? 'Interactive Sandbox receipt — simulated for this demo. No testnet funds moved. Start local fnn nodes to settle live over Fiber Testnet.'
+                    : 'Live Fiber Testnet — settled over Fiber channels. Every value below was returned by the node.'}
             </span>
           </div>
         )}
@@ -194,7 +217,7 @@ export default function ReceiptModal() {
         {/* Details */}
         <div className="mt-4 rounded-2xl border border-white/[0.07] bg-white/[0.025] px-4">
           <DetailRow label="Type">{TYPE_LABELS[tx.type]}</DetailRow>
-          <DetailRow label={key ? 'Key' : isCardTopup ? 'From' : isCardSpend ? 'Card' : 'From'}>
+          <DetailRow label={key ? 'Key' : isCardSpend ? 'Card' : 'From'}>
             {key ? (
               <span>
                 {key.label}
@@ -206,6 +229,12 @@ export default function ReceiptModal() {
               'Kivo balance (Test Dollars)'
             ) : isCardSpend ? (
               `Kivo Dollar Card ···· ${card?.last4 ?? '••••'} (test)`
+            ) : isSavingsDeposit ? (
+              'Kivo balance (Test Dollars)'
+            ) : isSavingsWithdraw ? (
+              'Personal savings (test)'
+            ) : isSavingsPayout ? (
+              'Family savings (test)'
             ) : isFaucet ? (
               'Kivo Test Dollars faucet'
             ) : (
@@ -217,23 +246,41 @@ export default function ReceiptModal() {
             <span
               className={cn(
                 'inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-bold',
-                isTestCard
-                  ? 'border-butter/30 bg-butter/10 text-butter-300'
-                  : isSandbox
-                    ? 'border-warn/30 bg-warn/10 text-warn'
-                    : 'border-mint/30 bg-mint/10 text-mint',
+                isSavings
+                  ? 'border-mint/30 bg-mint/10 text-mint'
+                  : isTestCard
+                    ? 'border-butter/30 bg-butter/10 text-butter-300'
+                    : isSandbox
+                      ? 'border-warn/30 bg-warn/10 text-warn'
+                      : 'border-mint/30 bg-mint/10 text-mint',
               )}
             >
               <span
                 className={cn(
                   'h-1.5 w-1.5 rounded-full',
-                  isTestCard ? 'bg-butter' : isSandbox ? 'bg-warn' : 'bg-mint',
+                  isSavings
+                    ? 'bg-mint'
+                    : isTestCard
+                      ? 'bg-butter'
+                      : isSandbox
+                        ? 'bg-warn'
+                        : 'bg-mint',
                 )}
               />
-              {isTestCard ? 'Test card · simulated' : isSandbox ? 'Interactive Sandbox' : 'Live Fiber Testnet'}
+              {isSavings
+                ? 'Savings · test (simulated)'
+                : isTestCard
+                  ? 'Test card · simulated'
+                  : isSandbox
+                    ? 'Interactive Sandbox'
+                    : 'Live Fiber Testnet'}
             </span>
           </DetailRow>
-          <DetailRow label={isFaucet ? 'Credited' : isCard ? 'Card check' : 'Settlement'}>
+          <DetailRow
+            label={
+              isFaucet ? 'Credited' : isCard ? 'Card check' : isSavings ? 'Movement' : 'Settlement'
+            }
+          >
             {refused
               ? isCard
                 ? 'Not charged'
@@ -242,16 +289,20 @@ export default function ReceiptModal() {
                 ? 'Instant · demo credit'
                 : isCard
                   ? 'Instant · simulated test card'
-                  : formatLatency(tx.latencyMs)}
+                  : isSavings
+                    ? 'Instant · test savings'
+                    : formatLatency(tx.latencyMs)}
           </DetailRow>
           <DetailRow label="Routing fee">
             {refused
               ? '—'
               : isCard
                 ? '$0.00 (test card — no fee)'
-                : `${formatUsd(tx.routingFeeUsd)}${
-                    tx.routingFeeUsd === 0 && !isFaucet && !isSandbox ? ' (measured)' : ''
-                  }`}
+                : isSavings
+                  ? '$0.00 (test savings — no fee)'
+                  : `${formatUsd(tx.routingFeeUsd)}${
+                      tx.routingFeeUsd === 0 && !isFaucet && !isSandbox ? ' (measured)' : ''
+                    }`}
           </DetailRow>
           <DetailRow label="Timestamp">{formatDateTime(tx.timestamp)}</DetailRow>
         </div>

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { ChevronRight, CreditCard, Plus, Snowflake, SlidersHorizontal } from 'lucide-react';
+import { ChevronRight, CreditCard, PiggyBank, Plus, Snowflake, SlidersHorizontal } from 'lucide-react';
 import BalanceCard from '@/components/BalanceCard';
 import CurrencySelector from '@/components/CurrencySelector';
 import DependentHome from '@/components/DependentHome';
@@ -11,6 +11,7 @@ import SendAgainRow from '@/components/SendAgainRow';
 import TxRow from '@/components/TxRow';
 import { useWallet } from '@/context/WalletContext';
 import { formatRuleUsd, formatUsd } from '@/lib/currency';
+import { formatPayoutTime, ordinal } from '@/lib/savings';
 import {
   avatarFor,
   cn,
@@ -28,7 +29,7 @@ export default function HomePage() {
 }
 
 function OwnerHome() {
-  const { keys, rules, txs, openReceipt, currency, card, subscriptions } = useWallet();
+  const { keys, rules, txs, openReceipt, currency, card, subscriptions, savings } = useWallet();
 
   const allowances = keys.filter((k) => k.kind === 'allowance');
   const featured =
@@ -89,6 +90,46 @@ function OwnerHome() {
             </div>
             <span className="inline-flex shrink-0 items-center gap-0.5 text-[12px] font-bold text-butter-300">
               {card ? 'Open' : 'Get card'} <ChevronRight className="h-4 w-4" />
+            </span>
+          </div>
+        </Link>
+      </section>
+
+      {/* Savings (personal + family, test yield) */}
+      <section aria-labelledby="savings-home-title">
+        <Link
+          href="/savings"
+          className="card relative block overflow-hidden p-4 transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
+        >
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-10 -top-12 h-36 w-36 rounded-full bg-mint/[0.14] blur-[38px]"
+          />
+          <div className="relative flex items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-mint/25 bg-mint/10 text-mint">
+                <PiggyBank className="h-5 w-5" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-mint-300">
+                  Savings · test yield
+                </p>
+                <h2
+                  id="savings-home-title"
+                  className="mt-0.5 truncate text-[14px] font-bold text-cream"
+                >
+                  Personal {formatUsd(savings.personal.balanceUsd)} · Family{' '}
+                  {formatUsd(savings.family.balanceUsd)}
+                </h2>
+                <p className="mt-0.5 truncate text-[11px] leading-snug text-cream-mute">
+                  {savings.familyPlan
+                    ? `Family payout ${formatUsd(savings.familyPlan.amountUsd)} on the ${ordinal(savings.familyPlan.dayOfMonth)} at ${formatPayoutTime(savings.familyPlan.time)}`
+                    : 'About 1.2% a year lately (test) · personal + family pots'}
+                </p>
+              </div>
+            </div>
+            <span className="inline-flex shrink-0 items-center gap-0.5 text-[12px] font-bold text-butter-300">
+              Open <ChevronRight className="h-4 w-4" />
             </span>
           </div>
         </Link>

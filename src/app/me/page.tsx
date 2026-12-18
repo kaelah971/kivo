@@ -11,6 +11,7 @@ import {
   Fingerprint,
   Loader2,
   Lock,
+  PiggyBank,
   QrCode,
   RotateCw,
   Server,
@@ -93,6 +94,7 @@ export default function MePage() {
     isStandalone,
     switchToOwner,
     card,
+    savings,
   } = useWallet();
   const router = useRouter();
 
@@ -301,6 +303,24 @@ export default function MePage() {
                 ) : null}
               </div>
             </div>
+            <ChevronRight className="h-4 w-4 shrink-0 text-cream-mute" />
+          </Link>
+
+          {/* Savings shortcut */}
+          <Link
+            href="/savings"
+            className="card-soft mt-3 flex items-center justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
+          >
+            <span className="flex min-w-0 items-center gap-3">
+              <PiggyBank className="h-[18px] w-[18px] shrink-0 text-mint" />
+              <span className="min-w-0">
+                <span className="block text-[13px] font-bold text-cream">Savings</span>
+                <span className="block text-[11px] text-cream-mute">
+                  Personal {formatUsd(savings.personal.balanceUsd)} · Family{' '}
+                  {formatUsd(savings.family.balanceUsd)} · test yield, not a promise
+                </span>
+              </span>
+            </span>
             <ChevronRight className="h-4 w-4 shrink-0 text-cream-mute" />
           </Link>
 

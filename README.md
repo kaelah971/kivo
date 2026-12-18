@@ -15,6 +15,7 @@ Built for the CKBoost *Show Me the Use Case: Fiber Network Product Hackathon*.
 | **Payments** | Local Fiber (`fnn`) JSON-RPC via `/api/fiber/*` with automatic, clearly-labelled **Interactive Sandbox** fallback |
 | **Household** | Owner wallet + dependent wallets (same-browser profiles, invite links/QRs, standalone scoped wallets on other devices) |
 | **Dollar Card** | **Kivo Dollar Card (test)** for subscriptions — top up from Kivo balance, up to $150/day, freeze in one tap, one simulated ID check; DSTV, Netflix, Spotify & more; **real card issuing coming soon** |
+| **Savings** | **Personal + Family savings pots** with simulated test yield (~1.2% a year lately, not a promise), Save/Withdraw, and a **family payout plan** — how much, which day and what time moves to the Kivo wallet to use |
 | **State** | React Context + `localStorage` (`kivo.wallet.v3` real wallet, `kivo.wallet.demo.v3` demo) · `sessionStorage` (unlock session + active profile per tab) |
 | **Design** | Mobile-first dark fintech shell, butter-yellow brand, centered `max-w-[430px]` on desktop |
 
@@ -62,7 +63,8 @@ npm start
 9. **Faucet** (owner wallet) → one-tap **Test Dollars** top-up with a receipt; dependent profiles see an owner-only guard card instead.
 10. **Activity** → monthly net summary, Money in / Money out, 7-day money-out bars, filters; dependent profiles see only receipts on their own allowance key.
 11. **Dollar Card (test)** → Home’s **Kivo Dollar Card** card (or Me → Kivo Dollar Card) → **Get my card** → simulated **One ID check** → **Top up from Kivo** (e.g. faucet $25 → top up $25) → pick **DSTV Compact** (or Netflix/Spotify/Showmax/GOtv/YouTube/Apple Music) → **Pay with test card** → receipt labelled **Test card · simulated**. Tap **Freeze card** → next charge refused; **Unfreeze card** restores. The $150/day cap, low card balance and frozen checks all refuse before any simulated charge and log refused receipts. Real card issuing is shown as **coming soon**; card operations never touch Fiber.
-12. **Demo mode** (only via **Try the demo**) → sample wallet with Sam’s seeded allowance and **Me → Reset demo data**; the same test Dollar Card flow works in demo storage; real wallets never show the reset control and dependents never see owner controls.
+12. **Savings** → Home’s **Savings · test yield** card (or Me → Savings) → **Personal | Family** pots with a teal savings card, “About 1.2% a year lately” pill and *“What it paid over the last 7 days. It changes, and isn’t a promise.”* → **Save** from Kivo balance, **Simulate 30 days** of test yield, **Withdraw** (Personal) back to Kivo balance. On **Family**, save from Kivo balance and open **Withdraw** to set the **Family payout plan** — how much each month, which day and what time it moves into the Kivo wallet to use (e.g. $20 on the 25th at 9:00 AM) — then **Release payout now (test)** or let it auto-release when due while Kivo is open. Dependents see a read-only Family savings view. All yield is simulated test yield; background payouts while Kivo is closed are coming soon.
+13. **Demo mode** (only via **Try the demo**) → sample wallet with Sam’s seeded allowance and **Me → Reset demo data**; the same test Dollar Card and Savings flows work in demo storage; real wallets never show the reset control and dependents never see owner controls.
 
 ---
 
@@ -124,6 +126,20 @@ A virtual **Dollar Card for subscriptions** — the reference feature set adapte
 - **Owner-only**: dependent profiles get a guard card on `/card` and no top-up/freeze/subscribe controls. Card receipts are labelled **TEST CARD** in Activity; Activity summary counts card spends as money out and excludes card top-ups (internal Kivo → card move) so nothing is double-counted.
 
 Full spec, checks, data model and verification: [docs/DOLLAR_CARD.md](docs/DOLLAR_CARD.md) · screenshots: [shots/card-01-landing.png](shots/card-01-landing.png), [shots/card-02-issued.png](shots/card-02-issued.png), [shots/card-06-subscription-receipt.png](shots/card-06-subscription-receipt.png), [shots/card-09-frozen.png](shots/card-09-frozen.png).
+
+---
+
+## Savings — Personal + Family (test yield)
+
+Reference-inspired savings flow adapted to Kivo, in both the demo and live wallets:
+
+- **Personal savings** (owner): teal pot card (`In personal savings`, balance, `+$X earned on $Y`, “About 1.2% a year lately” pill, “Test yield · simulated” chip), caption *“What it paid over the last 7 days. It changes, and isn’t a promise. Test yield only.”* **Save** from Kivo balance, **Withdraw** back to Kivo balance anytime, **Use max**, over-balance/over-pot errors.
+- **Family savings** (owner saves; dependents view read-only): same pot card; withdrawals happen only through the **Family payout plan** — owner sets **how much each month**, **which day (1st–28th)** and **what time** it moves into the Kivo wallet to use (e.g. *$20 every month on the 25th at 9:00 AM · next Dec 25, 2026 · 9:00 AM*). Auto payout runs when Kivo is open at/after the scheduled time (capped by the Family balance at payout time; rest keeps earning); **Release payout now (test)** simulates it immediately; Edit/Remove plan. Background payouts while Kivo is closed are **coming soon**.
+- **Simulated test yield:** accrues at an indicative **~1.2% a year lately** (test rate, changes, not a promise — no real interest/deposit insurance/investment product). **Simulate 30 days** is a clearly-labelled test control (e.g. +$0.04 on $40). Savings receipts say **Savings · test (simulated)** and never claim Fiber settlement; **zero `/api/fiber/pay` calls**.
+- **Activity:** rows labelled **SAVINGS**; summary excludes savings moves (and card top-ups) so deposits/withdrawals/payouts aren’t double-counted.
+- **Owner-only controls:** dependents/standalone wallets get a read-only `/savings` view (Family pot + payout plan + who can move money) and a compact **Family savings · read-only** card on the dependent Home.
+
+Full spec, formulas, data model and verification: [docs/SAVINGS.md](docs/SAVINGS.md) · screenshots: [shots/savings-01-personal-empty.png](shots/savings-01-personal-empty.png), [shots/savings-04-yield.png](shots/savings-04-yield.png), [shots/savings-08-family-plan.png](shots/savings-08-family-plan.png), [shots/savings-14-dependent-view.png](shots/savings-14-dependent-view.png).
 
 ---
 
@@ -203,6 +219,7 @@ Live mode settles from your connected owner node's channel; the displayed Test D
 | `/activity` | Monthly net summary + Money in / Money out + 7-day bars; All / My Spend / Allowances / Refused filters; dependent profiles see only their key’s receipts |
 | `/pay` | **Scan** (camera, paste link, upload QR image, demo codes, demo QR sheet) · **Send** (owner) · **Receive** (owner, editable Kivo Code QR + link, raw Fiber invoice). Dependents get Scan only, locked to their allowance key |
 | `/card` | **Kivo Dollar Card (test)** (owner): landing + Get my card + simulated One ID check, card visual, **Top up from Kivo**, **Freeze / Unfreeze card**, $150/day meter, **My subscriptions** (pay now / remove), subscription catalog (DSTV, GOtv, Netflix, Showmax, YouTube, Spotify, Apple Music). Dependent guard card |
+| `/savings` | **Savings** (owner): Personal | Family pots, teal pot card + sleeping coin, **Save / Withdraw** toggle, amount input, **Simulate 30 days** test yield, Family payout plan (amount + day 1–28 + time, next payout, Release payout now (test), Edit/Remove). Dependent: read-only Family savings + payout view |
 | `/faucet` | 1-tap Test Dollars faucet with receipt + honest funding note; dependent profiles get an owner-only guard card |
 | `/me` | Identity, passkey credential, **Backup passkey** (real owner wallets), Lock, currency picker, Wallet Rules shortcut (owner) or owner-controls note (dependent), Fiber Network status, Reset demo (demo mode only) |
 | `/me/rules` | Owner-only: global max per tap, default weekly allowance, passkey threshold, payee allowlist, Panic Switch, reset; dependent guard card |
@@ -246,7 +263,7 @@ kivo/
 ├── src/
 │   ├── app/
 │   │   ├── layout.tsx · globals.css · page.tsx · icon.svg
-│   │   ├── activity/ · pay/ · keys/ · card/ · faucet/ · join/ · me/ · me/rules/
+│   │   ├── activity/ · pay/ · keys/ · card/ · savings/ · faucet/ · join/ · me/ · me/rules/
 │   │   └── api/fiber/{status,invoice,pay}/route.ts
 │   ├── components/
 │   │   ├── MobileShell · BottomNav · PasskeyGate · BalanceCard · SendAgainRow
@@ -255,7 +272,7 @@ kivo/
 │   │   └── KivoMark · PageHeader · TxRow · ui (Switch, Sheet)
 │   ├── context/WalletContext.tsx
 │   └── lib/
-│       ├── currency.ts · webauthn.ts · policy.ts · format.ts · invite.ts · card.ts
+│       ├── currency.ts · webauthn.ts · policy.ts · format.ts · invite.ts · card.ts · savings.ts
 │       └── fiber/{types.ts, rpc.ts, sandbox.ts}
 ├── .env.example
 ├── next.config.ts · tailwind.config.ts · postcss.config.mjs · tsconfig.json
@@ -269,6 +286,7 @@ kivo/
 - A registered passkey's credential ID lives in `localStorage` (`kivo.passkey.v2`); the backup credential ID lives under `kivo.passkey.backup.v2`. Private keys never leave the device / password manager.
 - Invite links carry only the owner display name, the allowance key snapshot and the rules snapshot (caps, expiry, allowlist) — base64url JSON in the URL fragment/query `?i=`. No balance, other keys, receipts or passkey data is included.
 - The Kivo Dollar Card (`state.card`) and subscriptions (`state.subscriptions`) live inside the same wallet ledger in `localStorage`; card receipts use `mode: 'test'` and never call Fiber APIs. Card test details (last4, expiry, test CVV, holder name) are fake and hold no real card network data.
+- Savings pots and the family payout plan (`state.savings`: balances, simulated earned yield, `lastAccruedAt`, `familyPlan`) live in the same wallet ledger; savings receipts use `mode: 'test'` and never call Fiber APIs. Yield is simulated test yield, not real interest.
 - No accounts, no analytics, no backend database. Seed history exists only in the explicit demo wallet and is generated client-side.
 
 ## Known limits & roadmap
@@ -276,10 +294,11 @@ kivo/
 - **Household sync:** same-browser profiles share one ledger and sync across tabs via `storage` events; a device booted from an invite link holds a standalone scoped snapshot. Live cross-device sync (remote freeze/revocation and owner↔dependent ledger updates) needs a shared backend/sync service and is not built yet.
 - **Dollar Card (test) & subscriptions:** there is **no card issuer or card network partner yet** — the card is a test card in demo and live mode; top-ups and subscription payments are simulated Test Dollar ledger entries (never real charges, never Fiber payments). Real virtual card issuing with a licensed partner is coming soon. Subscription prices are sample Test Dollar amounts (not live merchant tariffs); background auto-renew and real merchant billing are coming soon — each cycle is paid in one tap today. Card spending is simulated client-side (not in `/api/fiber/pay`); production moves card checks and issuing behind a licensed issuer + backend ledger.
 - **Profile separation:** same-browser household profiles are a shared-device convenience, not independent authentication; anyone using that unlocked browser profile can switch profiles. Per-profile passkey/parental-PIN auth is a roadmap item.
+- **Savings (test yield) & family payouts:** yield is **simulated test yield** at an indicative ~1.2% a year lately (test rate, changes, not a promise — no real interest, deposit insurance or investment product). Savings moves are internal Test Dollar ledger entries (`mode: 'test'`), never Fiber payments. Scheduled Family payouts auto-release only while Kivo is open (on unlock + 30s tick); background payouts while Kivo is closed, real yield-bearing accounts and a server-side scheduler are coming soon. Payout day is limited to the 1st–28th so every month is valid.
 - **Demo policy trust model:** `/api/fiber/pay` re-runs the exact policy function on the key/rules/balance snapshot supplied by the client so refusals are enforced server-side in this hackathon build. Production moves state server-side (authenticated sessions, per-owner policy storage) and signs client-side.
 - **Custody:** the owner's local `fnn` node holds channel keys in Live mode; production roadmap is `fiber-js` WASM + CKB `secp256r1` lock scripts and verifiable CKB policy cells / receipts.
 - **Real money rails:** testnet only (CKB / cWBTC UDT). Production relies on regulated stablecoin UDTs + corridor fiat on/off-ramp partners.
 - **Recovery:** passkeys sync through iCloud Keychain / Google Password Manager; **Me → Backup passkey** registers a second credential on this browser so either passkey unlocks Kivo. Cross-device encrypted backup and social guardian recovery are on the roadmap.
 - **Period resets:** `spentInPeriodUsd` is tracked per key; automatic weekly/daily rollover belongs in the production policy service.
 
-See [docs/PROJECT_IDEA.md](docs/PROJECT_IDEA.md), [docs/POSITIONING.md](docs/POSITIONING.md), [docs/PRD_AND_TRD.md](docs/PRD_AND_TRD.md), [docs/BUILD_SPEC.md](docs/BUILD_SPEC.md), [docs/DOLLAR_CARD.md](docs/DOLLAR_CARD.md) and [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md) for the full product thesis and sprint plan.
+See [docs/PROJECT_IDEA.md](docs/PROJECT_IDEA.md), [docs/POSITIONING.md](docs/POSITIONING.md), [docs/PRD_AND_TRD.md](docs/PRD_AND_TRD.md), [docs/BUILD_SPEC.md](docs/BUILD_SPEC.md), [docs/DOLLAR_CARD.md](docs/DOLLAR_CARD.md), [docs/SAVINGS.md](docs/SAVINGS.md) and [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md) for the full product thesis and sprint plan.

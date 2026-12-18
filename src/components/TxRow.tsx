@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowDownLeft, ArrowUpRight, CreditCard, ShieldAlert } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, CreditCard, PiggyBank, ShieldAlert } from 'lucide-react';
 import type { CurrencyCode, WalletTransaction } from '@/lib/fiber/types';
 import { formatMoney } from '@/lib/currency';
 import { cn, timeAgo } from '@/lib/format';
@@ -17,6 +17,8 @@ export default function TxRow({
   const refused = tx.status === 'refused';
   const inbound = tx.amountUsd > 0;
   const isCard = tx.type === 'card_spend' || tx.type === 'card_topup';
+  const isSavings =
+    tx.type === 'savings_deposit' || tx.type === 'savings_withdraw' || tx.type === 'savings_payout';
 
   return (
     <button
@@ -29,15 +31,19 @@ export default function TxRow({
           'flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border',
           refused
             ? 'border-danger/25 bg-danger/10 text-danger'
-            : isCard
-              ? 'border-butter/25 bg-butter/10 text-butter-300'
-              : inbound
-                ? 'border-mint/25 bg-mint/10 text-mint'
-                : 'border-white/[0.08] bg-white/[0.04] text-cream-dim',
+            : isSavings
+              ? 'border-mint/25 bg-mint/10 text-mint'
+              : isCard
+                ? 'border-butter/25 bg-butter/10 text-butter-300'
+                : inbound
+                  ? 'border-mint/25 bg-mint/10 text-mint'
+                  : 'border-white/[0.08] bg-white/[0.04] text-cream-dim',
         )}
       >
         {refused ? (
           <ShieldAlert className="h-[18px] w-[18px]" />
+        ) : isSavings ? (
+          <PiggyBank className="h-[18px] w-[18px]" />
         ) : isCard ? (
           <CreditCard className="h-[18px] w-[18px]" />
         ) : inbound ? (
@@ -76,7 +82,15 @@ export default function TxRow({
             refused ? 'text-danger' : 'text-cream-mute',
           )}
         >
-          {refused ? 'Refused' : tx.mode === 'live' ? 'Live' : tx.mode === 'test' ? 'Test card' : 'Sandbox'}
+          {refused
+            ? 'Refused'
+            : tx.mode === 'live'
+              ? 'Live'
+              : tx.mode === 'test'
+                ? isSavings
+                  ? 'Savings'
+                  : 'Test card'
+                : 'Sandbox'}
         </span>
       </span>
     </button>

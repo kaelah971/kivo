@@ -18,6 +18,19 @@ import {
   type DollarCard,
   type SubscriptionPayInput,
 } from '@/lib/card';
+import {
+  SAVINGS_DAY_MS,
+  SAVINGS_TEST_APY_PCT,
+  SAVINGS_YEAR_MS,
+  accrueSavings,
+  emptySavings,
+  formatPayoutTime,
+  nextPayoutAt,
+  type FamilyPayoutPlan,
+  type SavingsBucket,
+  type SavingsScope,
+  type SavingsState,
+} from '@/lib/savings';
 import { shortName } from '@/lib/format';
 import {
   createPasskey,
@@ -120,6 +133,8 @@ interface WalletData {
   /** Kivo Dollar Card (test) — null until the owner runs the test ID check. */
   card: DollarCard | null;
   subscriptions: CardSubscription[];
+  /** Personal + Family savings pots with simulated test yield. */
+  savings: SavingsState;
 }
 
 export interface InvitePeek {
@@ -183,6 +198,23 @@ export interface WalletContextValue {
   setCardFrozen: (frozen: boolean) => void;
   paySubscription: (plan: SubscriptionPayInput) => Promise<CardPayResult>;
   removeSubscription: (subscriptionId: string) => void;
+
+  /* Savings (personal + family, simulated test yield) */
+  savings: SavingsState;
+  saveToSavings: (scope: SavingsScope, amountUsd: number) => CardPayResult;
+  withdrawFromSavings: (scope: SavingsScope, amountUsd: number) => CardPayResult;
+  setFamilyPayoutPlan: (input: {
+    amountUsd: number;
+    dayOfMonth: number;
+    time: string;
+  }) => { ok: boolean; error?: string };
+  clearFamilyPayoutPlan: () => void;
+  releaseFamilyPayoutNow: () => CardPayResult;
+  simulateSavingsYield: (scope: SavingsScope, days?: number) => {
+    ok: boolean;
+    error?: string;
+    earned?: number;
+  };
 
   rules: WalletRules;
   updateRules: (patch: Partial<WalletRules>) => void;
@@ -295,6 +327,7 @@ function createDemoData(): WalletData {
     standalone: false,
     card: null,
     subscriptions: [],
+    savings: emptySavings(),
     keys: [
       {
         id: 'key_sam_seed',
@@ -380,6 +413,7 @@ function createFreshWalletData(name: string, currency: CurrencyCode): WalletData
     standalone: false,
     card: null,
     subscriptions: [],
+    savings: emptySavings(),
   };
 }
 
@@ -403,6 +437,7 @@ function createInvitedWalletData(invite: InvitePayload, currency: CurrencyCode):
     standalone: true,
     card: null,
     subscriptions: [],
+    savings: emptySavings(),
   };
 }
 
@@ -490,6 +525,61 @@ function spentOnCardToday(txs: WalletTransaction[], now: Date = new Date()): num
   return round2(total);
 }
 
+function normalizeBucket(raw: unknown, fallbackIso: string): SavingsBucket {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<SavingsBucket>;
+  const balance = Number(r.balanceUsd);
+  const earned = Number(r.earnedUsd);
+  const last =
+    typeof r.lastAccruedAt === 'string' && !Number.isNaN(new Date(r.lastAccruedAt).getTime())
+      ? r.lastAccruedAt
+      : fallbackIso;
+  return {
+    balanceUsd: Number.isFinite(balance) && balance > 0 ? balance : 0,
+    earnedUsd: Number.isFinite(earned) && earned > 0 ? earned : 0,
+    lastAccruedAt: last,
+  };
+}
+
+function normalizeSavings(raw: unknown): SavingsState {
+  if (!raw || typeof raw !== 'object') return emptySavings();
+  const r = raw as Partial<SavingsState>;
+  const nowIso = new Date().toISOString();
+  const personal = normalizeBucket(r.personal, nowIso);
+  const family = normalizeBucket(r.family, nowIso);
+  let familyPlan: FamilyPayoutPlan | null = null;
+  const p = r.familyPlan as Partial<FamilyPayoutPlan> | null | undefined;
+  if (p && typeof p === 'object') {
+    const amount = Number(p.amountUsd);
+    const day = Number(p.dayOfMonth);
+    const time =
+      typeof p.time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(p.time) ? p.time : null;
+    const nextRun =
+      typeof p.nextRunAt === 'string' && !Number.isNaN(new Date(p.nextRunAt).getTime())
+        ? p.nextRunAt
+        : null;
+    if (
+      Number.isFinite(amount) &&
+      amount > 0 &&
+      Number.isInteger(day) &&
+      day >= 1 &&
+      day <= 28 &&
+      time &&
+      nextRun
+    ) {
+      familyPlan = {
+        amountUsd: round2(amount),
+        dayOfMonth: day,
+        time,
+        nextRunAt: nextRun,
+        lastRunAt: typeof p.lastRunAt === 'string' ? p.lastRunAt : undefined,
+        createdAt:
+          typeof p.createdAt === 'string' && p.createdAt ? p.createdAt : nowIso,
+      };
+    }
+  }
+  return { personal, family, familyPlan };
+}
+
 function normalizeData(raw: unknown, fallbackMode: WalletMode): WalletData | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Partial<WalletData>;
@@ -520,6 +610,7 @@ function normalizeData(raw: unknown, fallbackMode: WalletMode): WalletData | nul
     standalone: Boolean(r.standalone),
     card: normalizeCard(r.card),
     subscriptions: normalizeSubscriptions(r.subscriptions),
+    savings: normalizeSavings(r.savings),
   };
 }
 
@@ -1523,6 +1614,312 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     [notify],
   );
 
+  /* ---------- Savings (personal + family, simulated test yield) ---------- */
+
+  const accrueSavingsData = useCallback((current: WalletData, now: Date): WalletData => {
+    const next = accrueSavings(current.savings, now);
+    return next === current.savings ? current : { ...current, savings: next };
+  }, []);
+
+  /** Accrue test yield and auto-release a due Family payout while Kivo is open. */
+  const tickSavings = useCallback(() => {
+    const current = dataRef.current;
+    const now = new Date();
+    const nowIso = now.toISOString();
+    let next = accrueSavingsData(current, now);
+    let payoutTx: WalletTransaction | null = null;
+
+    const plan = next.savings.familyPlan;
+    if (plan && now.getTime() >= new Date(plan.nextRunAt).getTime()) {
+      const available = round2(next.savings.family.balanceUsd);
+      if (available > 0) {
+        const release = Math.min(round2(plan.amountUsd), available);
+        if (release > 0) {
+          const remainingRaw = next.savings.family.balanceUsd - release;
+          const newFamilyBalance = remainingRaw < 0.01 ? 0 : remainingRaw;
+          payoutTx = {
+            id: makeId('tx'),
+            status: 'settled',
+            type: 'savings_payout',
+            title: 'Family savings → Kivo wallet',
+            memo: `Scheduled payout · ${formatPayoutTime(plan.time)} · test`,
+            amountUsd: release,
+            routingFeeUsd: 0,
+            latencyMs: 0,
+            timestamp: nowIso,
+            mode: 'test',
+          };
+          next = {
+            ...next,
+            balanceUsd: round2(next.balanceUsd + release),
+            savings: {
+              ...next.savings,
+              family: { ...next.savings.family, balanceUsd: newFamilyBalance },
+              familyPlan: {
+                ...plan,
+                lastRunAt: nowIso,
+                nextRunAt: nextPayoutAt(plan.dayOfMonth, plan.time, now),
+              },
+            },
+            txs: [payoutTx, ...next.txs],
+          };
+        }
+      }
+    }
+
+    if (next !== current) {
+      setData(next);
+      if (payoutTx) {
+        notify(`Family payout released · ${formatUsd(payoutTx.amountUsd)} to Kivo wallet`);
+      }
+    }
+  }, [accrueSavingsData, notify]);
+
+  useEffect(() => {
+    if (!hydrated || !unlocked) return;
+    tickSavings();
+    const id = window.setInterval(() => tickSavings(), 30000);
+    return () => window.clearInterval(id);
+  }, [hydrated, unlocked, tickSavings]);
+
+  const saveToSavings = useCallback(
+    (scope: SavingsScope, amountUsd: number): CardPayResult => {
+      if (activeProfileRef.current.role === 'dependent') {
+        return { ok: false, error: 'Savings is managed by the owner wallet.' };
+      }
+      const now = new Date();
+      const current = accrueSavingsData(dataRef.current, now);
+      const cents = round2(amountUsd);
+      if (!Number.isFinite(cents) || cents <= 0) {
+        return { ok: false, error: 'Enter an amount greater than $0.00.' };
+      }
+      if (cents > round2(current.balanceUsd)) {
+        return {
+          ok: false,
+          error: `Not enough Kivo balance (${formatUsd(current.balanceUsd)} available).`,
+        };
+      }
+      const bucket = current.savings[scope];
+      const tx: WalletTransaction = {
+        id: makeId('tx'),
+        status: 'settled',
+        type: 'savings_deposit',
+        title:
+          scope === 'personal'
+            ? 'Kivo balance → Personal savings'
+            : 'Kivo balance → Family savings',
+        memo: 'Savings · test yield',
+        amountUsd: -cents,
+        routingFeeUsd: 0,
+        latencyMs: 0,
+        timestamp: now.toISOString(),
+        mode: 'test',
+      };
+      setData({
+        ...current,
+        balanceUsd: round2(current.balanceUsd - cents),
+        savings: {
+          ...current.savings,
+          [scope]: { ...bucket, balanceUsd: bucket.balanceUsd + cents },
+        },
+        txs: [tx, ...current.txs],
+      });
+      setActiveReceipt(tx);
+      notify(`Saved ${formatUsd(cents)} to ${scope} savings`);
+      return { ok: true, transaction: tx };
+    },
+    [accrueSavingsData, notify],
+  );
+
+  const withdrawFromSavings = useCallback(
+    (scope: SavingsScope, amountUsd: number): CardPayResult => {
+      if (activeProfileRef.current.role === 'dependent') {
+        return { ok: false, error: 'Savings is managed by the owner wallet.' };
+      }
+      if (scope !== 'personal') {
+        return {
+          ok: false,
+          error: 'Family savings pays out through the monthly family payout plan.',
+        };
+      }
+      const now = new Date();
+      const current = accrueSavingsData(dataRef.current, now);
+      const bucket = current.savings.personal;
+      const available = round2(bucket.balanceUsd);
+      const cents = round2(amountUsd);
+      if (!Number.isFinite(cents) || cents <= 0) {
+        return { ok: false, error: 'Enter an amount greater than $0.00.' };
+      }
+      if (cents > available) {
+        return { ok: false, error: `You only have ${formatUsd(available)} in personal savings.` };
+      }
+      const takeAll = cents >= available - 0.0001;
+      const newBalance = takeAll ? 0 : Math.max(0, bucket.balanceUsd - cents);
+      const tx: WalletTransaction = {
+        id: makeId('tx'),
+        status: 'settled',
+        type: 'savings_withdraw',
+        title: 'Personal savings → Kivo wallet',
+        memo: 'Withdrawal · test savings',
+        amountUsd: cents,
+        routingFeeUsd: 0,
+        latencyMs: 0,
+        timestamp: now.toISOString(),
+        mode: 'test',
+      };
+      setData({
+        ...current,
+        balanceUsd: round2(current.balanceUsd + cents),
+        savings: {
+          ...current.savings,
+          personal: { ...bucket, balanceUsd: newBalance },
+        },
+        txs: [tx, ...current.txs],
+      });
+      setActiveReceipt(tx);
+      notify(`Withdrew ${formatUsd(cents)} to Kivo wallet`);
+      return { ok: true, transaction: tx };
+    },
+    [accrueSavingsData, notify],
+  );
+
+  const setFamilyPayoutPlan = useCallback(
+    (input: {
+      amountUsd: number;
+      dayOfMonth: number;
+      time: string;
+    }): { ok: boolean; error?: string } => {
+      if (activeProfileRef.current.role === 'dependent') {
+        return { ok: false, error: 'Savings is managed by the owner wallet.' };
+      }
+      const cents = round2(input.amountUsd);
+      if (!Number.isFinite(cents) || cents <= 0) {
+        return { ok: false, error: 'Enter a payout amount greater than $0.00.' };
+      }
+      const day = Math.round(Number(input.dayOfMonth));
+      if (!Number.isInteger(day) || day < 1 || day > 28) {
+        return { ok: false, error: 'Pick a payout day between the 1st and 28th.' };
+      }
+      const time = input.time;
+      if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) {
+        return { ok: false, error: 'Pick a valid payout time.' };
+      }
+      const now = new Date();
+      const current = accrueSavingsData(dataRef.current, now);
+      const existing = current.savings.familyPlan;
+      const plan: FamilyPayoutPlan = {
+        amountUsd: cents,
+        dayOfMonth: day,
+        time,
+        nextRunAt: nextPayoutAt(day, time, now),
+        lastRunAt: existing?.lastRunAt,
+        createdAt: existing?.createdAt ?? now.toISOString(),
+      };
+      setData({
+        ...current,
+        savings: { ...current.savings, familyPlan: plan },
+      });
+      notify('Family payout plan saved');
+      return { ok: true };
+    },
+    [accrueSavingsData, notify],
+  );
+
+  const clearFamilyPayoutPlan = useCallback(() => {
+    if (activeProfileRef.current.role === 'dependent') return;
+    setData((prev) => {
+      if (!prev.savings.familyPlan) return prev;
+      return { ...prev, savings: { ...prev.savings, familyPlan: null } };
+    });
+    notify('Family payout plan removed');
+  }, [notify]);
+
+  /** Test affordance: release the scheduled Family payout immediately. */
+  const releaseFamilyPayoutNow = useCallback((): CardPayResult => {
+    if (activeProfileRef.current.role === 'dependent') {
+      return { ok: false, error: 'Savings is managed by the owner wallet.' };
+    }
+    const now = new Date();
+    const nowIso = now.toISOString();
+    const current = accrueSavingsData(dataRef.current, now);
+    const plan = current.savings.familyPlan;
+    if (!plan) {
+      return { ok: false, error: 'Set a family payout plan first.' };
+    }
+    const available = round2(current.savings.family.balanceUsd);
+    if (available <= 0) {
+      return { ok: false, error: 'Family savings is empty — save something first.' };
+    }
+    const release = Math.min(round2(plan.amountUsd), available);
+    if (release <= 0) {
+      return { ok: false, error: 'Nothing to release yet.' };
+    }
+    const remainingRaw = current.savings.family.balanceUsd - release;
+    const newFamilyBalance = remainingRaw < 0.01 ? 0 : remainingRaw;
+    const tx: WalletTransaction = {
+      id: makeId('tx'),
+      status: 'settled',
+      type: 'savings_payout',
+      title: 'Family savings → Kivo wallet',
+      memo: `Payout · ${formatPayoutTime(plan.time)} · test`,
+      amountUsd: release,
+      routingFeeUsd: 0,
+      latencyMs: 0,
+      timestamp: nowIso,
+      mode: 'test',
+    };
+    setData({
+      ...current,
+      balanceUsd: round2(current.balanceUsd + release),
+      savings: {
+        ...current.savings,
+        family: { ...current.savings.family, balanceUsd: newFamilyBalance },
+        familyPlan: {
+          ...plan,
+          lastRunAt: nowIso,
+          nextRunAt: nextPayoutAt(plan.dayOfMonth, plan.time, now),
+        },
+      },
+      txs: [tx, ...current.txs],
+    });
+    setActiveReceipt(tx);
+    notify(`Family payout released · ${formatUsd(release)}`);
+    return { ok: true, transaction: tx };
+  }, [accrueSavingsData, notify]);
+
+  /** Test-only fast-forward of simulated yield (default 30 days) at today's indicative rate. */
+  const simulateSavingsYield = useCallback(
+    (scope: SavingsScope, days: number = 30): { ok: boolean; error?: string; earned?: number } => {
+      if (activeProfileRef.current.role === 'dependent') {
+        return { ok: false, error: 'Savings is managed by the owner wallet.' };
+      }
+      const safeDays = Math.min(365, Math.max(1, Math.round(days)));
+      const now = new Date();
+      const current = accrueSavingsData(dataRef.current, now);
+      const bucket = current.savings[scope];
+      if (bucket.balanceUsd <= 0) {
+        return { ok: false, error: 'Save some Test Dollars first — yield is earned on your savings balance.' };
+      }
+      const earn =
+        bucket.balanceUsd * (SAVINGS_TEST_APY_PCT / 100) * ((safeDays * SAVINGS_DAY_MS) / SAVINGS_YEAR_MS);
+      if (!(earn > 0)) {
+        return { ok: false, error: 'Nothing to add yet.' };
+      }
+      const nextBucket: SavingsBucket = {
+        ...bucket,
+        balanceUsd: bucket.balanceUsd + earn,
+        earnedUsd: bucket.earnedUsd + earn,
+      };
+      setData({
+        ...current,
+        savings: { ...current.savings, [scope]: nextBucket },
+      });
+      notify(`Test yield +${formatUsd(earn)} · ${safeDays} days simulated`);
+      return { ok: true, earned: earn };
+    },
+    [accrueSavingsData, notify],
+  );
+
   const resetDemo = useCallback(() => {
     if (activeProfileRef.current.role === 'dependent') return;
     if (dataRef.current.mode !== 'demo') return;
@@ -1602,6 +1999,13 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       setCardFrozen,
       paySubscription,
       removeSubscription,
+      savings: data.savings,
+      saveToSavings,
+      withdrawFromSavings,
+      setFamilyPayoutPlan,
+      clearFamilyPayoutPlan,
+      releaseFamilyPayoutNow,
+      simulateSavingsYield,
       rules: data.rules,
       updateRules,
       resetRules,
@@ -1655,6 +2059,12 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       setCardFrozen,
       paySubscription,
       removeSubscription,
+      saveToSavings,
+      withdrawFromSavings,
+      setFamilyPayoutPlan,
+      clearFamilyPayoutPlan,
+      releaseFamilyPayoutNow,
+      simulateSavingsYield,
       updateRules,
       resetRules,
       addKey,

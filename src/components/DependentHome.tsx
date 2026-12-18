@@ -6,6 +6,7 @@ import {
   CalendarDays,
   ChevronRight,
   Info,
+  PiggyBank,
   ScanLine,
   ShieldAlert,
   ShieldCheck,
@@ -16,6 +17,7 @@ import KivoMark from '@/components/KivoMark';
 import TxRow from '@/components/TxRow';
 import { useWallet } from '@/context/WalletContext';
 import { formatRuleUsd, formatUsd } from '@/lib/currency';
+import { formatPayoutDateTime } from '@/lib/savings';
 import {
   avatarFor,
   cn,
@@ -37,6 +39,7 @@ export default function DependentHome() {
     ownerName,
     switchToOwner,
     openReceipt,
+    savings,
   } = useWallet();
 
   const key = profile.key;
@@ -222,6 +225,37 @@ export default function DependentHome() {
             </p>
           </div>
         </div>
+      </section>
+
+      {/* Family savings — read-only */}
+      <section aria-label="Family savings">
+        <Link
+          href="/savings"
+          className="card flex items-center justify-between gap-3 p-4 transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
+        >
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-mint/25 bg-mint/10 text-mint">
+              <PiggyBank className="h-[18px] w-[18px]" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-mint-300">
+                Family savings · read-only
+              </p>
+              <p className="mt-0.5 text-[13.5px] font-bold text-cream">
+                {formatUsd(savings.family.balanceUsd)} saved · +{formatUsd(savings.family.earnedUsd)}{' '}
+                earned (test)
+              </p>
+              <p className="mt-0.5 text-[11px] leading-snug text-cream-mute">
+                {savings.familyPlan
+                  ? `Next payout ${formatUsd(savings.familyPlan.amountUsd)} to Kivo wallet · ${formatPayoutDateTime(savings.familyPlan.nextRunAt)}`
+                  : isStandalone
+                    ? 'No family payout plan set'
+                    : `${ownerName} hasn’t set a family payout plan yet`}
+              </p>
+            </div>
+          </div>
+          <ChevronRight className="h-4 w-4 shrink-0 text-cream-mute" />
+        </Link>
       </section>
 
       {/* My spending */}

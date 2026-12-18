@@ -18,8 +18,24 @@ const FILTERS: Array<{ id: Filter; label: string }> = [
   { id: 'refused', label: 'Refused' },
 ];
 
-const MINE_TYPES = new Set(['send', 'receive', 'faucet', 'card_topup', 'card_spend']);
+const MINE_TYPES = new Set([
+  'send',
+  'receive',
+  'faucet',
+  'card_topup',
+  'card_spend',
+  'savings_deposit',
+  'savings_withdraw',
+  'savings_payout',
+]);
 const KEY_TYPES = new Set(['allowance_spend', 'agent_spend']);
+/** Internal Test Dollar moves — not income or spending, so excluded from the net summary. */
+const SUMMARY_EXCLUDED_TYPES = new Set([
+  'card_topup',
+  'savings_deposit',
+  'savings_withdraw',
+  'savings_payout',
+]);
 
 export default function ActivityPage() {
   const { txs: allTxs, openReceipt, currency, profile } = useWallet();
@@ -69,8 +85,8 @@ export default function ActivityPage() {
     let moneyOut = 0;
     for (const tx of txs) {
       if (tx.status !== 'settled') continue;
-      // Card top-ups are internal moves from Kivo balance to the test card — not spending.
-      if (tx.type === 'card_topup') continue;
+      // Card top-ups and savings moves are internal transfers, not income/spending.
+      if (SUMMARY_EXCLUDED_TYPES.has(tx.type)) continue;
       const d = new Date(tx.timestamp);
       if (Number.isNaN(d.getTime()) || d.getMonth() !== month || d.getFullYear() !== year) continue;
       if (tx.amountUsd > 0) moneyIn += tx.amountUsd;
@@ -93,7 +109,7 @@ export default function ActivityPage() {
     const byKey = new Map(days.map((d) => [d.key, d]));
     for (const tx of txs) {
       if (tx.status !== 'settled' || tx.amountUsd >= 0) continue;
-      if (tx.type === 'card_topup') continue;
+      if (SUMMARY_EXCLUDED_TYPES.has(tx.type)) continue;
       const d = new Date(tx.timestamp);
       if (Number.isNaN(d.getTime())) continue;
       const day = byKey.get(`${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`);
