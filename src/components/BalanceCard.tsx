@@ -6,9 +6,11 @@ import { useWallet } from '@/context/WalletContext';
 import { CURRENCY_MAP, formatMoney, formatUsd } from '@/lib/currency';
 import { TEAL_CARD_CLASS, TealRings } from './TealCard';
 
-export default function BalanceCard() {
+export default function BalanceCard({ onAddMoney }: { onAddMoney?: () => void } = {}) {
   const { balanceUsd, currency } = useWallet();
   const info = CURRENCY_MAP[currency];
+  const addButtonClass =
+    'inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#0A241F] px-4 text-[13px] font-bold text-[#F7E08B] transition-colors hover:bg-[#0A241F]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A241F]/50';
 
   return (
     <section
@@ -38,13 +40,17 @@ export default function BalanceCard() {
               Fiber Channel
             </p>
           </div>
-          <Link
-            href="/faucet"
-            className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#0A241F] px-4 text-[13px] font-bold text-[#F7E08B] transition-colors hover:bg-[#0A241F]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A241F]/50"
-          >
-            <Plus className="h-4 w-4" strokeWidth={2.7} />
-            Add
-          </Link>
+          {onAddMoney ? (
+            <button type="button" onClick={onAddMoney} className={addButtonClass}>
+              <Plus className="h-4 w-4" strokeWidth={2.7} />
+              Add
+            </button>
+          ) : (
+            <Link href="/faucet" className={addButtonClass}>
+              <Plus className="h-4 w-4" strokeWidth={2.7} />
+              Add
+            </Link>
+          )}
         </div>
 
         <p className="mt-3 text-[10.5px] leading-relaxed text-[#0A241F]/65">

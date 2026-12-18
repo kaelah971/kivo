@@ -1,8 +1,21 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
-import { ChevronRight, CreditCard, PiggyBank, Plus, Snowflake, SlidersHorizontal, Store } from 'lucide-react';
+import {
+  ArrowDownToLine,
+  ArrowUpFromLine,
+  ChevronRight,
+  CreditCard,
+  PiggyBank,
+  Plus,
+  Snowflake,
+  SlidersHorizontal,
+  Store,
+} from 'lucide-react';
+import AddMoneySheet from '@/components/AddMoneySheet';
 import BalanceCard from '@/components/BalanceCard';
+import CashOutSheet from '@/components/CashOutSheet';
 import CurrencySelector from '@/components/CurrencySelector';
 import DependentHome from '@/components/DependentHome';
 import KivoMark from '@/components/KivoMark';
@@ -43,6 +56,9 @@ function OwnerHome() {
     shopSalesTodayCount,
   } = useWallet();
 
+  const [addMoneyOpen, setAddMoneyOpen] = useState(false);
+  const [cashOutOpen, setCashOutOpen] = useState(false);
+
   const allowances = keys.filter((k) => k.kind === 'allowance');
   const featured =
     allowances.find((k) => !k.frozen && !isKeyExpired(k)) ?? allowances[0] ?? null;
@@ -67,7 +83,42 @@ function OwnerHome() {
         </div>
       </header>
 
-      <BalanceCard />
+      <BalanceCard onAddMoney={() => setAddMoneyOpen(true)} />
+
+      {/* Money rails: Add money (receive on Fiber) + Cash out (roadmap, demo mode) */}
+      <section aria-label="Add money and cash out" className="grid grid-cols-2 gap-2.5">
+        <button
+          type="button"
+          onClick={() => setAddMoneyOpen(true)}
+          className="card relative overflow-hidden p-4 text-left transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
+        >
+          <span className="flex h-10 w-10 items-center justify-center rounded-2xl border border-mint/25 bg-mint/10 text-mint">
+            <ArrowDownToLine className="h-[18px] w-[18px]" />
+          </span>
+          <span className="mt-3 block text-[14px] font-bold text-cream">Add money</span>
+          <span className="mt-0.5 block text-[11px] leading-snug text-cream-mute">
+            Send on Fiber to your address
+          </span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setCashOutOpen(true)}
+          className="card relative overflow-hidden p-4 text-left transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
+        >
+          <span className="flex h-10 w-10 items-center justify-center rounded-2xl border border-butter/25 bg-butter/10 text-butter-300">
+            <ArrowUpFromLine className="h-[18px] w-[18px]" />
+          </span>
+          <span className="mt-3 flex items-center gap-1.5 text-[14px] font-bold text-cream">
+            Cash out
+            <span className="rounded-full border border-warn/30 bg-warn/10 px-1.5 py-px text-[8.5px] font-bold uppercase tracking-[0.08em] text-warn">
+              Soon
+            </span>
+          </span>
+          <span className="mt-0.5 block text-[11px] leading-snug text-cream-mute">
+            To your bank or mobile money
+          </span>
+        </button>
+      </section>
 
       {/* Kivo Dollar Card (test) */}
       <section aria-labelledby="dollar-card-title">
@@ -338,6 +389,9 @@ function OwnerHome() {
         Fiber channel capacity bounds total locked exposure on Nervos CKB. Kivo’s Policy Layer checks
         caps, allowlists, expiry &amp; freeze status before every Fiber payment.
       </p>
+
+      <AddMoneySheet open={addMoneyOpen} onClose={() => setAddMoneyOpen(false)} />
+      <CashOutSheet open={cashOutOpen} onClose={() => setCashOutOpen(false)} />
     </div>
   );
 }

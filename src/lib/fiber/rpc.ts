@@ -143,6 +143,14 @@ export interface FiberListChannelsResult {
 export interface FiberNewInvoiceResult {
   invoice_address: string;
   invoice?: unknown;
+  /** Echoed convenience field extracted from `invoice.data.payment_hash`. */
+  paymentHash?: string;
+}
+
+export interface FiberInvoiceStatusResult {
+  status?: string;
+  invoice?: { data?: { payment_hash?: string } };
+  invoice_address?: string;
 }
 
 export interface FiberPaymentResult {
@@ -221,7 +229,22 @@ export async function newInvoice(
   };
   const udt = params.udtTypeScript ?? config.udtTypeScript;
   if (udt) rpcParams.udt_type_script = udt;
-  return fiberRpc<FiberNewInvoiceResult>(url, 'new_invoice', [rpcParams], timeoutMs);
+  const result = await fiberRpc<FiberNewInvoiceResult>(url, 'new_invoice', [rpcParams], timeoutMs);
+  const rawHash = (result?.invoice as { data?: { payment_hash?: unknown } } | undefined)?.data
+    ?.payment_hash;
+  return {
+    ...result,
+    paymentHash: typeof rawHash === 'string' && rawHash ? rawHash : undefined,
+  };
+}
+
+/** Reads an invoice's status from the node that issued it (`Open` → `Received` → `Paid`). */
+export async function getInvoiceStatus(
+  url: string,
+  paymentHash: string,
+  timeoutMs: number,
+): Promise<FiberInvoiceStatusResult> {
+  return fiberRpc<FiberInvoiceStatusResult>(url, 'get_invoice', [{ payment_hash: paymentHash }], timeoutMs);
 }
 
 export async function sendPayment(url: string, invoice: string, timeoutMs: number): Promise<FiberPaymentResult> {

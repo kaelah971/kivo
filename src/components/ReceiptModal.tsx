@@ -78,6 +78,7 @@ export default function ReceiptModal() {
   const isSavings = isSavingsDeposit || isSavingsWithdraw || isSavingsPayout;
   const isShop = tx.type === 'shop_sale' || tx.type === 'shop_withdraw';
   const isShopWithdraw = tx.type === 'shop_withdraw';
+  const isReceive = tx.type === 'receive';
   const isSandbox = tx.mode === 'sandbox';
   const isTestCard = tx.mode === 'test' || isCard;
   const key = tx.keyId ? keys.find((k) => k.id === tx.keyId) : undefined;
@@ -153,7 +154,9 @@ export default function ReceiptModal() {
                       : 'Paid with test card'
                     : isFaucet
                       ? 'Test Dollars added'
-                      : 'Payment settled'}
+                      : isReceive
+                        ? 'Received on Fiber'
+                        : 'Payment settled'}
           </h2>
           <p
             className={cn(
@@ -230,7 +233,9 @@ export default function ReceiptModal() {
                       : 'Test card payment — simulated on your Kivo Dollar Card. No real card network, no real charge, and not a Fiber payment. Real card issuing with a licensed partner is coming soon.'
                     : isSandbox
                       ? 'Interactive Sandbox receipt — simulated for this demo. No testnet funds moved. Start local fnn nodes to settle live over Fiber Testnet.'
-                      : 'Live Fiber Testnet — settled over Fiber channels. Every value below was returned by the node.'}
+                      : isReceive
+                        ? 'Live Fiber Testnet — a one-time Fiber invoice for your wallet was paid and confirmed by the recipient node. The payment hash below is real.'
+                        : 'Live Fiber Testnet — settled over Fiber channels. Every value below was returned by the node.'}
             </span>
           </div>
         )}
@@ -262,6 +267,8 @@ export default function ReceiptModal() {
               'Customer (test sale)'
             ) : isFaucet ? (
               'Kivo Test Dollars faucet'
+            ) : isReceive ? (
+              'Another Fiber wallet (testnet)'
             ) : (
               'Owner wallet'
             )}
@@ -319,7 +326,9 @@ export default function ReceiptModal() {
                       : 'Sale check'
                     : isSavings
                       ? 'Movement'
-                      : 'Settlement'
+                      : isReceive
+                        ? 'Paid'
+                        : 'Settlement'
             }
           >
             {refused
@@ -338,7 +347,9 @@ export default function ReceiptModal() {
                       : 'Instant · test shop sale'
                     : isSavings
                       ? 'Instant · test savings'
-                      : formatLatency(tx.latencyMs)}
+                      : isReceive
+                        ? 'Paid on Fiber Testnet · confirmed by node'
+                        : formatLatency(tx.latencyMs)}
           </DetailRow>
           <DetailRow label="Routing fee">
             {refused
@@ -350,7 +361,9 @@ export default function ReceiptModal() {
                   : isSavings
                     ? '$0.00 (test savings — no fee)'
                     : `${formatUsd(tx.routingFeeUsd)}${
-                        tx.routingFeeUsd === 0 && !isFaucet && !isSandbox ? ' (measured)' : ''
+                        tx.routingFeeUsd === 0 && !isFaucet && !isSandbox && !isReceive
+                          ? ' (measured)'
+                          : ''
                       }`}
           </DetailRow>
           <DetailRow label="Timestamp">{formatDateTime(tx.timestamp)}</DetailRow>

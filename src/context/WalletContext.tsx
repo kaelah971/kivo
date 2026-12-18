@@ -293,6 +293,15 @@ export interface WalletContextValue {
   ) => Promise<SpendResult>;
   ownerSend: (amountUsd: number, payee: string, memo?: string) => Promise<SpendResult>;
   addTestDollars: (amountUsd: number) => WalletTransaction | null;
+  /**
+   * Credits the owner's Kivo balance after the recipient Fiber node confirms a
+   * receive invoice was paid (`Paid`). Idempotent per Fiber payment hash.
+   */
+  creditFiberReceive: (input: {
+    amountUsd: number;
+    paymentHash: string;
+    description?: string;
+  }) => { ok: boolean; tx?: WalletTransaction; error?: string };
 
   fiberStatus: FiberStatusResponse | null;
   fiberMode: FiberMode;
@@ -1595,6 +1604,51 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     [notify],
   );
 
+  const creditFiberReceive = useCallback(
+    (input: {
+      amountUsd: number;
+      paymentHash: string;
+      description?: string;
+    }): { ok: boolean; tx?: WalletTransaction; error?: string } => {
+      if (activeProfileRef.current.role === 'dependent') {
+        return { ok: false, error: 'Only the owner wallet can receive a Fiber payment.' };
+      }
+      const cents = round2(Number(input.amountUsd));
+      if (!Number.isFinite(cents) || cents <= 0) {
+        return { ok: false, error: 'Invalid receive amount.' };
+      }
+      if (!/^0x[0-9a-f]{64}$/i.test(input.paymentHash)) {
+        return { ok: false, error: 'Invalid Fiber payment hash.' };
+      }
+      // One Fiber invoice (payment hash) can only ever be credited once.
+      const existing = dataRef.current.txs.find(
+        (t) => t.status === 'settled' && t.paymentHash === input.paymentHash,
+      );
+      if (existing) return { ok: true, tx: existing };
+      const tx: WalletTransaction = {
+        id: makeId('tx'),
+        status: 'settled',
+        type: 'receive',
+        title: 'Received on Fiber',
+        memo: input.description?.trim().slice(0, 120) || 'Fiber Testnet payment',
+        amountUsd: cents,
+        routingFeeUsd: 0,
+        latencyMs: 0,
+        timestamp: new Date().toISOString(),
+        paymentHash: input.paymentHash,
+        mode: 'live',
+      };
+      setData((prev) => ({
+        ...prev,
+        balanceUsd: round2(prev.balanceUsd + cents),
+        txs: [tx, ...prev.txs],
+      }));
+      notify(`Received $${cents.toFixed(2)} on Fiber`);
+      return { ok: true, tx };
+    },
+    [notify],
+  );
+
   /* ---------- Kivo Dollar Card (test) + subscriptions ---------- */
 
   const issueCard = useCallback(
@@ -2722,6 +2776,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       spendWithKey,
       ownerSend,
       addTestDollars,
+      creditFiberReceive,
       fiberStatus,
       fiberMode,
       fiberLoading,
@@ -2792,6 +2847,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       spendWithKey,
       ownerSend,
       addTestDollars,
+      creditFiberReceive,
       fiberStatus,
       fiberMode,
       fiberLoading,

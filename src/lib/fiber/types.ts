@@ -113,3 +113,21 @@ export interface InvoiceApiResponse {
   sandbox: boolean;
   note?: string;
 }
+
+/** POST /api/fiber/receive — live one-time invoice on Kivo's recipient node. */
+export interface FiberReceiveInvoiceResponse {
+  mode: 'live';
+  invoice: string;
+  paymentHash: string;
+  amountUsd: number;
+  description?: string;
+  expirySeconds: number;
+  expiresAt: string;
+}
+
+/** GET /api/fiber/receive?paymentHash=0x… — invoice status from the recipient node. */
+export interface FiberReceiveStatusResponse {
+  mode: 'live';
+  status: string;
+  paid: boolean;
+}
