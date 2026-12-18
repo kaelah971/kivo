@@ -1,0 +1,273 @@
+'use client';
+
+import Link from 'next/link';
+import {
+  ChevronRight,
+  Fingerprint,
+  Lock,
+  QrCode,
+  RotateCw,
+  Server,
+  ShieldAlert,
+  SlidersHorizontal,
+} from 'lucide-react';
+import CurrencySelector from '@/components/CurrencySelector';
+import KivoMark from '@/components/KivoMark';
+import ModeBadge from '@/components/ModeBadge';
+import PageHeader from '@/components/PageHeader';
+import { useWallet } from '@/context/WalletContext';
+import { formatRuleUsd } from '@/lib/currency';
+import { cn, formatDateTime, shortHash } from '@/lib/format';
+import type { FiberNodeSummary } from '@/lib/fiber/types';
+
+function NodeStatus({ label, node }: { label: string; node: FiberNodeSummary | null | undefined }) {
+  const reachable = !!node?.reachable;
+  return (
+    <div className="flex items-start justify-between gap-3 border-b border-white/[0.06] py-3 last:border-b-0">
+      <div className="min-w-0">
+        <p className="text-[12.5px] font-bold text-cream">{label}</p>
+        {reachable ? (
+          <>
+            <p className="mt-0.5 text-[11.5px] text-cream-dim">
+              {node?.nodeName || 'fnn node'}
+              {node?.version ? ` · Fiber v${node.version}` : ''}
+            </p>
+            {node?.pubkey ? (
+              <p className="mt-0.5 truncate font-mono text-[10px] text-cream-mute">
+                {shortHash(node.pubkey, 12, 8)}
+              </p>
+            ) : null}
+            <p className="mt-0.5 text-[10.5px] text-cream-mute">
+              {node?.readyChannels ?? 0} of {node?.channelCount ?? 0} channel
+              {(node?.channelCount ?? 0) === 1 ? '' : 's'} ready · {node?.peersCount ?? 0} peer
+              {(node?.peersCount ?? 0) === 1 ? '' : 's'}
+            </p>
+          </>
+        ) : (
+          <p className="mt-0.5 text-[11.5px] leading-relaxed text-cream-mute">
+            {node?.error ? 'Not reachable on this device' : 'Not connected'}
+          </p>
+        )}
+      </div>
+      <span
+        className={cn(
+          'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-bold',
+          reachable
+            ? 'border-mint/30 bg-mint/10 text-mint'
+            : 'border-white/10 bg-white/[0.04] text-cream-mute',
+        )}
+      >
+        <span
+          className={cn('h-1.5 w-1.5 rounded-full', reachable ? 'bg-mint' : 'bg-cream-mute')}
+        />
+        {reachable ? 'Reachable' : 'Offline'}
+      </span>
+    </div>
+  );
+}
+
+export default function MePage() {
+  const {
+    authMethod,
+    passkeyInfo,
+    lock,
+    rules,
+    fiberStatus,
+    fiberMode,
+    fiberLoading,
+    refreshFiberStatus,
+    resetDemo,
+  } = useWallet();
+
+  const status = fiberStatus;
+  const checkedLabel = status?.checkedAt ? formatDateTime(status.checkedAt) : null;
+
+  return (
+    <div className="animate-fade-up">
+      <PageHeader
+        title="Me"
+        subtitle="Your passkey, display currency and Fiber status."
+        right={<ModeBadge />}
+      />
+
+      {/* Identity / passkey */}
+      <section className="card p-4">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <KivoMark className="h-11 w-11" />
+            <div className="min-w-0">
+              <p className="text-[14.5px] font-bold text-cream">Kivo Owner</p>
+              <p className="mt-0.5 text-[11.5px] text-cream-mute">
+                Passkey-secured wallet · no seed phrase
+              </p>
+            </div>
+          </div>
+          <span
+            className={cn(
+              'chip shrink-0',
+              authMethod === 'webauthn'
+                ? 'border-mint/30 bg-mint/10 text-mint'
+                : 'border-butter/25 bg-butter/10 text-butter-300',
+            )}
+          >
+            <Fingerprint className="h-3 w-3" />
+            {authMethod === 'webauthn' ? 'Face ID / Passkey' : 'Demo Passkey'}
+          </span>
+        </div>
+
+        <div className="mt-3 rounded-2xl border border-white/[0.06] bg-white/[0.03] px-3.5 py-3">
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-cream-mute">
+            Credential
+          </p>
+          {passkeyInfo?.credentialId ? (
+            <p className="mt-1 break-all font-mono text-[11px] leading-relaxed text-cream-dim">
+              {shortHash(passkeyInfo.credentialId, 22, 10)}
+            </p>
+          ) : (
+            <p className="mt-1 text-[11.5px] leading-relaxed text-cream-dim">
+              Demo session active. Use “Lock Kivo” and choose “Create Passkey &amp; Enter” to
+              register a real Face ID / Touch ID / Windows Hello passkey on this device.
+            </p>
+          )}
+          <p className="mt-1.5 text-[10.5px] leading-relaxed text-cream-mute">
+            Your passkey stays in your device or password manager. Kivo never sees a password or
+            seed phrase. Recovery roadmap: backup passkey + social guardian.
+          </p>
+        </div>
+
+        <button type="button" onClick={lock} className="btn-secondary mt-3 h-11 w-full text-[13px]">
+          <Lock className="h-4 w-4" /> Lock Kivo
+        </button>
+      </section>
+
+      {/* Currency */}
+      <section className="card mt-4 p-4">
+        <h2 className="text-[13px] font-bold text-cream">Display currency</h2>
+        <p className="mt-0.5 text-[11.5px] leading-relaxed text-cream-dim">
+          See every balance in the currency you think in. Rates are reference values for display
+          only.
+        </p>
+        <CurrencySelector variant="list" className="mt-3" />
+      </section>
+
+      {/* Wallet Rules shortcut */}
+      <Link
+        href="/me/rules"
+        className="card mt-4 flex items-center justify-between gap-3 p-4 transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
+      >
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-butter/25 bg-butter/10 text-butter-300">
+            <SlidersHorizontal className="h-[18px] w-[18px]" />
+          </span>
+          <div className="min-w-0">
+            <p className="text-[13.5px] font-bold text-cream">Wallet Rules</p>
+            <p className="mt-0.5 text-[11px] leading-relaxed text-cream-mute">
+              Max {formatRuleUsd(rules.globalMaxPerTapUsd)} / tap · weekly default{' '}
+              {formatRuleUsd(rules.defaultWeeklyAllowanceUsd)} · passkey above{' '}
+              {rules.requirePasskeyAboveUsd === 0
+                ? 'every send'
+                : formatRuleUsd(rules.requirePasskeyAboveUsd)}
+            </p>
+            {rules.panicFreezeAll ? (
+              <p className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-danger">
+                <ShieldAlert className="h-3 w-3" /> Panic Freeze is ON — all keys blocked
+              </p>
+            ) : null}
+          </div>
+        </div>
+        <ChevronRight className="h-4 w-4 shrink-0 text-cream-mute" />
+      </Link>
+
+      {/* Receive QR shortcut */}
+      <Link
+        href="/pay?tab=receive"
+        className="card-soft mt-3 flex items-center justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
+      >
+        <span className="flex min-w-0 items-center gap-3">
+          <QrCode className="h-[18px] w-[18px] shrink-0 text-cream-dim" />
+          <span className="min-w-0">
+            <span className="block text-[13px] font-bold text-cream">Your receive QR &amp; invoice</span>
+            <span className="block text-[11px] text-cream-mute">
+              Request Test Dollars with a copyable Fiber invoice
+            </span>
+          </span>
+        </span>
+        <ChevronRight className="h-4 w-4 shrink-0 text-cream-mute" />
+      </Link>
+
+      {/* Fiber Network status */}
+      <section className="card mt-4 p-4">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="flex items-center gap-2 text-[13px] font-bold text-cream">
+            <Server className="h-4 w-4 text-mint" /> Fiber Network
+          </h2>
+          <button
+            type="button"
+            onClick={() => void refreshFiberStatus()}
+            disabled={fiberLoading}
+            className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] font-bold text-cream-dim transition-colors hover:bg-white/[0.08] hover:text-cream disabled:opacity-50"
+          >
+            <RotateCw className={cn('h-3 w-3', fiberLoading && 'animate-spin')} />
+            Refresh
+          </button>
+        </div>
+
+        <div className="mt-2">
+          <NodeStatus label="Owner node (payer)" node={status?.owner} />
+          <NodeStatus label="Recipient node (payee)" node={status?.recipient} />
+        </div>
+
+        {status?.endpoints ? (
+          <div className="mt-3 space-y-1 rounded-2xl border border-white/[0.06] bg-black/25 px-3.5 py-2.5 font-mono text-[10px] leading-relaxed text-cream-mute">
+            <p>owner · {status.endpoints.owner}</p>
+            <p>recipient · {status.endpoints.recipient}</p>
+          </div>
+        ) : null}
+
+        <p
+          className={cn(
+            'mt-3 rounded-2xl border px-3.5 py-2.5 text-[11px] leading-relaxed',
+            fiberMode === 'live'
+              ? 'border-mint/25 bg-mint/10 text-[#B9F3D6]'
+              : 'border-warn/25 bg-warn/10 text-[#F0D2A5]',
+          )}
+        >
+          {fiberMode === 'live'
+            ? 'Live Fiber Testnet is active: payments settle through your local fnn nodes and receipts show the node’s real payment hash, fee and measured latency.'
+            : 'Interactive Sandbox is active: no local fnn node answered, so payments are clearly labelled simulations. Set FIBER_OWNER_RPC_URL and FIBER_RECIPIENT_RPC_URL to go live.'}
+        </p>
+        {fiberMode === 'sandbox' && status?.reason ? (
+          <p className="mt-1.5 break-words text-[10.5px] text-cream-mute">Reason: {status.reason}</p>
+        ) : null}
+        {checkedLabel ? (
+          <p className="mt-2 text-[10.5px] text-cream-mute">Last checked {checkedLabel}</p>
+        ) : null}
+      </section>
+
+      {/* Reset demo */}
+      <section className="mt-4 rounded-2xl border border-white/[0.06] bg-white/[0.02] px-4 py-3.5">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <p className="text-[12.5px] font-bold text-cream">Reset demo data</p>
+            <p className="mt-0.5 text-[11px] leading-relaxed text-cream-mute">
+              Restores the sample wallet, Sam’s allowance, rules and receipts on this device.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={resetDemo}
+            className="shrink-0 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[11.5px] font-bold text-cream-dim transition-colors hover:bg-white/[0.08] hover:text-cream"
+          >
+            Reset
+          </button>
+        </div>
+      </section>
+
+      <p className="mt-5 text-center text-[10.5px] leading-relaxed text-cream-mute">
+        Kivo v0.1 · Built for the CKBoost Fiber Network Product Hackathon
+        <br />
+        Test Dollars are demo units — not real money.
+      </p>
+    </div>
+  );
+}

@@ -1,0 +1,99 @@
+export type CurrencyCode = 'USD' | 'NGN' | 'KES' | 'IDR' | 'EUR' | 'GBP';
+export type FiberMode = 'live' | 'sandbox';
+export type KeyKind = 'allowance' | 'agent';
+
+export interface WalletRules {
+  globalMaxPerTapUsd: number; // e.g., 50.00 (hard ceiling across all keys)
+  defaultWeeklyAllowanceUsd: number; // e.g., 30.00
+  requirePasskeyAboveUsd: number; // e.g., 25.00 (prompts passkey confirm on owner sends)
+  panicFreezeAll: boolean; // One-tap emergency freeze for all issued keys
+  restrictToAllowlist: boolean; // Optional global payee restriction toggle
+  allowedPayees: string[]; // e.g., ["Campus Cafe", "Mia's Bakery", "Transit", "Bookshop"]
+}
+
+export interface SpendingKey {
+  id: string;
+  kind: KeyKind; // 'allowance' (hero) or 'agent' (secondary)
+  label: string; // e.g., "Sam (Uni Brother)" or "Claude Research Agent"
+  period: 'daily' | 'weekly';
+  periodLimitUsd: number; // e.g., 30.00
+  spentInPeriodUsd: number; // e.g., 1.50
+  maxPerTapUsd: number; // e.g., 10.00
+  expiresAt: string; // ISO date string, e.g., "2026-12-31"
+  frozen: boolean;
+  allowedPayees?: string[]; // Optional per-key payee allowlist
+  keyFingerprint: string; // Scoped credential ID (e.g., "kivo_key_9f2a...41d")
+  createdAt: string;
+}
+
+export interface WalletTransaction {
+  id: string;
+  status: 'settled' | 'refused';
+  type: 'send' | 'receive' | 'faucet' | 'allowance_spend' | 'agent_spend';
+  title: string; // e.g., "Sam -> Campus Cafe"
+  memo?: string;
+  amountUsd: number; // Negative outbound; positive inbound (balance unchanged if refused)
+  routingFeeUsd: number; // Measured routing fee from Fiber (0.00 in testnet direct channel)
+  latencyMs: number; // Actual measured ms from API call
+  timestamp: string;
+  paymentHash?: string; // Real Fiber payment_hash (settled only)
+  refusalReason?: string; // e.g., "Exceeds $10.00 max per-tap rule"
+  keyId?: string;
+  mode: FiberMode;
+}
+
+/* ---------- Fiber node / API contracts ---------- */
+
+export interface FiberNodeSummary {
+  reachable: boolean;
+  version?: string;
+  nodeName?: string;
+  pubkey?: string;
+  channelCount?: number;
+  readyChannels?: number;
+  peersCount?: number;
+  error?: string;
+}
+
+export interface FiberStatusResponse {
+  mode: FiberMode;
+  checkedAt: string;
+  owner: FiberNodeSummary | null;
+  recipient: FiberNodeSummary | null;
+  reason?: string;
+  endpoints?: {
+    owner: string;
+    recipient: string;
+  };
+}
+
+export interface SettledPaymentResponse {
+  status: 'settled';
+  mode: FiberMode;
+  paymentHash: string;
+  latencyMs: number;
+  routingFeeUsd: number;
+}
+
+export interface RefusedPaymentResponse {
+  status: 'refused';
+  reason: string;
+  ruleTriggered?: string;
+}
+
+export interface FailedPaymentResponse {
+  status: 'failed';
+  error: string;
+  paymentHash?: string;
+}
+
+export type PayApiResponse = SettledPaymentResponse | RefusedPaymentResponse | FailedPaymentResponse;
+
+export interface InvoiceApiResponse {
+  mode: FiberMode;
+  invoice: string;
+  amountUsd: number;
+  description?: string;
+  sandbox: boolean;
+  note?: string;
+}

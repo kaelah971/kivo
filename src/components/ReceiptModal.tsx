@@ -1,0 +1,258 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import {
+  Check,
+  CircleCheck,
+  Copy,
+  ShieldAlert,
+  ShieldCheck,
+  TriangleAlert,
+} from 'lucide-react';
+import { useWallet } from '@/context/WalletContext';
+import { formatMoney, formatUsd } from '@/lib/currency';
+import { formatDateTime, formatLatency } from '@/lib/format';
+import type { WalletTransaction } from '@/lib/fiber/types';
+import { Sheet } from './ui';
+import { cn } from '@/lib/format';
+
+const TYPE_LABELS: Record<WalletTransaction['type'], string> = {
+  send: 'Peer-to-peer send',
+  receive: 'Received',
+  faucet: 'Test Dollars faucet',
+  allowance_spend: 'Family allowance',
+  agent_spend: 'Agent key spend',
+};
+
+function DetailRow({
+  label,
+  children,
+  muted,
+}: {
+  label: string;
+  children: React.ReactNode;
+  muted?: boolean;
+}) {
+  return (
+    <div className="flex items-start justify-between gap-4 border-b border-white/[0.06] py-3 last:border-b-0">
+      <span className="shrink-0 pt-0.5 text-[12px] font-semibold text-cream-mute">{label}</span>
+      <span
+        className={cn(
+          'min-w-0 break-words text-right text-[12.5px] font-semibold',
+          muted ? 'text-cream-dim' : 'text-cream',
+        )}
+      >
+        {children}
+      </span>
+    </div>
+  );
+}
+
+export default function ReceiptModal() {
+  const { activeReceipt, closeReceipt, currency, keys, notify } = useWallet();
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    setCopied(false);
+  }, [activeReceipt?.id]);
+
+  if (!activeReceipt) return null;
+
+  const tx = activeReceipt;
+  const refused = tx.status === 'refused';
+  const isFaucet = tx.type === 'faucet';
+  const isSandbox = tx.mode === 'sandbox';
+  const key = tx.keyId ? keys.find((k) => k.id === tx.keyId) : undefined;
+  const payee = tx.title.includes('→')
+    ? tx.title
+        .split('→')
+        .slice(1)
+        .join('→')
+        .trim()
+    : null;
+
+  const absLabel = formatMoney(Math.abs(tx.amountUsd), currency);
+  const bigAmount = refused
+    ? `-${absLabel}`
+    : tx.amountUsd > 0
+      ? `+${absLabel}`
+      : `-${absLabel}`;
+  const usdEquivalent =
+    currency === 'USD'
+      ? `${formatUsd(Math.abs(tx.amountUsd))} Test Dollars`
+      : `${formatUsd(tx.amountUsd)} USD equivalent`;
+
+  async function copyHash() {
+    if (!tx.paymentHash) return;
+    try {
+      await navigator.clipboard.writeText(tx.paymentHash);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1600);
+    } catch {
+      notify('Could not copy hash — long-press to copy manually.');
+    }
+  }
+
+  return (
+    <Sheet open onClose={closeReceipt} title={refused ? 'Refused attempt' : 'Receipt'}>
+      <div className="pb-1 pt-1">
+        {/* Status mark */}
+        <div className="flex flex-col items-center text-center">
+          <div
+            className={cn(
+              'flex h-16 w-16 items-center justify-center rounded-full border',
+              refused
+                ? 'border-danger/30 bg-danger/10 text-danger'
+                : 'border-mint/30 bg-mint/10 text-mint',
+            )}
+          >
+            {refused ? (
+              <ShieldAlert className="h-8 w-8" strokeWidth={1.8} />
+            ) : (
+              <CircleCheck className="h-8 w-8" strokeWidth={1.8} />
+            )}
+          </div>
+          <h2 className="mt-3 text-[20px] font-bold tracking-[-0.02em] text-cream">
+            {refused
+              ? 'Blocked by Policy Layer'
+              : isFaucet
+                ? 'Test Dollars added'
+                : 'Payment settled'}
+          </h2>
+          <p
+            className={cn(
+              'tabular mt-1.5 text-[34px] font-semibold leading-none tracking-[-0.04em]',
+              refused ? 'text-cream-dim line-through decoration-danger/70' : tx.amountUsd > 0 ? 'text-mint' : 'text-cream',
+            )}
+          >
+            {bigAmount}
+          </p>
+          <p className="mt-1.5 text-[11.5px] font-medium text-cream-mute">
+            {usdEquivalent}
+            {refused ? ' · no funds moved' : ''}
+          </p>
+          <p className="mt-3 max-w-[330px] text-[13.5px] font-semibold leading-snug text-cream-dim">
+            {tx.title}
+          </p>
+          {tx.memo ? <p className="mt-0.5 text-[12px] text-cream-mute">“{tx.memo}”</p> : null}
+        </div>
+
+        {refused ? (
+          <div className="mt-4 rounded-2xl border border-danger/25 bg-danger/10 px-4 py-3">
+            <p className="flex items-start gap-2 text-[13px] font-semibold leading-relaxed text-[#FFC7C7]">
+              <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>{tx.refusalReason || 'Blocked by Kivo Policy Layer.'}</span>
+            </p>
+            <p className="mt-1.5 pl-6 text-[11.5px] leading-relaxed text-[#E9A9A9]">
+              No Fiber payment was dispatched. $0.00 moved.
+            </p>
+          </div>
+        ) : (
+          <div
+            className={cn(
+              'mt-4 flex items-start gap-2 rounded-2xl border px-4 py-3 text-[12px] leading-relaxed',
+              isSandbox
+                ? 'border-warn/25 bg-warn/10 text-[#F0D2A5]'
+                : 'border-mint/25 bg-mint/10 text-[#B9F3D6]',
+            )}
+          >
+            {isSandbox ? (
+              <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
+            ) : (
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
+            )}
+            <span>
+              {isSandbox
+                ? 'Interactive Sandbox receipt — simulated for this demo. No testnet funds moved. Start local fnn nodes to settle live over Fiber Testnet.'
+                : 'Live Fiber Testnet — settled over Fiber channels. Every value below was returned by the node.'}
+            </span>
+          </div>
+        )}
+
+        {/* Details */}
+        <div className="mt-4 rounded-2xl border border-white/[0.07] bg-white/[0.025] px-4">
+          <DetailRow label="Type">{TYPE_LABELS[tx.type]}</DetailRow>
+          <DetailRow label={key ? 'Key' : 'From'}>
+            {key ? (
+              <span>
+                {key.label}
+                <span className="mt-0.5 block font-mono text-[10.5px] font-normal text-cream-mute">
+                  {key.keyFingerprint}
+                </span>
+              </span>
+            ) : isFaucet ? (
+              'Kivo Test Dollars faucet'
+            ) : (
+              'Owner wallet'
+            )}
+          </DetailRow>
+          {payee ? <DetailRow label="Payee">{payee}</DetailRow> : null}
+          <DetailRow label="Mode">
+            <span
+              className={cn(
+                'inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-bold',
+                isSandbox
+                  ? 'border-warn/30 bg-warn/10 text-warn'
+                  : 'border-mint/30 bg-mint/10 text-mint',
+              )}
+            >
+              <span
+                className={cn('h-1.5 w-1.5 rounded-full', isSandbox ? 'bg-warn' : 'bg-mint')}
+              />
+              {isSandbox ? 'Interactive Sandbox' : 'Live Fiber Testnet'}
+            </span>
+          </DetailRow>
+          <DetailRow label={isFaucet ? 'Credited' : 'Settlement'}>
+            {refused
+              ? 'Not dispatched'
+              : isFaucet
+                ? 'Instant · demo credit'
+                : formatLatency(tx.latencyMs)}
+          </DetailRow>
+          <DetailRow label="Routing fee">
+            {refused
+              ? '—'
+              : `${formatUsd(tx.routingFeeUsd)}${
+                  tx.routingFeeUsd === 0 && !isFaucet && !isSandbox ? ' (measured)' : ''
+                }`}
+          </DetailRow>
+          <DetailRow label="Timestamp">{formatDateTime(tx.timestamp)}</DetailRow>
+        </div>
+
+        {tx.paymentHash ? (
+          <div className="mt-3 rounded-2xl border border-white/[0.07] bg-black/25 px-4 py-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-cream-mute">
+                Payment hash
+              </span>
+              <button
+                type="button"
+                onClick={copyHash}
+                className={cn(
+                  'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors',
+                  copied
+                    ? 'border-mint/40 bg-mint/10 text-mint'
+                    : 'border-white/10 bg-white/[0.04] text-cream-dim hover:bg-white/[0.08] hover:text-cream',
+                )}
+              >
+                {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+                {copied ? 'Copied' : 'Copy'}
+              </button>
+            </div>
+            <p className="mt-2 break-all font-mono text-[11.5px] leading-relaxed text-cream-dim">
+              {tx.paymentHash}
+            </p>
+          </div>
+        ) : null}
+
+        <p className="mt-3 text-center text-[10.5px] text-cream-mute">
+          Receipt ID <span className="font-mono">{tx.id}</span>
+        </p>
+
+        <button type="button" onClick={closeReceipt} className="btn-primary mt-4 h-12 w-full text-[14px]">
+          Done
+        </button>
+      </div>
+    </Sheet>
+  );
+}
