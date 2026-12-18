@@ -54,7 +54,7 @@ function InviteSummary({ invite }: { invite: InvitePayload }) {
       </div>
 
       <div className="relative mt-4 grid grid-cols-2 gap-2">
-        <div className="rounded-2xl border border-white/[0.06] bg-white/[0.03] px-3 py-2.5">
+        <div className="rounded-2xl border border-black/[0.06] bg-black/[0.035] px-3 py-2.5">
           <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-cream-mute">
             Allowance
           </p>
@@ -62,7 +62,7 @@ function InviteSummary({ invite }: { invite: InvitePayload }) {
             {formatUsd(key.periodLimitUsd)} / {key.period === 'weekly' ? 'week' : 'day'}
           </p>
         </div>
-        <div className="rounded-2xl border border-white/[0.06] bg-white/[0.03] px-3 py-2.5">
+        <div className="rounded-2xl border border-black/[0.06] bg-black/[0.035] px-3 py-2.5">
           <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-cream-mute">
             Max per tap
           </p>
@@ -79,7 +79,7 @@ function InviteSummary({ invite }: { invite: InvitePayload }) {
       <p className="relative mt-1.5 text-[11px] leading-relaxed text-cream-mute">
         {allowlist
           ? `Can pay: ${allowlist}. Anything else is refused before a Fiber payment is sent.`
-          : 'No payee allowlist is set — spending is bounded by the cap, max per tap, expiry and freeze status.'}
+          : 'No payee allowlist is set, spending is bounded by the cap, max per tap, expiry and freeze status.'}
       </p>
     </section>
   );
@@ -207,7 +207,7 @@ function JoinContent() {
       {error ? (
         <div
           role="alert"
-          className="mt-4 flex items-start gap-2.5 rounded-2xl border border-danger/30 bg-danger/10 px-3.5 py-3 text-[12.5px] leading-relaxed text-[#FFC7C7]"
+          className="mt-4 flex items-start gap-2.5 rounded-2xl border border-danger/30 bg-danger/10 px-3.5 py-3 text-[12.5px] leading-relaxed text-[#B91C1C]"
         >
           <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{error}</span>
@@ -241,7 +241,7 @@ function JoinContent() {
               </h2>
               <p className="mt-1 text-[11.5px] leading-relaxed text-cream-dim">
                 Open {familyName}’s allowance wallet from the shared household ledger. You’ll only
-                be able to scan and pay inside this key’s caps, allowlist and expiry — the owner
+                be able to scan and pay inside this key’s caps, allowlist and expiry, the owner
                 balance stays in the owner wallet.
               </p>
             </div>
@@ -298,7 +298,7 @@ function JoinContent() {
               <p className="mt-1 text-[11.5px] leading-relaxed text-cream-dim">
                 This invite isn’t part of the wallet saved here, so it can’t be added to this
                 browser. Open the link on a device without a Kivo wallet to create {familyName}’s
-                own scoped allowance wallet — or open it from {invite.ownerName}’s browser.
+                own scoped allowance wallet, or open it from {invite.ownerName}’s browser.
               </p>
             </div>
           </div>
@@ -321,7 +321,7 @@ function JoinContent() {
             from {invite.ownerName} and never holds their balance.
           </p>
 
-          <div className="mt-4 flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5">
+          <div className="mt-4 flex items-center gap-3 rounded-2xl border border-black/[0.08] bg-black/[0.035] px-3.5 py-2.5">
             <span
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[12px] font-extrabold"
               style={{
@@ -362,7 +362,7 @@ function JoinContent() {
                       'inline-flex items-center justify-center gap-1.5 rounded-full border px-2 py-2 text-[12px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60',
                       active
                         ? 'border-butter bg-butter text-[#211905]'
-                        : 'border-white/10 bg-white/[0.04] text-cream-dim hover:bg-white/[0.07] hover:text-cream',
+                        : 'border-black/[0.08] bg-black/[0.045] text-cream-dim hover:bg-black/[0.065] hover:text-cream',
                     )}
                   >
                     <span className="tabular">{c.symbol}</span>
@@ -388,7 +388,7 @@ function JoinContent() {
 
           <p className="mt-3 text-[10.5px] leading-relaxed text-cream-mute">
             Your passkey stays on this device or password manager. Kivo enforces your allowance
-            caps, expiry and allowlist on this device before every Fiber payment — refusing
+            caps, expiry and allowlist on this device before every Fiber payment, refusing
             anything outside them.
           </p>
         </form>
@@ -397,7 +397,7 @@ function JoinContent() {
       <p className="mt-4 flex items-start gap-2 px-1 text-[10.5px] leading-relaxed text-cream-mute">
         <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-mint" />
         <span>
-          The invite carries only this key’s public rules — never {invite.ownerName}’s balance,
+          The invite carries only this key’s public rules, never {invite.ownerName}’s balance,
           other keys or passkey. Test Dollars are demo USD units.
         </span>
       </p>

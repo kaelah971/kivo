@@ -48,7 +48,7 @@ export default function CurrencySelector({
                 'flex items-center justify-between gap-2 rounded-2xl border px-3.5 py-3 text-left transition-all active:scale-[0.98]',
                 active
                   ? 'border-butter/60 bg-butter/10'
-                  : 'border-white/[0.07] bg-white/[0.03] hover:bg-white/[0.06]',
+                  : 'border-black/[0.08] bg-white hover:bg-black/[0.04]',
               )}
             >
               <span className="min-w-0">
@@ -58,7 +58,7 @@ export default function CurrencySelector({
               <span
                 className={cn(
                   'flex h-5 w-5 shrink-0 items-center justify-center rounded-full border',
-                  active ? 'border-butter bg-butter text-[#211905]' : 'border-white/15 text-transparent',
+                  active ? 'border-butter bg-butter text-[#211905]' : 'border-black/15 text-transparent',
                 )}
               >
                 <Check className="h-3 w-3" strokeWidth={3} />
@@ -80,7 +80,7 @@ export default function CurrencySelector({
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={`Display currency: ${current.code}. Tap to change.`}
-        className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.05] px-3 py-1.5 text-[12px] font-bold text-cream transition-colors hover:bg-white/[0.09]"
+        className="inline-flex items-center gap-1 rounded-full border border-black/[0.08] bg-white/80 px-2.5 py-1.5 text-[11.5px] font-extrabold text-cream shadow-[0_6px_16px_-10px_rgba(70,45,10,0.35)] transition-colors hover:bg-white"
       >
         <span className="text-cream-dim">{current.symbol}</span>
         {current.code}
@@ -91,7 +91,7 @@ export default function CurrencySelector({
 
       {open ? (
         <div
-          className="absolute right-0 top-full z-50 mt-2 w-64 animate-pop-in overflow-hidden rounded-3xl border border-white/10 bg-[#101814] p-1.5 shadow-card"
+          className="absolute right-0 top-full z-50 mt-2 w-64 animate-pop-in overflow-hidden rounded-3xl border border-black/[0.08] bg-white p-1.5 shadow-card"
           role="listbox"
           aria-label="Display currency"
         >
@@ -112,11 +112,11 @@ export default function CurrencySelector({
                 }}
                 className={cn(
                   'flex w-full items-center justify-between gap-2 rounded-2xl px-3 py-2.5 text-left transition-colors',
-                  active ? 'bg-butter/10' : 'hover:bg-white/[0.05]',
+                  active ? 'bg-butter/25' : 'hover:bg-black/[0.04]',
                 )}
               >
                 <span className="flex items-center gap-2.5">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/[0.05] text-[13px] font-bold text-cream-dim">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-black/[0.05] text-[13px] font-bold text-cream-dim">
                     {c.symbol}
                   </span>
                   <span>
@@ -126,7 +126,7 @@ export default function CurrencySelector({
                     </span>
                   </span>
                 </span>
-                {active ? <Check className="h-4 w-4 text-butter" /> : null}
+                {active ? <Check className="h-4 w-4 text-butter-300" /> : null}
               </button>
             );
           })}

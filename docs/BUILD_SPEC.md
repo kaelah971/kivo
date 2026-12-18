@@ -1,4 +1,4 @@
-# Kivo — Complete Coding Agent Build Spec (v2: Allowances, Keys & Wallet Rules)
+# Kivo, Complete Coding Agent Build Spec (v2: Allowances, Keys & Wallet Rules)
 
 > **Instructions for Coding Agent:** Build **Kivo**, a mobile-first Next.js 15 (App Router, TypeScript, Tailwind CSS) consumer allowance wallet powered by Nervos Fiber Network. Render inside a centered `max-w-[430px]` dark fintech shell on desktop (full-bleed on mobile). Ensure **zero broken routes**, real **Policy Layer refusal testing**, and honest **Live Fiber Testnet vs. Interactive Sandbox** disclosure.
 
@@ -178,9 +178,9 @@ export function evaluateKeySpendPolicy(params: {
 4. **Active Allowances Preview**: Shows Sam's card (`$28.50 left of $30.00 this week`) with a quick link to `/keys` and a subtle **"Wallet Rules"** shortcut -> `/me/rules`.
 5. **Recent Activity**: Last 3 transactions (both settled green checks and refused red shields) -> tap to open `ReceiptModal`.
 
-### B. Keys (`/keys`) — The Hero Screen
+### B. Keys (`/keys`), The Hero Screen
 - Top CTA buttons: **`+ Give an Allowance`** (primary coral) and **`+ New Agent Key`** (subtle secondary).
-- Pre-seed **1 sample Allowance Key** (`Sam (Uni Brother)` — `$30/week`, `$10 max per tap`, expires `2026-12-31`, active) so a judge can test immediately without form fatigue, while also letting them create new keys.
+- Pre-seed **1 sample Allowance Key** (`Sam (Uni Brother)`, `$30/week`, `$10 max per tap`, expires `2026-12-31`, active) so a judge can test immediately without form fatigue, while also letting them create new keys.
 - **Interactive Dependent Spend Tester** directly inside each `KeyCard`:
   - Quick preset buttons for effortless 10-second judging:
     - `Spend $1.50 (Lunch)` -> **Succeeds**, calls `/api/fiber/pay`, opens `ReceiptModal` with real measured latency & payment hash.
@@ -201,7 +201,7 @@ export function evaluateKeySpendPolicy(params: {
 ### D. Fiber JSON-RPC Integration (`src/lib/fiber/rpc.ts`)
 - Reads `FIBER_OWNER_RPC_URL` (`http://127.0.0.1:8227`) and `FIBER_RECIPIENT_RPC_URL` (`http://127.0.0.1:8228`) with a **2-second abort timeout**.
 - In `POST /api/fiber/pay`:
-  1. First executes `evaluateKeySpendPolicy(...)` if `keyId` is supplied. If denied, returns `403` with `{ status: 'refused', reason, ruleTriggered }` — **no RPC call is made**.
+  1. First executes `evaluateKeySpendPolicy(...)` if `keyId` is supplied. If denied, returns `403` with `{ status: 'refused', reason, ruleTriggered }`, **no RPC call is made**.
   2. Records `const start = Date.now()`.
   3. If live `fnn` nodes are reachable: calls `new_invoice` on Recipient node (currency `Fibt`, hex amount) -> `send_payment` on Owner node -> returns `{ status: 'settled', mode: 'live', paymentHash, latencyMs: Date.now() - start, routingFeeUsd }`.
   4. If unreachable (e.g., on Vercel): runs `sandbox.settlePayment(...)` and returns `{ status: 'settled', mode: 'sandbox', paymentHash, latencyMs, routingFeeUsd: 0 }`.

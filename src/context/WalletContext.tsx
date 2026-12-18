@@ -47,6 +47,7 @@ import {
 } from '@/lib/shop';
 import { generateFiberAddress, isValidFiberAddress } from '@/lib/address';
 import { DEMO_SEED_CONTACTS, accountLast4, sanitizeCorridor } from '@/lib/corridor';
+import { isValidSticker } from '@/lib/stickers';
 import { shortName } from '@/lib/format';
 import {
   createPasskey,
@@ -154,15 +155,17 @@ interface WalletData {
   mode: WalletMode;
   /** True for a device booted from an invite link: a scoped allowance wallet with no owner view. */
   standalone: boolean;
-  /** Kivo Dollar Card (test) — null until the owner runs the test ID check. */
+  /** Kivo Dollar Card (test), null until the owner runs the test ID check. */
   card: DollarCard | null;
   subscriptions: CardSubscription[];
   /** Personal + Family savings pots with simulated test yield. */
   savings: SavingsState;
-  /** Kivo Shop (test) — owner shop with limits + optional paired helper key. */
+  /** Kivo Shop (test), owner shop with limits + optional paired helper key. */
   shop: ShopState | null;
   /** Recipients saved by the owner (bank / mobile money details). Demo wallet gets seeded contacts. */
   contacts: SavedContact[];
+  /** Playful avatar sticker chosen on Home (optional, validated against STICKERS). */
+  sticker?: string;
 }
 
 /** Input for saving or updating a recipient contact. */
@@ -195,6 +198,9 @@ export interface WalletContextValue {
   isDemo: boolean;
   isStandalone: boolean;
   ownerName: string;
+  /** Playful avatar sticker picked on Home (null until chosen). */
+  sticker: string | null;
+  setSticker: (sticker: string) => void;
   walletAddress: string;
   walletCreatedAt: string;
   profile: ProfileView;
@@ -952,6 +958,7 @@ function normalizeData(raw: unknown, fallbackMode: WalletMode): WalletData | nul
     savings: normalizeSavings(r.savings),
     shop: normalizeShop(r.shop),
     contacts: normalizeContacts(r.contacts),
+    sticker: isValidSticker(r.sticker) ? r.sticker : undefined,
   };
 }
 
@@ -974,7 +981,7 @@ function writeWallet(data: WalletData): void {
       JSON.stringify({ version: STORAGE_VERSION, data }),
     );
   } catch {
-    /* storage full / unavailable — keep in-memory state */
+    /* storage full / unavailable, keep in-memory state */
   }
 }
 
@@ -1473,7 +1480,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         ...prev,
         keys: prev.keys.map((k) => (k.id === keyId ? { ...k, frozen } : k)),
       }));
-      notify(frozen ? 'Key frozen — spending blocked' : 'Key unfrozen — spending restored');
+      notify(frozen ? 'Key frozen, spending blocked' : 'Key unfrozen, spending restored');
     },
     [notify],
   );
@@ -1533,6 +1540,15 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       if (!existing) return;
       setData((prev) => ({ ...prev, contacts: prev.contacts.filter((c) => c.id !== contactId) }));
       notify(`${existing.name} removed from contacts`);
+    },
+    [notify],
+  );
+
+  const setSticker = useCallback(
+    (sticker: string) => {
+      if (!isValidSticker(sticker)) return;
+      setData((prev) => ({ ...prev, sticker }));
+      notify('Sticker updated');
     },
     [notify],
   );
@@ -1782,7 +1798,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const addTestDollars = useCallback(
     (amountUsd: number): WalletTransaction | null => {
       if (activeProfileRef.current.role === 'dependent') {
-        notify('Allowance wallets can’t add Test Dollars — switch to the owner wallet.');
+        notify('Allowance wallets can’t add Test Dollars, switch to the owner wallet.');
         return null;
       }
       const cents = round2(Math.max(0.01, amountUsd));
@@ -1865,7 +1881,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       if (dataRef.current.card) {
         return { ok: false, error: 'You already have a Kivo Dollar Card.' };
       }
-      // Simulated "One ID check" step — no real KYC or issuer is involved.
+      // Simulated "One ID check" step, no real KYC or issuer is involved.
       await new Promise((resolve) => window.setTimeout(resolve, 700));
       if (dataRef.current.card) {
         return { ok: false, error: 'You already have a Kivo Dollar Card.' };
@@ -1951,7 +1967,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       if (activeProfileRef.current.role === 'dependent') return;
       if (!dataRef.current.card) return;
       setData((prev) => (prev.card ? { ...prev, card: { ...prev.card, frozen } } : prev));
-      notify(frozen ? 'Card frozen — payments blocked' : 'Card unfrozen — payments restored');
+      notify(frozen ? 'Card frozen, payments blocked' : 'Card unfrozen, payments restored');
     },
     [notify],
   );
@@ -1988,12 +2004,12 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
       let refusalReason: string | null = null;
       if (card.frozen) {
-        refusalReason = 'Blocked: Kivo Dollar Card is frozen — unfreeze it in one tap.';
+        refusalReason = 'Blocked: Kivo Dollar Card is frozen, unfreeze it in one tap.';
       } else if (round2(spentToday + amount) > card.dailyLimitUsd) {
         const left = Math.max(0, round2(card.dailyLimitUsd - spentToday));
         refusalReason = `Blocked: Exceeds your ${formatUsd(card.dailyLimitUsd)} daily card limit (${formatUsd(left)} left today).`;
       } else if (card.balanceUsd < amount) {
-        refusalReason = `Blocked: Card balance is too low (${formatUsd(card.balanceUsd)} available) — top up from Kivo balance.`;
+        refusalReason = `Blocked: Card balance is too low (${formatUsd(card.balanceUsd)} available), top up from Kivo balance.`;
       }
 
       if (refusalReason) {
@@ -2314,7 +2330,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     }
     const available = round2(current.savings.family.balanceUsd);
     if (available <= 0) {
-      return { ok: false, error: 'Family savings is empty — save something first.' };
+      return { ok: false, error: 'Family savings is empty, save something first.' };
     }
     const release = Math.min(round2(plan.amountUsd), available);
     if (release <= 0) {
@@ -2364,7 +2380,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       const current = accrueSavingsData(dataRef.current, now);
       const bucket = current.savings[scope];
       if (bucket.balanceUsd <= 0) {
-        return { ok: false, error: 'Save some Test Dollars first — yield is earned on your savings balance.' };
+        return { ok: false, error: 'Save some Test Dollars first, yield is earned on your savings balance.' };
       }
       const earn =
         bucket.balanceUsd * (SAVINGS_TEST_APY_PCT / 100) * ((safeDays * SAVINGS_DAY_MS) / SAVINGS_YEAR_MS);
@@ -2494,7 +2510,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       const current = dataRef.current;
       if (!current.shop) return;
       setData({ ...current, shop: { ...current.shop, paused } });
-      notify(paused ? 'Shop paused — charging blocked' : 'Shop reopened — charging restored');
+      notify(paused ? 'Shop paused, charging blocked' : 'Shop reopened, charging restored');
     },
     [notify],
   );
@@ -2664,7 +2680,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       }
       if (Date.now() > new Date(pending.expiresAt).getTime()) {
         setData({ ...current, shop: { ...shop, pendingPairing: null } });
-        return { ok: false, error: 'That code expired — ask the owner for a new code.' };
+        return { ok: false, error: 'That code expired, ask the owner for a new code.' };
       }
       if (pending.keyId !== active.keyId) {
         return {
@@ -2694,7 +2710,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
           pendingPairing: null,
         },
       });
-      notify(`${pending.name} paired — till ready`);
+      notify(`${pending.name} paired, till ready`);
       return { ok: true, terminalId: terminal.id };
     },
     [notify],
@@ -2712,7 +2728,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
           terminals: current.shop.terminals.filter((t) => t.id !== terminalId),
         },
       });
-      notify('Terminal removed — access revoked instantly');
+      notify('Terminal removed, access revoked instantly');
     },
     [notify],
   );
@@ -2747,7 +2763,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
       let refusalReason: string | null = null;
       if (shop.paused) {
-        refusalReason = `Blocked: ${shop.name} is paused — reopen the shop to take payments.`;
+        refusalReason = `Blocked: ${shop.name} is paused, reopen the shop to take payments.`;
       } else if (amount > shop.perSaleLimitUsd) {
         refusalReason = `Blocked: Exceeds shop’s ${formatUsd(shop.perSaleLimitUsd)} per-sale limit.`;
       } else if (round2(spentToday + amount) > shop.dailyLimitUsd) {
@@ -2827,7 +2843,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       }
       const available = round2(shop.balanceUsd);
       if (available <= 0) {
-        return { ok: false, error: 'Shop balance is empty — take a payment first.' };
+        return { ok: false, error: 'Shop balance is empty, take a payment first.' };
       }
       if (cents > available) {
         return { ok: false, error: `You can withdraw up to ${formatUsd(available)} from the shop balance.` };
@@ -2916,6 +2932,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       isDemo: data.mode === 'demo',
       isStandalone: Boolean(data.standalone),
       ownerName: data.ownerName,
+      sticker: data.sticker ?? null,
+      setSticker,
       walletAddress: data.address,
       walletCreatedAt: data.createdAt,
       profile,
@@ -3060,6 +3078,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       addContact,
       updateContact,
       removeContact,
+      setSticker,
       creditFiberReceive,
       fiberStatus,
       fiberMode,

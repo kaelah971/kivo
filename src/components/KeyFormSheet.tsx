@@ -114,7 +114,7 @@ export default function KeyFormSheet({
           <p className="mt-1.5 text-[12.5px] leading-relaxed text-cream-dim">
             {isAllowance
               ? 'They can spend inside these rules. Anything outside is refused by Kivo’s Policy Layer before a Fiber payment is sent.'
-              : 'Same Policy Layer, same ledger. The agent only ever holds a scoped credential — never your wallet.'}
+              : 'Same Policy Layer, same ledger. The agent only ever holds a scoped credential, never your wallet.'}
           </p>
         </div>
 
@@ -139,7 +139,7 @@ export default function KeyFormSheet({
             <div
               role="group"
               aria-label="Cap period"
-              className="grid grid-cols-2 gap-1 rounded-2xl border border-white/10 bg-white/[0.04] p-1"
+              className="grid grid-cols-2 gap-1 rounded-2xl border border-black/[0.08] bg-black/[0.045] p-1"
             >
               {(['daily', 'weekly'] as const).map((option) => {
                 const active = period === option;
@@ -151,7 +151,7 @@ export default function KeyFormSheet({
                     onClick={() => setPeriod(option)}
                     className={cn(
                       'rounded-xl px-2 py-2 text-[12.5px] font-bold capitalize transition-colors',
-                      active ? 'bg-butter text-[#211905]' : 'text-cream-dim hover:bg-white/[0.05]',
+                      active ? 'bg-butter text-[#211905]' : 'text-cream-dim hover:bg-black/[0.05]',
                     )}
                   >
                     {option}
@@ -215,7 +215,7 @@ export default function KeyFormSheet({
         </div>
 
         {previewValid ? (
-          <div className="flex items-start gap-2.5 rounded-2xl border border-white/[0.07] bg-white/[0.03] px-3.5 py-3 text-[12px] leading-relaxed text-cream-dim">
+          <div className="flex items-start gap-2.5 rounded-2xl border border-black/[0.07] bg-black/[0.035] px-3.5 py-3 text-[12px] leading-relaxed text-cream-dim">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-mint" />
             <span>
               <span className="font-bold text-cream">
@@ -238,7 +238,7 @@ export default function KeyFormSheet({
         {error ? (
           <div
             role="alert"
-            className="rounded-2xl border border-danger/30 bg-danger/10 px-3.5 py-2.5 text-[12.5px] font-semibold leading-relaxed text-[#FFC7C7]"
+            className="rounded-2xl border border-danger/30 bg-danger/10 px-3.5 py-2.5 text-[12.5px] font-semibold leading-relaxed text-[#B91C1C]"
           >
             {error}
           </div>

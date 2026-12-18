@@ -19,7 +19,7 @@ export interface PolicyCheckResult {
  *
  * Runs in BOTH the UI (for instant explanation) and /api/fiber/pay (before any
  * Fiber payment is dispatched). A Fiber channel bounds total locked exposure on
- * Nervos CKB — it does NOT enforce weekly caps, per-tap limits, expiry, or
+ * Nervos CKB, it does NOT enforce weekly caps, per-tap limits, expiry, or
  * freeze status. Kivo's Policy Layer enforces those rules before dispatching a
  * payment, and refuses without moving any funds.
  */

@@ -1,4 +1,4 @@
-# Kivo — Product & Technical Requirements Document (PRD + TRD)
+# Kivo, Product & Technical Requirements Document (PRD + TRD)
 
 ## 1. Product Requirements (PRD)
 
@@ -25,7 +25,7 @@ Kivo strictly separates **on-chain/channel exposure bounds** from **application-
 ```text
 [Kivo Mobile-First Next.js UI]
         │
-        ├──► WebAuthn Passkey (Face ID / Touch ID / Windows Hello — secp256r1)
+        ├──► WebAuthn Passkey (Face ID / Touch ID / Windows Hello, secp256r1)
         │
         └──► Policy Enforcement Layer (src/lib/policy.ts + /api/fiber/pay)
                    │  Checks BEFORE any Fiber payment is dispatched:

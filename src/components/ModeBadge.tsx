@@ -10,7 +10,7 @@ export default function ModeBadge({ className }: { className?: string }) {
     return (
       <span
         className={cn(
-          'inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[10.5px] font-bold tracking-wide text-cream-dim',
+          'inline-flex items-center gap-1.5 rounded-full border border-black/[0.08] bg-black/[0.045] px-2.5 py-1 text-[10.5px] font-bold tracking-wide text-cream-dim',
           className,
         )}
         title="Checking Fiber node status…"
@@ -31,8 +31,8 @@ export default function ModeBadge({ className }: { className?: string }) {
       )}
       title={
         live
-          ? 'Connected to a local Fiber testnet node — payments settle over Fiber.'
-          : 'No local fnn node reachable — payments run in the clearly-labelled Interactive Sandbox.'
+          ? 'Connected to a local Fiber testnet node, payments settle over Fiber.'
+          : 'No local fnn node reachable, payments run in the clearly-labelled Interactive Sandbox.'
       }
     >
       <span

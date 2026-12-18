@@ -1,5 +1,5 @@
 /**
- * Kivo Shop — a family-run test shop for the Kivo wallet.
+ * Kivo Shop, a family-run test shop for the Kivo wallet.
  *
  * Families often help run a business for someone who is abroad or busy. A
  * Kivo Shop lets a paired helper take payments on the shop owner's device
@@ -79,7 +79,7 @@ export interface ShopState {
   pendingPairing: PendingPairing | null;
   /** Stall (menu on a link/QR) has been opened. */
   stallOpen: boolean;
-  /** Shop's own balance (Test Dollars) — till sales credit this; owner withdraws to main Kivo balance. */
+  /** Shop's own balance (Test Dollars), till sales credit this; owner withdraws to main Kivo balance. */
   balanceUsd: number;
   /** Fiber-style test wallet address for this shop (shown with QR + copy). */
   address: string;

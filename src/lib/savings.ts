@@ -1,5 +1,5 @@
 /**
- * Savings — Personal & Family pots with simulated test yield.
+ * Savings, Personal & Family pots with simulated test yield.
  *
  * Yield is a simulated test rate inspired by the reference concept ("about
  * 1.2% a year lately"): it changes, it is not a promise, and no real yield is
@@ -146,7 +146,7 @@ export function projectedYield(balanceUsd: number, days: number = SAVINGS_FAST_F
   return balanceUsd * (SAVINGS_TEST_APY_PCT / 100) * (days / 365);
 }
 
-/** 7-day equivalent at today's test rate — used for the "what it paid lately" hint. */
+/** 7-day equivalent at today's test rate, used for the "what it paid lately" hint. */
 export function sevenDayEquivalent(balanceUsd: number): number {
   return projectedYield(balanceUsd, 7);
 }

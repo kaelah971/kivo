@@ -5,7 +5,7 @@ export interface AvatarColors {
   fg: string;
 }
 
-/** Pastel avatar pairs — no coral/orange; butter-cream leads the palette. */
+/** Pastel avatar pairs, no coral/orange; butter-cream leads the palette. */
 export const AVATAR_PALETTE: AvatarColors[] = [
   { bg: '#F9E7A4', fg: '#4A3905' }, // butter cream
   { bg: '#C9E4FF', fg: '#0C2F52' }, // sky
@@ -109,7 +109,7 @@ export function periodLabel(key: Pick<SpendingKey, 'period'>): string {
 
 /** Human label for the fee label in a receipt. */
 export function formatLatency(ms: number): string {
-  if (!Number.isFinite(ms) || ms <= 0) return '—';
+  if (!Number.isFinite(ms) || ms <= 0) return '-';
   if (ms < 1000) return `${Math.round(ms)} ms`;
   return `${(ms / 1000).toFixed(2)} s`;
 }

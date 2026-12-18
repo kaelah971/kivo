@@ -2,14 +2,14 @@ import type { CurrencyCode } from './fiber/types';
 import { CURRENCY_MAP, round2 } from './currency';
 
 /**
- * Kivo Codes — self-describing payment requests shared as QR codes or links.
+ * Kivo Codes, self-describing payment requests shared as QR codes or links.
  *
  *   https://kivo.app/pay?to=Campus%20Cafe&amount=1.50&memo=Lunch&ref=campus-cafe
  *   https://kivo.app/pay?to=Sam&amount=10.00&memo=Textbooks&cur=NGN&local=16000
  *
  * A Kivo Code carries only the request (payee, amount, memo). Optional `cur` +
  * `local` record the local currency the requester asked in (reference-rate
- * display only — `amount` in Test Dollars is always what settles). When the
+ * display only, `amount` in Test Dollars is always what settles). When the
  * payer confirms, Kivo runs the Policy Layer and settles through Fiber (fresh
  * invoice on the recipient node in Live mode, or the labelled Interactive
  * Sandbox).
@@ -104,7 +104,7 @@ export function parseKivoCode(raw: string): KivoCodeParseResult {
     return { ok: false, error: 'That isn’t a Kivo Code link.' };
   }
   if (!/\/pay\/?$/i.test(url.pathname)) {
-    return { ok: false, error: 'That QR isn’t a Kivo Code — expected a Kivo /pay link.' };
+    return { ok: false, error: 'That QR isn’t a Kivo Code, expected a Kivo /pay link.' };
   }
 
   const payee = (url.searchParams.get('to') ?? '').trim();
@@ -122,7 +122,7 @@ export function parseKivoCode(raw: string): KivoCodeParseResult {
   if (amount > MAX_KIVO_CODE_USD) {
     return {
       ok: false,
-      error: `This Kivo Code asks for more than $${MAX_KIVO_CODE_USD.toLocaleString()} — not opening it.`,
+      error: `This Kivo Code asks for more than $${MAX_KIVO_CODE_USD.toLocaleString()}, not opening it.`,
     };
   }
 

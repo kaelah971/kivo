@@ -136,7 +136,7 @@ export default function KeyCard({ spendingKey }: { spendingKey: SpendingKey }) {
     <article
       className={cn(
         'relative overflow-hidden rounded-[26px] border bg-surface p-4 shadow-card transition-colors',
-        frozen || expired ? 'border-white/[0.07]' : 'border-white/[0.09]',
+        frozen || expired ? 'border-black/[0.07]' : 'border-black/[0.08]',
       )}
       aria-label={`${spendingKey.label} spending key`}
     >
@@ -204,7 +204,7 @@ export default function KeyCard({ spendingKey }: { spendingKey: SpendingKey }) {
           </p>
         </div>
         <div
-          className="mt-2 h-2 overflow-hidden rounded-full bg-white/[0.07]"
+          className="mt-2 h-2 overflow-hidden rounded-full bg-black/[0.065]"
           role="progressbar"
           aria-valuemin={0}
           aria-valuemax={spendingKey.periodLimitUsd}
@@ -238,7 +238,7 @@ export default function KeyCard({ spendingKey }: { spendingKey: SpendingKey }) {
           'mt-3.5 flex items-center justify-between gap-3 rounded-2xl border px-3.5 py-2.5',
           frozen
             ? 'border-warn/25 bg-warn/10'
-            : 'border-white/[0.06] bg-white/[0.03]',
+            : 'border-black/[0.06] bg-black/[0.035]',
         )}
       >
         <div>
@@ -248,7 +248,7 @@ export default function KeyCard({ spendingKey }: { spendingKey: SpendingKey }) {
           </p>
           <p className="mt-0.5 text-[10.5px] leading-snug text-cream-mute">
             {frozen
-              ? 'Frozen in Kivo — every spend is refused instantly.'
+              ? 'Frozen in Kivo, every spend is refused instantly.'
               : 'One tap blocks the very next spend.'}
           </p>
         </div>
@@ -286,7 +286,7 @@ export default function KeyCard({ spendingKey }: { spendingKey: SpendingKey }) {
       ) : null}
 
       {/* Spend tester */}
-      <div className="mt-3.5 rounded-2xl border border-white/[0.07] bg-black/25 p-3.5">
+      <div className="mt-3.5 rounded-2xl border border-black/[0.07] bg-black/[0.04] p-3.5">
         <div className="flex items-center justify-between gap-2">
           <p className="flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-[0.15em] text-cream-mute">
             <Zap className="h-3.5 w-3.5 text-butter-300" />
@@ -315,7 +315,7 @@ export default function KeyCard({ spendingKey }: { spendingKey: SpendingKey }) {
                 <span
                   className={cn(
                     'flex items-center gap-1.5 text-[13px] font-bold',
-                    go ? 'text-mint' : 'text-[#FFB4B4]',
+                    go ? 'text-mint' : 'text-[#B91C1C]',
                   )}
                 >
                   {isPending ? (
@@ -330,7 +330,7 @@ export default function KeyCard({ spendingKey }: { spendingKey: SpendingKey }) {
                 <span
                   className={cn(
                     'mt-0.5 block text-[10.5px] font-medium',
-                    go ? 'text-mint/70' : 'text-[#E4A0A0]',
+                    go ? 'text-mint/70' : 'text-[#991B1B]',
                   )}
                 >
                   {preset.hint}
@@ -367,7 +367,7 @@ export default function KeyCard({ spendingKey }: { spendingKey: SpendingKey }) {
           type="button"
           disabled={busy}
           onClick={handleCustom}
-          className="btn-secondary mt-2 h-10 w-full border-white/[0.08] text-[12.5px]"
+          className="btn-secondary mt-2 h-10 w-full border-black/[0.08] text-[12.5px]"
         >
           {pending === 'custom' ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -379,7 +379,7 @@ export default function KeyCard({ spendingKey }: { spendingKey: SpendingKey }) {
 
         {isAllowance && allowedTouches > 0 && !rules.panicFreezeAll ? (
           <p className="mt-2.5 text-[10.5px] leading-relaxed text-cream-mute">
-            Allowlist rule is on — try{' '}
+            Allowlist rule is on, try{' '}
             <button
               type="button"
               className="font-semibold text-cream-dim underline decoration-dotted underline-offset-2 hover:text-cream"
@@ -406,10 +406,10 @@ export default function KeyCard({ spendingKey }: { spendingKey: SpendingKey }) {
             className={cn(
               'mt-3 flex items-start gap-2 rounded-xl border px-3 py-2.5 text-[12px] font-semibold leading-relaxed',
               outcome.kind === 'refused'
-                ? 'border-danger/30 bg-danger/10 text-[#FFC7C7]'
+                ? 'border-danger/30 bg-danger/10 text-[#B91C1C]'
                 : outcome.kind === 'settled'
-                  ? 'border-mint/25 bg-mint/10 text-[#B9F3D6]'
-                  : 'border-warn/25 bg-warn/10 text-[#F0D2A5]',
+                  ? 'border-mint/25 bg-mint/10 text-[#166534]'
+                  : 'border-warn/25 bg-warn/10 text-[#92400E]',
             )}
           >
             {outcome.kind === 'refused' ? (
@@ -427,7 +427,7 @@ export default function KeyCard({ spendingKey }: { spendingKey: SpendingKey }) {
       {rules.panicFreezeAll ? (
         <p className="mt-2.5 flex items-start gap-1.5 text-[11px] font-semibold leading-relaxed text-warn">
           <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          Panic Freeze is ON in Wallet Rules — every key is blocked right now.
+          Panic Freeze is ON in Wallet Rules, every key is blocked right now.
         </p>
       ) : null}
 

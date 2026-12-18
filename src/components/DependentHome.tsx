@@ -84,7 +84,7 @@ export default function DependentHome() {
         </h1>
         <p className="mt-1.5 text-[12.5px] leading-relaxed text-cream-dim">
           {isStandalone
-            ? 'This device holds only your allowance key — never the wallet balance.'
+            ? 'This device holds only your allowance key, never the wallet balance.'
             : `You spend from ${ownerName}’s wallet using your own allowance key.`}
         </p>
       </section>
@@ -92,7 +92,7 @@ export default function DependentHome() {
       {/* Allowance hero card */}
       <section
         aria-label={`${key.label} allowance`}
-        className="relative overflow-hidden rounded-[28px] border border-white/[0.08] bg-[#0F1A16] p-5 shadow-card"
+        className="relative overflow-hidden rounded-[28px] border border-black/[0.08] bg-surface p-5 shadow-card"
       >
         <div
           aria-hidden="true"
@@ -158,7 +158,7 @@ export default function DependentHome() {
           </p>
 
           <div
-            className="mt-3 h-2 overflow-hidden rounded-full bg-white/[0.08]"
+            className="mt-3 h-2 overflow-hidden rounded-full bg-black/[0.07]"
             role="progressbar"
             aria-valuemin={0}
             aria-valuemax={key.periodLimitUsd}
@@ -185,11 +185,11 @@ export default function DependentHome() {
         </div>
 
         {blocked ? (
-          <p className="relative mt-3.5 flex items-start gap-2 rounded-2xl border border-danger/30 bg-danger/10 px-3.5 py-2.5 text-[11.5px] font-semibold leading-relaxed text-[#FFC7C7]">
+          <p className="relative mt-3.5 flex items-start gap-2 rounded-2xl border border-danger/30 bg-danger/10 px-3.5 py-2.5 text-[11.5px] font-semibold leading-relaxed text-[#B91C1C]">
             <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
             <span>
               {rules.panicFreezeAll
-                ? `Panic Freeze is ON in ${ownerName}’s Wallet Rules — every key is blocked right now.`
+                ? `Panic Freeze is ON in ${ownerName}’s Wallet Rules, every key is blocked right now.`
                 : frozen
                   ? `This key is frozen${isStandalone ? '' : ` by ${ownerName}`}. Every spend is refused before any Fiber payment is sent.`
                   : 'This allowance key has expired. Every spend is refused before any Fiber payment is sent.'}
@@ -215,8 +215,8 @@ export default function DependentHome() {
             </h2>
             <p className="mt-1 text-[11.5px] leading-relaxed text-cream-dim">
               {isStandalone
-                ? `Your key carries its own caps, expiry and allowlist from ${ownerName}’s invite. Kivo’s Policy Layer checks every rule before a Fiber payment is sent — anything outside them is refused and moves $0.00.`
-                : `${ownerName} sets your cap, max per tap, allowlist and end date, and can freeze the key at any time. You never see or hold the main balance — and Kivo’s Policy Layer refuses anything outside your rules before a Fiber payment is sent.`}
+                ? `Your key carries its own caps, expiry and allowlist from ${ownerName}’s invite. Kivo’s Policy Layer checks every rule before a Fiber payment is sent, anything outside them is refused and moves $0.00.`
+                : `${ownerName} sets your cap, max per tap, allowlist and end date, and can freeze the key at any time. You never see or hold the main balance, and Kivo’s Policy Layer refuses anything outside your rules before a Fiber payment is sent.`}
             </p>
             <p className="mt-2 text-[11px] leading-relaxed text-cream-mute">
               Global ceiling {formatRuleUsd(rules.globalMaxPerTapUsd)} / tap
@@ -231,7 +231,7 @@ export default function DependentHome() {
         </div>
       </section>
 
-      {/* Family savings — read-only */}
+      {/* Family savings, read-only */}
       <section aria-label="Family savings">
         <Link
           href="/savings"
@@ -299,25 +299,25 @@ export default function DependentHome() {
           </h2>
           <Link
             href="/activity"
-            className="text-[12px] font-bold text-butter-300 transition-colors hover:text-butter"
+            className="text-[12px] font-bold text-butter-300 transition-colors hover:text-butter-300"
           >
             See all
           </Link>
         </div>
         {recent.length > 0 ? (
-          <div className="card divide-y divide-white/[0.06] overflow-hidden py-1">
+          <div className="card divide-y divide-black/[0.07] overflow-hidden py-1">
             {recent.map((tx) => (
               <TxRow key={tx.id} tx={tx} currency={currency} onOpen={openReceipt} />
             ))}
           </div>
         ) : (
           <div className="card px-4 py-6 text-center text-[12.5px] leading-relaxed text-cream-mute">
-            No spending yet — scan a Kivo Code at a shop to try your allowance key.
+            No spending yet, scan a Kivo Code at a shop to try your allowance key.
           </div>
         )}
       </section>
 
-      <p className="flex items-start gap-2 rounded-2xl border border-white/[0.06] bg-white/[0.02] px-3.5 py-3 text-[10.5px] leading-relaxed text-cream-mute">
+      <p className="flex items-start gap-2 rounded-2xl border border-black/[0.06] bg-black/[0.025] px-3.5 py-3 text-[10.5px] leading-relaxed text-cream-mute">
         <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
         <span>
           {isStandalone

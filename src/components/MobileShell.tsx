@@ -22,16 +22,17 @@ function Splash() {
 export default function MobileShell({ children }: { children: ReactNode }) {
   const { hydrated, unlocked, toast } = useWallet();
   const pathname = usePathname();
-  const isPublicRoute = pathname === '/join' || pathname === '/stall';
+  const isPublicRoute =
+    pathname === '/join' || pathname === '/stall' || pathname.startsWith('/stall/');
 
   return (
     <div className="relative min-h-dvh w-full">
-      <div className="relative mx-auto flex min-h-dvh w-full max-w-[430px] flex-col bg-shell md:border-x md:border-white/[0.06] md:shadow-phone">
-        {/* Ambient light layer behind content */}
+      <div className="relative mx-auto flex min-h-dvh w-full max-w-[430px] flex-col bg-shell md:border-x md:border-black/[0.06] md:shadow-phone">
+        {/* Ambient playful color blobs */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
-          <div className="absolute -right-24 -top-24 h-72 w-72 rounded-full bg-butter/[0.16] blur-[70px]" />
-          <div className="absolute -left-24 top-[38%] h-64 w-64 rounded-full bg-mint/[0.07] blur-[70px]" />
-          <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/15 to-transparent" />
+          <div className="absolute -right-20 -top-24 h-64 w-64 rounded-full bg-butter/50 blur-[64px]" />
+          <div className="absolute -left-24 top-[36%] h-60 w-60 rounded-full bg-[#B7E54A]/35 blur-[70px]" />
+          <div className="absolute -right-24 bottom-[8%] h-56 w-56 rounded-full bg-[#FF6A1A]/10 blur-[70px]" />
         </div>
 
         {!hydrated ? (
@@ -55,7 +56,7 @@ export default function MobileShell({ children }: { children: ReactNode }) {
             aria-live="polite"
             className="pointer-events-none fixed inset-x-0 bottom-[106px] z-[70] flex justify-center px-4"
           >
-            <div className="max-w-full animate-fade-up rounded-full border border-white/10 bg-[#F4F1E7] px-4 py-2 text-center text-[12.5px] font-bold leading-snug text-[#121815] shadow-[0_12px_30px_rgba(0,0,0,0.5)]">
+            <div className="max-w-full animate-fade-up rounded-full border border-black/[0.06] bg-[#16130F] px-4 py-2 text-center text-[12.5px] font-bold leading-snug text-[#FFFDF9] shadow-[0_14px_30px_-12px_rgba(22,19,15,0.5)]">
               {toast}
             </div>
           </div>

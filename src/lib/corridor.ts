@@ -13,7 +13,7 @@ import { CURRENCY_MAP, formatLocal, round2 } from './currency';
  * Kivo settles everything in Test Dollars (demo USD units) over Fiber. The
  * corridor layer lets the sender think in their currency (USD / GBP / EUR /
  * SGD) and the recipient in their local currency (NGN / KES / IDR / …) at
- * Kivo reference rates. Those rates are illustrative — no FX conversion, local
+ * Kivo reference rates. Those rates are illustrative, no FX conversion, local
  * payout or real remittance happens.
  */
 
@@ -45,7 +45,7 @@ export const PAYOUT_METHOD_LABEL: Record<PayoutMethod, string> = {
 
 /**
  * Seeded contacts for the **demo wallet only** (the judge's "Try the demo"
- * playground). Real wallets start with no saved contacts — the owner saves
+ * playground). Real wallets start with no saved contacts, the owner saves
  * their own contacts with real payout details on the Send screen.
  */
 export const DEMO_SEED_CONTACTS: Array<Omit<SavedContact, 'id' | 'createdAt'>> = [
@@ -92,7 +92,7 @@ export function accountLast4(accountNumber: string): string {
   return accountNumber.replace(/[^0-9A-Za-z]/g, '').slice(-4);
 }
 
-/** `•••• 6789` style mask — full numbers never leave the saved contact record. */
+/** `•••• 6789` style mask, full numbers never leave the saved contact record. */
 export function maskAccount(accountNumber: string): string {
   return `•••• ${accountLast4(accountNumber)}`;
 }

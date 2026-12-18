@@ -166,7 +166,7 @@ export default function ScanTab({
         setCamState('error');
         if (name === 'NotAllowedError' || name === 'SecurityError') {
           setCamError(
-            'Camera permission was blocked. Allow camera access and try again — or paste a link / use a demo code below.',
+            'Camera permission was blocked. Allow camera access and try again, or paste a link / use a demo code below.',
           );
         } else if (name === 'NotFoundError' || /no camera|camera.*not found/i.test(message)) {
           setCamError(
@@ -232,7 +232,7 @@ export default function ScanTab({
   return (
     <div className="space-y-4">
       {/* Camera */}
-      <section className="relative overflow-hidden rounded-[26px] border border-white/[0.08] bg-[#0C1310] shadow-card">
+      <section className="relative overflow-hidden rounded-[26px] border border-black/[0.06] bg-white shadow-card">
         <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#070C0A]">
           <video
             ref={videoRef}
@@ -261,13 +261,13 @@ export default function ScanTab({
                 <span className="absolute bottom-0 right-0 h-7 w-7 rounded-br-2xl border-b-[3px] border-r-[3px] border-butter" />
                 <span className="kivo-scan-line absolute left-[8%] right-[8%] h-[2px] rounded-full bg-butter shadow-[0_0_18px_2px_rgba(247,224,139,0.55)]" />
               </div>
-              <span className="absolute left-1/2 top-3 -translate-x-1/2 whitespace-nowrap rounded-full border border-white/10 bg-black/50 px-3 py-1 text-[10.5px] font-bold tracking-wide text-cream backdrop-blur-sm">
+              <span className="absolute left-1/2 top-3 -translate-x-1/2 whitespace-nowrap rounded-full border border-black/10 bg-white/90 px-3 py-1 text-[10.5px] font-extrabold tracking-wide text-cream backdrop-blur-sm">
                 Point at a Kivo Code
               </span>
               {camMessage ? (
                 <div
                   role="status"
-                  className="absolute inset-x-4 bottom-3 flex items-start gap-2 rounded-2xl border border-danger/30 bg-[#1E0D0C]/95 px-3.5 py-2.5 text-[11.5px] font-semibold leading-snug text-[#FFC7C7] backdrop-blur-sm"
+                  className="absolute inset-x-4 bottom-3 flex items-start gap-2 rounded-2xl border border-danger/30 bg-[#FEF2F2]/95 px-3.5 py-2.5 text-[11.5px] font-semibold leading-snug text-[#B91C1C] backdrop-blur-sm"
                 >
                   <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                   <span>{camMessage}</span>
@@ -276,15 +276,15 @@ export default function ScanTab({
             </>
           ) : camState === 'error' ? (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-2.5 px-6 text-center">
-              <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04] text-cream-dim">
+              <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/15 bg-white/10 text-white/80">
                 <CameraOff className="h-5 w-5" />
               </span>
-              <p className="text-[13.5px] font-bold text-cream">Camera unavailable</p>
-              <p className="max-w-[300px] text-[11.5px] leading-relaxed text-cream-dim">{camError}</p>
+              <p className="text-[13.5px] font-bold text-white">Camera unavailable</p>
+              <p className="max-w-[300px] text-[11.5px] leading-relaxed text-white/70">{camError}</p>
               <button
                 type="button"
                 onClick={() => setAttempt((a) => a + 1)}
-                className="btn-secondary mt-1 h-9 px-4 text-[11.5px]"
+                className="mt-1 inline-flex h-9 items-center justify-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 text-[11.5px] font-bold text-white transition-colors hover:bg-white/20"
               >
                 <RefreshCw className="h-3.5 w-3.5" /> Try camera again
               </button>
@@ -293,16 +293,16 @@ export default function ScanTab({
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-center">
               <span className="relative flex h-14 w-14 items-center justify-center">
                 <span className="absolute inset-0 animate-ring-pulse rounded-full border border-butter/50" />
-                <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-butter/25 bg-butter/10 text-butter-300">
+                <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-butter/25 bg-butter/10 text-butter">
                   <Loader2 className="h-5 w-5 animate-spin" />
                 </span>
               </span>
-              <p className="text-[12px] font-bold tracking-wide text-cream-dim">Opening camera…</p>
+              <p className="text-[12px] font-bold tracking-wide text-white/70">Opening camera…</p>
             </div>
           )}
         </div>
 
-        <div className="flex items-center justify-between gap-2 border-t border-white/[0.06] px-4 py-2.5">
+        <div className="flex items-center justify-between gap-2 border-t border-black/[0.06] px-4 py-2.5">
           <span className="flex items-center gap-2 text-[11px] font-semibold text-cream-mute">
             <span
               className={cn(
@@ -329,7 +329,7 @@ export default function ScanTab({
       {/* Paste link */}
       <form
         onSubmit={handlePaste}
-        className="flex items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.04] py-1.5 pl-3.5 pr-1.5 transition-colors focus-within:border-butter/60"
+        className="flex items-center gap-2 rounded-2xl border border-black/[0.08] bg-black/[0.045] py-1.5 pl-3.5 pr-1.5 transition-colors focus-within:border-butter/60"
       >
         <Link2 className="h-4 w-4 shrink-0 text-cream-mute" />
         <label htmlFor="paste-code" className="sr-only">
@@ -350,7 +350,7 @@ export default function ScanTab({
         <button
           type="submit"
           disabled={!pasteValue.trim()}
-          className="btn-secondary h-9 shrink-0 border-transparent bg-white/[0.08] px-3.5 text-[12px] disabled:opacity-40"
+          className="btn-secondary h-9 shrink-0 border-transparent bg-black/[0.07] px-3.5 text-[12px] disabled:opacity-40"
         >
           Open
         </button>
@@ -358,7 +358,7 @@ export default function ScanTab({
       {pasteError ? (
         <p
           role="alert"
-          className="flex items-start gap-2 rounded-xl border border-danger/25 bg-danger/10 px-3 py-2 text-[11.5px] font-semibold leading-snug text-[#FFC7C7]"
+          className="flex items-start gap-2 rounded-xl border border-danger/25 bg-danger/10 px-3 py-2 text-[11.5px] font-semibold leading-snug text-[#B91C1C]"
         >
           <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" /> {pasteError}
         </p>
@@ -395,7 +395,7 @@ export default function ScanTab({
       {imageError ? (
         <p
           role="alert"
-          className="flex items-start gap-2 rounded-xl border border-danger/25 bg-danger/10 px-3 py-2 text-[11.5px] font-semibold leading-snug text-[#FFC7C7]"
+          className="flex items-start gap-2 rounded-xl border border-danger/25 bg-danger/10 px-3 py-2 text-[11.5px] font-semibold leading-snug text-[#B91C1C]"
         >
           <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" /> {imageError}
         </p>
@@ -410,7 +410,7 @@ export default function ScanTab({
           <button
             type="button"
             onClick={() => setDemoSheetOpen(true)}
-            className="inline-flex items-center gap-1 text-[11.5px] font-bold text-butter-300 transition-colors hover:text-butter"
+            className="inline-flex items-center gap-1 text-[11.5px] font-bold text-butter-300 transition-colors hover:text-butter-300"
           >
             <Sparkles className="h-3.5 w-3.5" /> Show QR codes
           </button>
@@ -428,7 +428,7 @@ export default function ScanTab({
                     'demo',
                   )
                 }
-                className="group flex w-full items-center gap-3 rounded-2xl border border-white/[0.07] bg-surface px-3.5 py-3 text-left transition-all hover:bg-surface-2 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
+                className="group flex w-full items-center gap-3 rounded-2xl border border-black/[0.07] bg-surface px-3.5 py-3 text-left transition-all hover:bg-surface-2 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
               >
                 <span
                   className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-[13px] font-extrabold"
@@ -460,7 +460,7 @@ export default function ScanTab({
         </p>
       </section>
 
-      {/* Demo QR codes sheet — for real scanning on a second device */}
+      {/* Demo QR codes sheet, for real scanning on a second device */}
       <Sheet open={demoSheetOpen} onClose={() => setDemoSheetOpen(false)} title="Demo Kivo Codes">
         <p className="text-[12px] leading-relaxed text-cream-dim">
           Point another phone’s camera (or a second browser tab) at any code below to test the
@@ -477,7 +477,7 @@ export default function ScanTab({
             return (
               <div
                 key={code.id}
-                className="flex items-center gap-4 rounded-2xl border border-white/[0.07] bg-white/[0.03] p-3.5"
+                className="flex items-center gap-4 rounded-2xl border border-black/[0.07] bg-black/[0.035] p-3.5"
               >
                 <div className="shrink-0 rounded-2xl bg-white p-2.5">
                   {link ? (
@@ -503,7 +503,7 @@ export default function ScanTab({
           })}
         </div>
         <p className="mt-4 text-center text-[10.5px] leading-relaxed text-cream-mute">
-          Kivo Codes carry only a payee, amount and memo — never a private key.
+          Kivo Codes carry only a payee, amount and memo, never a private key.
         </p>
       </Sheet>
     </div>

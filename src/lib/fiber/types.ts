@@ -33,7 +33,7 @@ export interface SpendingKey {
  *
  * The sender side is quoted in their currency (USD/GBP/EUR/SGD), the recipient
  * side in their local currency (NGN/KES/IDR/…), both at Kivo reference rates.
- * Settlement itself is always in Test Dollars over Fiber — no currency
+ * Settlement itself is always in Test Dollars over Fiber, no currency
  * conversion, FX execution or local payout happens here.
  */
 export interface CorridorTransfer {
@@ -49,7 +49,7 @@ export type PayoutMethod = 'bank' | 'mobile_money';
  * A recipient saved by the owner in this wallet's ledger, with the payout
  * details they entered (bank account number or mobile money number).
  * Display + future-payout reference: no real bank/mobile money payout is
- * dispatched yet — sends settle in Test Dollars over Fiber.
+ * dispatched yet, sends settle in Test Dollars over Fiber.
  */
 export interface SavedContact {
   id: string;
@@ -163,7 +163,7 @@ export interface InvoiceApiResponse {
   note?: string;
 }
 
-/** POST /api/fiber/receive — live one-time invoice on Kivo's recipient node. */
+/** POST /api/fiber/receive, live one-time invoice on Kivo's recipient node. */
 export interface FiberReceiveInvoiceResponse {
   mode: 'live';
   invoice: string;
@@ -174,7 +174,7 @@ export interface FiberReceiveInvoiceResponse {
   expiresAt: string;
 }
 
-/** GET /api/fiber/receive?paymentHash=0x… — invoice status from the recipient node. */
+/** GET /api/fiber/receive?paymentHash=0x…, invoice status from the recipient node. */
 export interface FiberReceiveStatusResponse {
   mode: 'live';
   status: string;

@@ -117,7 +117,7 @@ function resolvePayEntry(params: URLSearchParams): {
 }
 
 /* ------------------------------------------------------------------ */
-/* Receive — your Kivo Code + live/sandbox Fiber invoice               */
+/* Receive, your Kivo Code + live/sandbox Fiber invoice               */
 /* ------------------------------------------------------------------ */
 
 function ReceiveTab() {
@@ -241,7 +241,7 @@ function ReceiveTab() {
       setCopiedLink(true);
       window.setTimeout(() => setCopiedLink(false), 1600);
     } catch {
-      setError('Could not copy automatically — select the link text and copy it manually.');
+      setError('Could not copy automatically, select the link text and copy it manually.');
     }
   }
 
@@ -251,7 +251,7 @@ function ReceiveTab() {
       setAddressCopied(true);
       window.setTimeout(() => setAddressCopied(false), 1600);
     } catch {
-      setError('Could not copy the address automatically — long-press to copy it manually.');
+      setError('Could not copy the address automatically, long-press to copy it manually.');
     }
   }
 
@@ -262,7 +262,7 @@ function ReceiveTab() {
       setCopiedInvoice(true);
       window.setTimeout(() => setCopiedInvoice(false), 1600);
     } catch {
-      setError('Could not copy automatically — select the invoice text and copy it manually.');
+      setError('Could not copy automatically, select the invoice text and copy it manually.');
     }
   }
 
@@ -278,7 +278,7 @@ function ReceiveTab() {
         /* user cancelled share sheet */
       }
     } else {
-      setShareNote('Sharing is not available in this browser — copy the Kivo Code link instead.');
+      setShareNote('Sharing is not available in this browser, copy the Kivo Code link instead.');
     }
   }
 
@@ -321,7 +321,7 @@ function ReceiveTab() {
           </div>
         </div>
 
-        {/* What's it for — carried in the Kivo Code */}
+        {/* What's it for, carried in the Kivo Code */}
         <div>
           <label htmlFor="receive-memo" className="label">
             What’s it for?{' '}
@@ -340,7 +340,7 @@ function ReceiveTab() {
           />
         </div>
 
-        {/* Request currency — type in the recipient's local currency (reference rate) */}
+        {/* Request currency, type in the recipient's local currency (reference rate) */}
         <div>
           <span className="label">They pay in</span>
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="Request currency">
@@ -356,7 +356,7 @@ function ReceiveTab() {
                     'rounded-full border px-3 py-1.5 text-[11.5px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60',
                     active
                       ? 'border-butter/60 bg-butter/15 text-butter-300'
-                      : 'border-white/10 bg-white/[0.03] text-cream-dim hover:bg-white/[0.07] hover:text-cream',
+                      : 'border-black/[0.08] bg-black/[0.035] text-cream-dim hover:bg-black/[0.065] hover:text-cream',
                   )}
                 >
                   {code === 'USD' ? 'USD · Test Dollars' : code}
@@ -398,14 +398,14 @@ function ReceiveTab() {
               Test Dollars at the Kivo reference rate. Settles in Test Dollars over Fiber.{' '}
             </>
           )}
-          The QR is a Kivo Code — any Kivo wallet can scan it.
+          The QR is a Kivo Code, any Kivo wallet can scan it.
         </p>
       </form>
 
       {error ? (
         <div
           role="alert"
-          className="flex items-start gap-2 rounded-2xl border border-danger/30 bg-danger/10 px-3.5 py-3 text-[12px] font-semibold leading-relaxed text-[#FFC7C7]"
+          className="flex items-start gap-2 rounded-2xl border border-danger/30 bg-danger/10 px-3.5 py-3 text-[12px] font-semibold leading-relaxed text-[#B91C1C]"
         >
           <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{error}</span>
@@ -476,7 +476,7 @@ function ReceiveTab() {
           </div>
         </div>
 
-        <div className="relative mt-4 rounded-2xl border border-white/[0.07] bg-black/25 p-3">
+        <div className="relative mt-4 rounded-2xl border border-black/[0.07] bg-black/[0.04] p-3">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-cream-mute">
               Kivo Code link
@@ -489,7 +489,7 @@ function ReceiveTab() {
                 'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors disabled:opacity-40',
                 copiedLink
                   ? 'border-mint/40 bg-mint/10 text-mint'
-                  : 'border-white/10 bg-white/[0.04] text-cream-dim hover:bg-white/[0.08] hover:text-cream',
+                  : 'border-black/[0.08] bg-black/[0.045] text-cream-dim hover:bg-black/[0.07] hover:text-cream',
               )}
             >
               {copiedLink ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
@@ -513,12 +513,12 @@ function ReceiveTab() {
 
         {shareNote ? <p className="relative mt-2 text-[11px] text-cream-mute">{shareNote}</p> : null}
 
-        <p className="relative mt-3 flex items-start gap-2 rounded-2xl border border-butter/25 bg-butter/[0.07] px-3.5 py-2.5 text-[11px] leading-relaxed text-[#F7EDC4]">
+        <p className="relative mt-3 flex items-start gap-2 rounded-2xl border border-butter/25 bg-butter/[0.07] px-3.5 py-2.5 text-[11px] leading-relaxed text-[#854D0E]">
           <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <span>
             Scan this in <span className="font-bold">Kivo → Pay → Scan</span> (or paste the link).
             When the payer confirms, Kivo creates a fresh Fiber invoice for this amount and settles
-            over Fiber — live or Interactive Sandbox, whichever the payer is running.
+            over Fiber, live or Interactive Sandbox, whichever the payer is running.
           </span>
         </p>
       </div>
@@ -588,7 +588,7 @@ function ReceiveTab() {
               {invoice.sandbox ? 'Interactive Sandbox invoice' : 'Live Fiber Testnet invoice'}
             </span>
           </div>
-          <div className="mt-2 rounded-2xl border border-white/[0.07] bg-black/25 p-3">
+          <div className="mt-2 rounded-2xl border border-black/[0.07] bg-black/[0.04] p-3">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-cream-mute">
                 Raw invoice for this request
@@ -600,7 +600,7 @@ function ReceiveTab() {
                   'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10.5px] font-bold transition-colors',
                   copiedInvoice
                     ? 'border-mint/40 bg-mint/10 text-mint'
-                    : 'border-white/10 bg-white/[0.04] text-cream-dim hover:bg-white/[0.08] hover:text-cream',
+                    : 'border-black/[0.08] bg-black/[0.045] text-cream-dim hover:bg-black/[0.07] hover:text-cream',
                 )}
               >
                 {copiedInvoice ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
@@ -615,8 +615,8 @@ function ReceiveTab() {
             className={cn(
               'mt-3 flex items-start gap-2 rounded-2xl border px-3.5 py-2.5 text-[11px] leading-relaxed',
               invoice.sandbox
-                ? 'border-warn/25 bg-warn/10 text-[#F0D2A5]'
-                : 'border-mint/25 bg-mint/10 text-[#B9F3D6]',
+                ? 'border-warn/25 bg-warn/10 text-[#92400E]'
+                : 'border-mint/25 bg-mint/10 text-[#166534]',
             )}
           >
             {invoice.sandbox ? (
@@ -626,7 +626,7 @@ function ReceiveTab() {
             )}
             <span>
               {invoice.sandbox
-                ? 'Sandbox invoice for demo only — not payable on Fiber Testnet. The Kivo Code above still works between Kivo wallets in sandbox mode.'
+                ? 'Sandbox invoice for demo only, not payable on Fiber Testnet. The Kivo Code above still works between Kivo wallets in sandbox mode.'
                 : 'Live invoice created on your recipient Fiber node for this amount. Kivo Code scans settle over your live channel.'}
             </span>
           </p>
@@ -641,7 +641,7 @@ function ReceiveTab() {
 }
 
 /* ------------------------------------------------------------------ */
-/* Pay — Scan / Send / Receive                                         */
+/* Pay, Scan / Send / Receive                                         */
 /* ------------------------------------------------------------------ */
 
 function PayContent() {
@@ -839,7 +839,7 @@ function PayContent() {
       setMemo('');
       setPayee('');
       setSelectedContactId(null);
-      notify('Sent — receipt opened');
+      notify('Sent, receipt opened');
     } else {
       setError(res.reason ?? res.error ?? 'Payment could not be completed.');
     }
@@ -899,7 +899,7 @@ function PayContent() {
       <div
         role="tablist"
         aria-label="Pay mode"
-        className="mb-4 grid grid-cols-3 gap-1 rounded-full border border-white/10 bg-white/[0.04] p-1"
+        className="mb-4 grid grid-cols-3 gap-1 rounded-full border border-black/[0.08] bg-black/[0.045] p-1"
       >
         {TABS.map(({ id, label, icon: Icon }) => {
           const active = tab === id;
@@ -933,7 +933,7 @@ function PayContent() {
         <ReceiveTab />
       ) : (
         <form onSubmit={handleSendSubmit} className="space-y-4" noValidate>
-          {/* Saved contacts — owner-saved recipients with payout details (demo wallet: seeded samples) */}
+          {/* Saved contacts, owner-saved recipients with payout details (demo wallet: seeded samples) */}
           <div>
             <div className="mb-1.5 flex items-center justify-between gap-2">
               <span className="label mb-0">Saved contacts</span>
@@ -941,7 +941,7 @@ function PayContent() {
                 <button
                   type="button"
                   onClick={() => setContactsOpen(true)}
-                  className="text-[11px] font-bold text-butter-300 transition-colors hover:text-butter focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
+                  className="text-[11px] font-bold text-butter-300 transition-colors hover:text-butter-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
                 >
                   Manage
                 </button>
@@ -978,7 +978,7 @@ function PayContent() {
                       >
                         {contact.name}
                       </span>
-                      <span className="whitespace-nowrap rounded-full border border-white/10 bg-white/[0.04] px-1.5 py-0.5 text-[9px] font-bold leading-none text-cream-mute">
+                      <span className="whitespace-nowrap rounded-full border border-black/[0.08] bg-black/[0.045] px-1.5 py-0.5 text-[9px] font-bold leading-none text-cream-mute">
                         {contactTag(contact)}
                       </span>
                     </button>
@@ -990,22 +990,22 @@ function PayContent() {
                   aria-label="Add contact"
                   className="group flex w-[86px] shrink-0 flex-col items-center gap-1 rounded-2xl px-1 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
                 >
-                  <span className="flex h-[46px] w-[46px] items-center justify-center rounded-full border border-dashed border-white/20 bg-white/[0.03] text-cream-dim transition-colors group-hover:bg-white/[0.07]">
+                  <span className="flex h-[46px] w-[46px] items-center justify-center rounded-full border border-dashed border-black/[0.14] bg-black/[0.035] text-cream-dim transition-colors group-hover:bg-black/[0.065]">
                     <Plus className="h-5 w-5" />
                   </span>
                   <span className="text-[11.5px] font-semibold leading-none text-cream-dim">
                     Add
                   </span>
-                  <span className="whitespace-nowrap rounded-full border border-white/10 bg-white/[0.04] px-1.5 py-0.5 text-[9px] font-bold leading-none text-cream-mute">
+                  <span className="whitespace-nowrap rounded-full border border-black/[0.08] bg-black/[0.045] px-1.5 py-0.5 text-[9px] font-bold leading-none text-cream-mute">
                     New contact
                   </span>
                 </button>
               </div>
             ) : (
-              <div className="rounded-2xl border border-dashed border-white/15 bg-white/[0.02] p-3.5">
+              <div className="rounded-2xl border border-dashed border-black/[0.12] bg-black/[0.025] p-3.5">
                 <p className="text-[12.5px] font-bold text-cream">No saved contacts yet</p>
                 <p className="mt-1 text-[11px] leading-relaxed text-cream-mute">
-                  Save someone with their bank account or mobile money details once — then pick
+                  Save someone with their bank account or mobile money details once, then pick
                   them here next time. You can still type any payee below.
                 </p>
                 <button
@@ -1019,7 +1019,7 @@ function PayContent() {
             )}
           </div>
 
-          {/* Corridor presets — tap to flip the send/receive currencies live */}
+          {/* Corridor presets, tap to flip the send/receive currencies live */}
           <div>
             <div className="mb-1.5 flex items-center justify-between gap-2">
               <span className="label mb-0">Corridor</span>
@@ -1045,7 +1045,7 @@ function PayContent() {
                       'flex shrink-0 flex-col items-start gap-1 rounded-2xl border px-3 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60',
                       active
                         ? 'border-butter/60 bg-butter/15'
-                        : 'border-white/10 bg-white/[0.03] hover:bg-white/[0.07]',
+                        : 'border-black/[0.08] bg-black/[0.035] hover:bg-black/[0.065]',
                     )}
                   >
                     <span
@@ -1094,7 +1094,7 @@ function PayContent() {
               />
               {selectedContact ? (
                 <div
-                  className="mt-2 rounded-2xl border border-white/[0.07] bg-white/[0.03] px-3.5 py-2.5"
+                  className="mt-2 rounded-2xl border border-black/[0.07] bg-black/[0.035] px-3.5 py-2.5"
                   aria-label="Payout details on file"
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -1104,7 +1104,7 @@ function PayContent() {
                     <button
                       type="button"
                       onClick={() => openEditContact(selectedContact)}
-                      className="text-[10.5px] font-bold text-butter-300 transition-colors hover:text-butter focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
+                      className="text-[10.5px] font-bold text-butter-300 transition-colors hover:text-butter-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
                     >
                       Edit
                     </button>
@@ -1117,7 +1117,7 @@ function PayContent() {
                     {selectedContact.country
                       ? ` · ${selectedContact.city ? `${selectedContact.city}, ` : ''}${selectedContact.country}`
                       : ''}{' '}
-                    · bank / mobile money payout rail is coming soon — this send settles in Test
+                    · bank / mobile money payout rail is coming soon, this send settles in Test
                     Dollars over Fiber.
                   </p>
                 </div>
@@ -1146,7 +1146,7 @@ function PayContent() {
                         'rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60',
                         active
                           ? 'border-butter/60 bg-butter/15 text-butter-300'
-                          : 'border-white/10 bg-white/[0.03] text-cream-dim hover:bg-white/[0.07] hover:text-cream',
+                          : 'border-black/[0.08] bg-black/[0.035] text-cream-dim hover:bg-black/[0.065] hover:text-cream',
                       )}
                     >
                       {code}
@@ -1180,7 +1180,7 @@ function PayContent() {
                         'rounded-full border px-3 py-1.5 text-[11.5px] font-bold transition-colors',
                         active
                           ? 'border-butter/60 bg-butter/15 text-butter-300'
-                          : 'border-white/10 bg-white/[0.03] text-cream-dim hover:bg-white/[0.07] hover:text-cream',
+                          : 'border-black/[0.08] bg-black/[0.035] text-cream-dim hover:bg-black/[0.065] hover:text-cream',
                       )}
                     >
                       {formatLocal(v, sendCurrency)}
@@ -1190,7 +1190,7 @@ function PayContent() {
               </div>
             </div>
 
-            {/* Live conversion box — the recipient thinks in their local currency */}
+            {/* Live conversion box, the recipient thinks in their local currency */}
             <div
               className="rounded-2xl border border-mint/25 bg-mint/[0.06] p-3.5"
               aria-label="Conversion to recipient currency"
@@ -1228,7 +1228,7 @@ function PayContent() {
                         'rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60',
                         active
                           ? 'border-mint/50 bg-mint/15 text-mint'
-                          : 'border-white/10 bg-white/[0.03] text-cream-dim hover:bg-white/[0.07] hover:text-cream',
+                          : 'border-black/[0.08] bg-black/[0.035] text-cream-dim hover:bg-black/[0.065] hover:text-cream',
                       )}
                     >
                       {code}
@@ -1245,7 +1245,7 @@ function PayContent() {
                     </>
                   ) : (
                     <>
-                      No conversion — ≈ {formatUsd(quote.usdAmount)} Test Dollars · Shown at Kivo
+                      No conversion, ≈ {formatUsd(quote.usdAmount)} Test Dollars · Shown at Kivo
                       reference rate · {settleNote(fiberMode)}
                     </>
                   )
@@ -1283,10 +1283,10 @@ function PayContent() {
               <span className="font-semibold text-cream-dim">$0.00 fee · instant</span>
             </div>
             <p className="mt-1 text-[11px] leading-relaxed text-cream-mute">
-              Est. fee $0.00 — the actual routing fee is returned by the node on settlement (shown on
+              Est. fee $0.00, the actual routing fee is returned by the node on settlement (shown on
               the receipt) · Est. arrival: instant off-chain channel.
             </p>
-            <div className="mt-2.5 border-t border-white/[0.06] pt-2.5">
+            <div className="mt-2.5 border-t border-black/[0.06] pt-2.5">
               <div className="flex items-center justify-between gap-2 text-[12px] font-bold text-cream-dim">
                 <span>Traditional remittance</span>
                 <span className="font-semibold text-cream-mute">~6% · 1–3 days</span>
@@ -1295,7 +1295,7 @@ function PayContent() {
                 {quote ? (
                   crossCorridor ? (
                     <>
-                      Would lose ≈ {quote.remittanceFeeText} and take 1–3 days — your contact would
+                      Would lose ≈ {quote.remittanceFeeText} and take 1–3 days, your contact would
                       get ≈ {quote.remittanceReceiveText} instead of ≈ {quote.receiveText}.
                     </>
                   ) : (
@@ -1313,10 +1313,10 @@ function PayContent() {
           </div>
 
           {needsPasskey ? (
-            <div className="flex items-start gap-2.5 rounded-2xl border border-butter/25 bg-butter/[0.08] px-3.5 py-3 text-[12px] leading-relaxed text-[#F7EDC4]">
+            <div className="flex items-start gap-2.5 rounded-2xl border border-butter/25 bg-butter/[0.08] px-3.5 py-3 text-[12px] leading-relaxed text-[#854D0E]">
               <Fingerprint className="mt-0.5 h-4 w-4 shrink-0" />
               <span>
-                Passkey confirmation required — owner sends above{' '}
+                Passkey confirmation required, owner sends above{' '}
                 <span className="font-bold">{formatRuleUsd(rules.requirePasskeyAboveUsd)}</span>.
               </span>
             </div>
@@ -1325,7 +1325,7 @@ function PayContent() {
           {error ? (
             <div
               role="alert"
-              className="flex items-start gap-2 rounded-2xl border border-danger/30 bg-danger/10 px-3.5 py-3 text-[12.5px] font-semibold leading-relaxed text-[#FFC7C7]"
+              className="flex items-start gap-2 rounded-2xl border border-danger/30 bg-danger/10 px-3.5 py-3 text-[12.5px] font-semibold leading-relaxed text-[#B91C1C]"
             >
               <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{error}</span>
@@ -1352,7 +1352,7 @@ function PayContent() {
           </button>
 
           <p className="px-1 text-center text-[10.5px] leading-relaxed text-cream-mute">
-            Settles in Test Dollars (demo USD units) over Fiber — local amounts are shown at Kivo
+            Settles in Test Dollars (demo USD units) over Fiber, local amounts are shown at Kivo
             reference rates. Owner sends use your balance and passkey threshold; key caps &amp;
             allowlists apply only to spending keys.
           </p>
@@ -1398,7 +1398,7 @@ function PayContent() {
           {confirmError ? (
             <div
               role="alert"
-              className="mt-3 flex items-start gap-2 rounded-2xl border border-danger/30 bg-danger/10 px-3.5 py-3 text-left text-[12px] font-semibold leading-relaxed text-[#FFC7C7]"
+              className="mt-3 flex items-start gap-2 rounded-2xl border border-danger/30 bg-danger/10 px-3.5 py-3 text-left text-[12px] font-semibold leading-relaxed text-[#B91C1C]"
             >
               <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{confirmError}</span>
@@ -1441,7 +1441,7 @@ function PayContent() {
         </div>
       </Sheet>
 
-      {/* Saved contacts — manage list + add/edit form */}
+      {/* Saved contacts, manage list + add/edit form */}
       <ContactsSheet
         open={contactsOpen}
         onClose={() => setContactsOpen(false)}

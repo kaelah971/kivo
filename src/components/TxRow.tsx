@@ -25,7 +25,7 @@ export default function TxRow({
     <button
       type="button"
       onClick={() => onOpen(tx)}
-      className="group flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-white/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-butter/50"
+      className="group flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-black/[0.035] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-butter/50"
     >
       <span
         className={cn(
@@ -33,14 +33,14 @@ export default function TxRow({
           refused
             ? 'border-danger/25 bg-danger/10 text-danger'
             : isShop
-              ? 'border-[#C9E4FF]/25 bg-[#C9E4FF]/10 text-[#C9E4FF]'
+              ? 'border-[#0EA5E9]/25 bg-[#0EA5E9]/10 text-[#0369A1]'
               : isSavings
                 ? 'border-mint/25 bg-mint/10 text-mint'
                 : isCard
                   ? 'border-butter/25 bg-butter/10 text-butter-300'
                   : inbound
                     ? 'border-mint/25 bg-mint/10 text-mint'
-                    : 'border-white/[0.08] bg-white/[0.04] text-cream-dim',
+                    : 'border-black/[0.08] bg-black/[0.045] text-cream-dim',
         )}
       >
         {refused ? (

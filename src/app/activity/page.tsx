@@ -31,7 +31,7 @@ const MINE_TYPES = new Set([
   'shop_withdraw',
 ]);
 const KEY_TYPES = new Set(['allowance_spend', 'agent_spend']);
-/** Internal Test Dollar moves — not income or spending, so excluded from the net summary. */
+/** Internal Test Dollar moves, not income or spending, so excluded from the net summary. */
 const SUMMARY_EXCLUDED_TYPES = new Set([
   'card_topup',
   'savings_deposit',
@@ -164,7 +164,7 @@ export default function ActivityPage() {
         </div>
 
         <div className="mt-3 grid grid-cols-2 gap-2">
-          <div className="rounded-2xl border border-white/[0.06] bg-white/[0.03] px-3 py-2.5">
+          <div className="rounded-2xl border border-black/[0.06] bg-black/[0.035] px-3 py-2.5">
             <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-cream-mute">
               <span className="h-1.5 w-1.5 rounded-full bg-mint" /> Money in
             </p>
@@ -172,7 +172,7 @@ export default function ActivityPage() {
               +{formatMoney(summary.moneyIn, currency)}
             </p>
           </div>
-          <div className="rounded-2xl border border-white/[0.06] bg-white/[0.03] px-3 py-2.5">
+          <div className="rounded-2xl border border-black/[0.06] bg-black/[0.035] px-3 py-2.5">
             <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-cream-mute">
               <span className="h-1.5 w-1.5 rounded-full bg-butter" /> Money out
             </p>
@@ -209,7 +209,7 @@ export default function ActivityPage() {
                         'w-full max-w-[26px] rounded-t-md transition-all duration-500',
                         day.outUsd > 0
                           ? 'bg-gradient-to-t from-butter-600 to-butter-300'
-                          : 'bg-white/[0.08]',
+                          : 'bg-black/[0.07]',
                       )}
                       style={{ height: `${height}px` }}
                     />
@@ -247,15 +247,15 @@ export default function ActivityPage() {
               className={cn(
                 'inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-[12px] font-bold transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60',
                 active
-                  ? 'bg-cream text-[#121815]'
-                  : 'border border-white/10 bg-white/[0.03] text-cream-dim hover:bg-white/[0.07] hover:text-cream',
+                  ? 'bg-[#16130F] text-white'
+                  : 'border border-black/[0.08] bg-black/[0.035] text-cream-dim hover:bg-black/[0.065] hover:text-cream',
               )}
             >
               {f.label}
               <span
                 className={cn(
                   'tabular text-[10.5px] font-bold',
-                  active ? 'text-[#121815]/60' : 'text-cream-mute',
+                  active ? 'text-white/70' : 'text-cream-mute',
                 )}
               >
                 {counts[f.id]}
@@ -266,14 +266,14 @@ export default function ActivityPage() {
       </div>
 
       {filtered.length > 0 ? (
-        <div className="card divide-y divide-white/[0.06] overflow-hidden py-1">
+        <div className="card divide-y divide-black/[0.07] overflow-hidden py-1">
           {filtered.map((tx) => (
             <TxRow key={tx.id} tx={tx} currency={currency} onOpen={openReceipt} />
           ))}
         </div>
       ) : (
         <div className="card flex flex-col items-center px-5 py-10 text-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/[0.04] text-cream-mute">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-black/[0.045] text-cream-mute">
             <ReceiptText className="h-5 w-5" />
           </div>
           <p className="mt-3 text-[14px] font-bold text-cream">Nothing here yet</p>
@@ -285,7 +285,7 @@ export default function ActivityPage() {
       )}
 
       <p className="mt-4 px-2 text-center text-[10.5px] leading-relaxed text-cream-mute">
-        Tap any row to open its receipt. Refused attempts move nothing — no Fiber payment is
+        Tap any row to open its receipt. Refused attempts move nothing, no Fiber payment is
         dispatched and your balance stays unchanged.
       </p>
     </div>

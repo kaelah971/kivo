@@ -3,7 +3,7 @@
  *
  * There is no card issuer / card network partner yet, so this is an explicit
  * TEST CARD in both the demo wallet and the live app. Top-ups and card charges
- * are simulated Test Dollar ledger movements — never real card charges and
+ * are simulated Test Dollar ledger movements, never real card charges and
  * never Fiber payments. Real virtual card issuing is coming soon.
  */
 
@@ -50,7 +50,7 @@ export interface CardSubscription {
 
 /**
  * Sample subscription plans. Prices are illustrative monthly Test Dollar
- * amounts for the test card — they are not live merchant tariffs.
+ * amounts for the test card, they are not live merchant tariffs.
  */
 export const SUBSCRIPTION_CATALOG: SubscriptionPlan[] = [
   { serviceId: 'dstv-compact', provider: 'DSTV', name: 'DSTV Compact', amountUsd: 24.99, cadence: 'monthly', category: 'TV' },

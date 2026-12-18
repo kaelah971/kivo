@@ -34,7 +34,7 @@ export default function FaucetPage() {
           </h2>
           <p className="mt-2 text-[12.5px] leading-relaxed text-cream-dim">
             {isStandalone
-              ? 'This wallet holds only your allowance key. Spending is bounded by its caps, expiry and allowlist — there is no balance to top up here.'
+              ? 'This wallet holds only your allowance key. Spending is bounded by its caps, expiry and allowlist, there is no balance to top up here.'
               : 'Allowance wallets spend inside the cap and rules set by the owner; there is no separate balance to top up. Switch back to the owner wallet to add Test Dollars.'}
           </p>
         </section>
@@ -75,7 +75,7 @@ export default function FaucetPage() {
         </div>
 
         <h2 className="relative mt-4 text-[26px] font-bold leading-tight tracking-[-0.03em] text-cream">
-          Top up with <span className="text-butter">Test Dollars</span>
+          Top up with <span className="text-butter-300">Test Dollars</span>
         </h2>
         <p className="relative mt-2 text-[12.5px] leading-relaxed text-cream-dim">
           Test Dollars are demo USD units for your Kivo wallet. They are not real money and cannot
@@ -95,7 +95,7 @@ export default function FaucetPage() {
                   'tabular rounded-2xl border py-3 text-[13.5px] font-bold transition-all active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60',
                   active
                     ? 'border-butter/60 bg-butter/15 text-butter-300'
-                    : 'border-white/10 bg-white/[0.03] text-cream-dim hover:bg-white/[0.07]',
+                    : 'border-black/[0.08] bg-black/[0.035] text-cream-dim hover:bg-black/[0.065]',
                 )}
               >
                 ${value}

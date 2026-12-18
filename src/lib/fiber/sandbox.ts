@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'crypto';
 
 /**
- * Interactive Sandbox — a deterministic-style Fiber simulator used ONLY when no
+ * Interactive Sandbox, a deterministic-style Fiber simulator used ONLY when no
  * local fnn node answers. Every surface that consumes these results labels them
  * "Interactive Sandbox"; nothing here touches testnet funds.
  */
@@ -40,7 +40,7 @@ export function sleep(ms: number): Promise<void> {
 
 /**
  * Simulates a Fiber payment round-trip. The caller measures real elapsed time,
- * so the receipt's latency is genuinely measured — it just includes the
+ * so the receipt's latency is genuinely measured, it just includes the
  * sandbox's simulated dispatch delay, and the receipt is labelled Sandbox.
  */
 export async function settleSandboxPayment(params: {

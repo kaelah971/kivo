@@ -10,7 +10,7 @@ import { cn } from '@/lib/format';
 interface CashOutCountry {
   id: string;
   name: string;
-  /** Planned payout rails — nothing is connected in demo mode. */
+  /** Planned payout rails, nothing is connected in demo mode. */
   methods: string;
   currency: string;
   tint: string;
@@ -19,20 +19,20 @@ interface CashOutCountry {
 const CASH_OUT_COUNTRIES: CashOutCountry[] = [
   { id: 'gb', name: 'United Kingdom', methods: 'Bank account', currency: 'GBP', tint: 'border-mint/30 bg-mint/10 text-mint' },
   { id: 'gh', name: 'Ghana', methods: 'Mobile money · Bank account', currency: 'GHS', tint: 'border-butter/30 bg-butter/10 text-butter-300' },
-  { id: 'ke', name: 'Kenya', methods: 'M-Pesa · Bank account', currency: 'KES', tint: 'border-[#C9E4FF]/30 bg-[#C9E4FF]/10 text-[#C9E4FF]' },
-  { id: 'ng', name: 'Nigeria', methods: 'Bank transfer · Mobile money', currency: 'NGN', tint: 'border-[#FFB4A2]/30 bg-[#FFB4A2]/10 text-[#FFB4A2]' },
-  { id: 'za', name: 'South Africa', methods: 'Bank account', currency: 'ZAR', tint: 'border-[#C9B8FF]/30 bg-[#C9B8FF]/10 text-[#C9B8FF]' },
+  { id: 'ke', name: 'Kenya', methods: 'M-Pesa · Bank account', currency: 'KES', tint: 'border-[#0EA5E9]/30 bg-[#0EA5E9]/10 text-[#0369A1]' },
+  { id: 'ng', name: 'Nigeria', methods: 'Bank transfer · Mobile money', currency: 'NGN', tint: 'border-[#FFB4A2]/30 bg-[#FFB4A2]/10 text-[#C2410C]' },
+  { id: 'za', name: 'South Africa', methods: 'Bank account', currency: 'ZAR', tint: 'border-[#C9B8FF]/30 bg-[#C9B8FF]/10 text-[#6D28D9]' },
   { id: 'id', name: 'Indonesia', methods: 'Bank transfer · E-wallet', currency: 'IDR', tint: 'border-mint/30 bg-mint/10 text-mint' },
   { id: 'ca', name: 'Canada', methods: 'Interac · Bank account', currency: 'CAD', tint: 'border-butter/30 bg-butter/10 text-butter-300' },
-  { id: 'eu', name: 'Europe', methods: 'SEPA · Bank account', currency: 'EUR', tint: 'border-[#C9E4FF]/30 bg-[#C9E4FF]/10 text-[#C9E4FF]' },
-  { id: 'us', name: 'United States', methods: 'Bank account', currency: 'USD', tint: 'border-[#FFB4A2]/30 bg-[#FFB4A2]/10 text-[#FFB4A2]' },
-  { id: 'au', name: 'Australia', methods: 'Bank account', currency: 'AUD', tint: 'border-[#C9B8FF]/30 bg-[#C9B8FF]/10 text-[#C9B8FF]' },
+  { id: 'eu', name: 'Europe', methods: 'SEPA · Bank account', currency: 'EUR', tint: 'border-[#0EA5E9]/30 bg-[#0EA5E9]/10 text-[#0369A1]' },
+  { id: 'us', name: 'United States', methods: 'Bank account', currency: 'USD', tint: 'border-[#FFB4A2]/30 bg-[#FFB4A2]/10 text-[#C2410C]' },
+  { id: 'au', name: 'Australia', methods: 'Bank account', currency: 'AUD', tint: 'border-[#C9B8FF]/30 bg-[#C9B8FF]/10 text-[#6D28D9]' },
   { id: 'hk', name: 'Hong Kong', methods: 'Bank account', currency: 'HKD', tint: 'border-mint/30 bg-mint/10 text-mint' },
   { id: 'cn', name: 'China', methods: 'Bank account', currency: 'CNY', tint: 'border-butter/30 bg-butter/10 text-butter-300' },
 ];
 
 /**
- * "Cash out" sheet — Kova-style cash-out screen with an honest roadmap.
+ * "Cash out" sheet, Kova-style cash-out screen with an honest roadmap.
  * Demo mode is announced at the top; no payout partner is connected, so no
  * money leaves the Kivo balance and no bank/mobile-money transfer is started.
  */
@@ -76,7 +76,7 @@ export default function CashOutSheet({
         <span className="chip shrink-0 border-warn/35 bg-warn/10 text-warn">
           <Info className="h-3 w-3" /> Demo mode
         </span>
-        <p className="text-[11.5px] leading-relaxed text-[#F0D2A5]">
+        <p className="text-[11.5px] leading-relaxed text-[#92400E]">
           Cash out to a bank or mobile money isn’t connected yet. No payout is started and nothing
           leaves your Kivo balance.
         </p>
@@ -90,12 +90,12 @@ export default function CashOutSheet({
       </p>
 
       {selected ? (
-        /* Country detail — roadmap view */
+        /* Country detail, roadmap view */
         <div className="mt-5">
           <button
             type="button"
             onClick={() => setSelectedId(null)}
-            className="inline-flex items-center gap-1.5 text-[12px] font-bold text-butter-300 transition-colors hover:text-butter focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
+            className="inline-flex items-center gap-1.5 text-[12px] font-bold text-butter-300 transition-colors hover:text-butter-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
           >
             <ArrowLeft className="h-3.5 w-3.5" /> All countries
           </button>
@@ -120,8 +120,8 @@ export default function CashOutSheet({
             <span className="chip shrink-0 border-warn/35 bg-warn/10 text-warn">Soon</span>
           </div>
 
-          <div className="mt-4 rounded-2xl border border-white/[0.07] bg-white/[0.025] px-4">
-            <div className="flex items-start justify-between gap-4 border-b border-white/[0.06] py-3">
+          <div className="mt-4 rounded-2xl border border-black/[0.07] bg-black/[0.03] px-4">
+            <div className="flex items-start justify-between gap-4 border-b border-black/[0.06] py-3">
               <span className="shrink-0 pt-0.5 text-[12px] font-semibold text-cream-mute">
                 Planned rails
               </span>
@@ -129,7 +129,7 @@ export default function CashOutSheet({
                 {selected.methods}
               </span>
             </div>
-            <div className="flex items-start justify-between gap-4 border-b border-white/[0.06] py-3">
+            <div className="flex items-start justify-between gap-4 border-b border-black/[0.06] py-3">
               <span className="shrink-0 pt-0.5 text-[12px] font-semibold text-cream-mute">
                 Currency
               </span>
@@ -147,9 +147,9 @@ export default function CashOutSheet({
             </div>
           </div>
 
-          <div className="mt-3 rounded-2xl border border-warn/25 bg-warn/[0.07] px-4 py-3 text-[12px] leading-relaxed text-[#F0D2A5]">
+          <div className="mt-3 rounded-2xl border border-warn/25 bg-warn/[0.07] px-4 py-3 text-[12px] leading-relaxed text-[#92400E]">
             Cash out to {selected.name} is on Kivo’s roadmap. It needs a licensed payout partner and
-            a one-time ID check first — until then, demo mode starts no payout and no money leaves
+            a one-time ID check first, until then, demo mode starts no payout and no money leaves
             your Kivo balance.
           </div>
 
@@ -162,7 +162,7 @@ export default function CashOutSheet({
           </button>
         </div>
       ) : (
-        /* "Where to?" — roadmap countries list */
+        /* "Where to?", roadmap countries list */
         <div className="mt-5">
           <div className="flex items-end justify-between gap-3">
             <div>
@@ -176,7 +176,7 @@ export default function CashOutSheet({
             <span className="chip shrink-0 border-warn/35 bg-warn/10 text-warn">Roadmap</span>
           </div>
 
-          <label className="mt-3 flex h-11 items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.03] px-3.5 focus-within:border-butter/50">
+          <label className="mt-3 flex h-11 items-center gap-2 rounded-2xl border border-black/[0.08] bg-black/[0.035] px-3.5 focus-within:border-butter/50">
             <Search className="h-4 w-4 shrink-0 text-cream-mute" />
             <input
               value={query}
@@ -188,13 +188,13 @@ export default function CashOutSheet({
             />
           </label>
 
-          <div className="mt-2.5 divide-y divide-white/[0.05] overflow-hidden rounded-2xl border border-white/[0.07] bg-white/[0.02]">
+          <div className="mt-2.5 divide-y divide-black/[0.07] overflow-hidden rounded-2xl border border-black/[0.07] bg-black/[0.025]">
             {filtered.map((country) => (
               <button
                 key={country.id}
                 type="button"
                 onClick={() => setSelectedId(country.id)}
-                className="flex w-full items-center gap-3 px-3.5 py-3 text-left transition-colors hover:bg-white/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-butter/50"
+                className="flex w-full items-center gap-3 px-3.5 py-3 text-left transition-colors hover:bg-black/[0.045] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-butter/50"
               >
                 <span
                   className={cn(
@@ -231,7 +231,7 @@ export default function CashOutSheet({
           </div>
 
           <p className="mt-3 text-[10.5px] leading-relaxed text-cream-mute">
-            Countries and rails listed here are planned — none are live yet. Real cash out will
+            Countries and rails listed here are planned, none are live yet. Real cash out will
             require licensed payout partners, a one-time ID check and applicable local limits.
           </p>
         </div>

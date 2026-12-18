@@ -94,7 +94,7 @@ export default function ScannedPaySheet({
   if (!payload) return null;
 
   const amount = payload.amountUsd;
-  /* Local-currency request (e.g. ₦16,000 ≈ $10.00) — reference-rate display only. */
+  /* Local-currency request (e.g. ₦16,000 ≈ $10.00), reference-rate display only. */
   const localCurrency =
     payload.localCurrency && payload.localCurrency !== 'USD' && payload.localAmount && payload.localAmount > 0
       ? payload.localCurrency
@@ -118,7 +118,7 @@ export default function ScannedPaySheet({
     const res = await spendWithKey(keyId, amount, payload!.payee, payload!.memo, corridor);
     setLocalPaying(false);
     if (res.ok) {
-      notify('Paid — receipt opened');
+      notify('Paid, receipt opened');
       onClose();
       return;
     }
@@ -135,7 +135,7 @@ export default function ScannedPaySheet({
     const res = await ownerSend(amount, payload!.payee, payload!.memo, corridor);
     setLocalPaying(false);
     if (res.ok) {
-      notify('Paid — receipt opened');
+      notify('Paid, receipt opened');
       onClose();
       return;
     }
@@ -206,7 +206,7 @@ export default function ScannedPaySheet({
           {passkeyError ? (
             <div
               role="alert"
-              className="mt-3 flex items-start gap-2 rounded-2xl border border-danger/30 bg-danger/10 px-3.5 py-3 text-left text-[12px] font-semibold leading-relaxed text-[#FFC7C7]"
+              className="mt-3 flex items-start gap-2 rounded-2xl border border-danger/30 bg-danger/10 px-3.5 py-3 text-left text-[12px] font-semibold leading-relaxed text-[#B91C1C]"
             >
               <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{passkeyError}</span>
@@ -351,7 +351,7 @@ export default function ScannedPaySheet({
                       'flex w-full items-center gap-3 rounded-2xl border px-3.5 py-3 text-left transition-all active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60',
                       active
                         ? 'border-butter/70 bg-butter/[0.08]'
-                        : 'border-white/[0.07] bg-white/[0.03] hover:bg-white/[0.05]',
+                        : 'border-black/[0.07] bg-black/[0.035] hover:bg-black/[0.05]',
                     )}
                   >
                     <span
@@ -390,7 +390,7 @@ export default function ScannedPaySheet({
                         'flex h-5 w-5 shrink-0 items-center justify-center rounded-full border',
                         active
                           ? 'border-butter bg-butter text-[#211905]'
-                          : 'border-white/15 text-transparent',
+                          : 'border-black/[0.12] text-transparent',
                       )}
                     >
                       <Check className="h-3 w-3" strokeWidth={3} />
@@ -412,10 +412,10 @@ export default function ScannedPaySheet({
                   'flex w-full items-center gap-3 rounded-2xl border px-3.5 py-3 text-left transition-all active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60',
                   usingWallet
                     ? 'border-butter/70 bg-butter/[0.08]'
-                    : 'border-white/[0.07] bg-white/[0.03] hover:bg-white/[0.05]',
+                    : 'border-black/[0.07] bg-black/[0.035] hover:bg-black/[0.05]',
                 )}
               >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.05] text-cream-dim">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-black/[0.08] bg-black/[0.05] text-cream-dim">
                   <Wallet className="h-4 w-4" />
                 </span>
                 <span className="min-w-0 flex-1">
@@ -432,7 +432,7 @@ export default function ScannedPaySheet({
                     'flex h-5 w-5 shrink-0 items-center justify-center rounded-full border',
                     usingWallet
                       ? 'border-butter bg-butter text-[#211905]'
-                      : 'border-white/15 text-transparent',
+                      : 'border-black/[0.12] text-transparent',
                   )}
                 >
                   <Check className="h-3 w-3" strokeWidth={3} />
@@ -441,7 +441,7 @@ export default function ScannedPaySheet({
               ) : null}
             </div>
             {lockedKeyId && visibleKeys.length === 0 ? (
-              <p className="rounded-2xl border border-danger/30 bg-danger/10 px-3.5 py-3 text-[12px] font-semibold text-[#FFC7C7]">
+              <p className="rounded-2xl border border-danger/30 bg-danger/10 px-3.5 py-3 text-[12px] font-semibold text-[#B91C1C]">
                 This allowance key is no longer available in this wallet.
               </p>
             ) : null}
@@ -450,7 +450,7 @@ export default function ScannedPaySheet({
           {error ? (
             <div
               role="alert"
-              className="mt-3 flex items-start gap-2.5 rounded-2xl border border-danger/30 bg-danger/10 px-3.5 py-3 text-[12.5px] font-semibold leading-relaxed text-[#FFC7C7]"
+              className="mt-3 flex items-start gap-2.5 rounded-2xl border border-danger/30 bg-danger/10 px-3.5 py-3 text-[12.5px] font-semibold leading-relaxed text-[#B91C1C]"
             >
               <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{error}</span>
@@ -481,7 +481,7 @@ export default function ScannedPaySheet({
 
           <p className="mt-2.5 px-1 text-center text-[10.5px] leading-relaxed text-cream-mute">
             Caps, allowlist, expiry, freeze and balance are checked before any Fiber payment is
-            dispatched. A refused scan moves $0.00 — and still logs a receipt.
+            dispatched. A refused scan moves $0.00, and still logs a receipt.
           </p>
         </div>
       )}

@@ -5,32 +5,33 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        shell: '#090E0C',
+        /* Light, playful Kivo theme. */
+        shell: '#F3EFE8',
         surface: {
-          DEFAULT: '#111815',
-          2: '#16201C',
-          3: '#1C2A25',
+          DEFAULT: '#FFFFFF',
+          2: '#F8F5EF',
+          3: '#EFEAE1',
         },
         cream: {
-          DEFAULT: '#F4F1E7',
-          dim: '#A6B0AA',
-          mute: '#6F7C76',
+          DEFAULT: '#16130F',
+          dim: '#57534B',
+          mute: '#8C867C',
         },
         butter: {
-          DEFAULT: '#F7E08B',
-          300: '#FBF1C7',
-          400: '#F9E8A6',
-          500: '#F7E08B',
-          600: '#E6CC66',
+          DEFAULT: '#FFC531',
+          300: '#C2410C',
+          400: '#FFD25A',
+          500: '#FFC531',
+          600: '#F0A90A',
         },
         mint: {
-          DEFAULT: '#8CF2C2',
-          300: '#B8F8D9',
-          400: '#6FE8B0',
-          500: '#3BD193',
+          DEFAULT: '#16A34A',
+          300: '#15803D',
+          400: '#22C55E',
+          500: '#16A34A',
         },
-        danger: '#FF6B6B',
-        warn: '#F5C177',
+        danger: '#E5484D',
+        warn: '#B45309',
       },
       fontFamily: {
         sans: [
@@ -52,11 +53,11 @@ const config: Config = {
         ],
       },
       boxShadow: {
-        phone: '0 0 120px rgba(0, 0, 0, 0.85)',
-        card: '0 24px 60px -32px rgba(0, 0, 0, 0.95)',
-        sheet: '0 -24px 80px rgba(0, 0, 0, 0.7)',
-        glowButter: '0 14px 34px -14px rgba(247, 224, 139, 0.42)',
-        glowMint: '0 14px 34px -16px rgba(140, 242, 194, 0.45)',
+        phone: '0 40px 120px -60px rgba(70, 45, 10, 0.35)',
+        card: '0 24px 60px -34px rgba(70, 45, 10, 0.35)',
+        sheet: '0 -24px 80px rgba(70, 45, 10, 0.22)',
+        glowButter: '0 14px 30px -12px rgba(240, 169, 10, 0.55)',
+        glowMint: '0 14px 34px -16px rgba(22, 163, 74, 0.4)',
       },
       keyframes: {
         'fade-up': {

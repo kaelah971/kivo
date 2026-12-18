@@ -64,7 +64,7 @@ export async function POST(request: NextRequest) {
   }
 
   /*
-   * 1) POLICY LAYER — runs BEFORE any Fiber RPC call.
+   * 1) POLICY LAYER, runs BEFORE any Fiber RPC call.
    *    If the policy denies the spend, return 403 and move nothing.
    */
   if (keyId) {
@@ -184,7 +184,7 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  /* Interactive Sandbox fallback — explicitly labelled in every response. */
+  /* Interactive Sandbox fallback, explicitly labelled in every response. */
   const sandbox = await settleSandboxPayment({ amountUsd, payee, keyId });
   const settled: SettledPaymentResponse = {
     status: 'settled',

@@ -11,7 +11,7 @@ import type { CurrencyCode, PayoutMethod, SavedContact } from '@/lib/fiber/types
 const CONTACT_CURRENCIES: CurrencyCode[] = ['NGN', 'KES', 'IDR', 'GBP', 'EUR', 'USD', 'SGD'];
 
 /**
- * Add / edit a saved contact in the owner wallet — name + payout details
+ * Add / edit a saved contact in the owner wallet, name + payout details
  * (bank account or mobile money number, provider, destination currency).
  */
 export default function ContactFormSheet({
@@ -71,7 +71,7 @@ export default function ContactFormSheet({
           {editing ? 'Edit saved contact' : 'Save a contact'}
         </h2>
         <p className="mt-1.5 text-[12.5px] leading-relaxed text-cream-dim">
-          Keep their payout details on file — pick them from the Send screen next time you send
+          Keep their payout details on file, pick them from the Send screen next time you send
           across a corridor.
         </p>
       </div>
@@ -108,7 +108,7 @@ export default function ContactFormSheet({
                     'flex items-center justify-center gap-2 rounded-2xl border px-3 py-2.5 text-[12.5px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60',
                     active
                       ? 'border-butter/60 bg-butter/15 text-butter-300'
-                      : 'border-white/10 bg-white/[0.03] text-cream-dim hover:bg-white/[0.07] hover:text-cream',
+                      : 'border-black/[0.08] bg-black/[0.035] text-cream-dim hover:bg-black/[0.065] hover:text-cream',
                   )}
                 >
                   <Icon className="h-4 w-4" /> {PAYOUT_METHOD_LABEL[value]}
@@ -168,7 +168,7 @@ export default function ContactFormSheet({
                     'rounded-full border px-3 py-1.5 text-[11.5px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60',
                     active
                       ? 'border-butter/60 bg-butter/15 text-butter-300'
-                      : 'border-white/10 bg-white/[0.03] text-cream-dim hover:bg-white/[0.07] hover:text-cream',
+                      : 'border-black/[0.08] bg-black/[0.035] text-cream-dim hover:bg-black/[0.065] hover:text-cream',
                   )}
                 >
                   {code}
@@ -218,7 +218,7 @@ export default function ContactFormSheet({
         {error ? (
           <p
             role="alert"
-            className="rounded-2xl border border-danger/25 bg-danger/10 px-3.5 py-2.5 text-[12px] font-semibold leading-relaxed text-[#FFC7C7]"
+            className="rounded-2xl border border-danger/25 bg-danger/10 px-3.5 py-2.5 text-[12px] font-semibold leading-relaxed text-[#B91C1C]"
           >
             {error}
           </p>
@@ -233,7 +233,7 @@ export default function ContactFormSheet({
 
         <p className="text-[10.5px] leading-relaxed text-cream-mute">
           Payout details are stored only in this wallet’s ledger on this device. Receipts keep only
-          the last 4 digits. Bank &amp; mobile money payout rails are coming soon — sends settle in
+          the last 4 digits. Bank &amp; mobile money payout rails are coming soon, sends settle in
           Test Dollars over Fiber.
         </p>
       </form>

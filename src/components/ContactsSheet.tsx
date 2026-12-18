@@ -40,7 +40,7 @@ export default function ContactsSheet({
       </div>
 
       {contacts.length === 0 ? (
-        <div className="mt-4 rounded-2xl border border-dashed border-white/15 bg-white/[0.02] px-4 py-6 text-center">
+        <div className="mt-4 rounded-2xl border border-dashed border-black/[0.12] bg-black/[0.025] px-4 py-6 text-center">
           <UserRound className="mx-auto h-6 w-6 text-cream-mute" />
           <p className="mt-2 text-[12.5px] font-bold text-cream">No saved contacts yet</p>
           <p className="mt-1 text-[11px] leading-relaxed text-cream-mute">
@@ -54,7 +54,7 @@ export default function ContactsSheet({
             return (
               <div
                 key={contact.id}
-                className="flex items-start gap-3 rounded-2xl border border-white/[0.07] bg-white/[0.025] px-3.5 py-3"
+                className="flex items-start gap-3 rounded-2xl border border-black/[0.07] bg-black/[0.03] px-3.5 py-3"
               >
                 <span
                   className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[12px] font-extrabold"
@@ -77,7 +77,7 @@ export default function ContactsSheet({
                     type="button"
                     onClick={() => onEdit(contact)}
                     aria-label={`Edit ${contact.name}`}
-                    className="inline-flex h-8 items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] px-2.5 text-[11px] font-bold text-cream-dim transition-colors hover:bg-white/[0.08] hover:text-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
+                    className="inline-flex h-8 items-center gap-1 rounded-full border border-black/[0.08] bg-black/[0.045] px-2.5 text-[11px] font-bold text-cream-dim transition-colors hover:bg-black/[0.07] hover:text-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
                   >
                     <Pencil className="h-3 w-3" /> Edit
                   </button>
@@ -97,7 +97,7 @@ export default function ContactsSheet({
       )}
 
       <p className="mt-3 text-[10.5px] leading-relaxed text-cream-mute">
-        Account &amp; mobile money numbers stay in this wallet’s ledger on this device — receipts
+        Account &amp; mobile money numbers stay in this wallet’s ledger on this device, receipts
         only keep the last 4 digits. Bank &amp; mobile money payout rails are coming soon; sends
         settle in Test Dollars over Fiber.
       </p>

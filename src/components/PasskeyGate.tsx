@@ -107,10 +107,10 @@ export default function PasskeyGate() {
             <h1 className="text-[40px] font-extrabold leading-[1.03] tracking-[-0.045em] text-cream">
               Give out a key,
               <br />
-              <span className="text-butter">not your wallet.</span>
+              <span className="text-butter-300">not your wallet.</span>
             </h1>
             <p className="mt-4 max-w-[340px] text-[14.5px] leading-relaxed text-cream-dim">
-              Tap. Paid. Anywhere. Your Kivo wallet lives in your browser — one passkey, one
+              Tap. Paid. Anywhere. Your Kivo wallet lives in your browser, one passkey, one
               wallet, no seed phrase.
             </p>
           </div>
@@ -163,18 +163,18 @@ export default function PasskeyGate() {
             )}
 
             <div className="flex items-center gap-3 py-0.5" aria-hidden="true">
-              <span className="h-px flex-1 bg-white/[0.07]" />
+              <span className="h-px flex-1 bg-black/[0.065]" />
               <span className="text-[11px] font-semibold text-cream-mute">or</span>
-              <span className="h-px flex-1 bg-white/[0.07]" />
+              <span className="h-px flex-1 bg-black/[0.065]" />
             </div>
 
             <button
               type="button"
               onClick={handleDemo}
               disabled={busy !== null}
-              className="group flex w-full items-center gap-3.5 rounded-[24px] border border-white/[0.08] bg-surface p-4 text-left transition-all hover:bg-surface-2 active:scale-[0.99] disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
+              className="group flex w-full items-center gap-3.5 rounded-[24px] border border-black/[0.08] bg-surface p-4 text-left transition-all hover:bg-surface-2 active:scale-[0.99] disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
             >
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04] text-butter-300">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-black/[0.08] bg-black/[0.045] text-butter-300">
                 {busy === 'demo' ? (
                   <Loader2 className="h-5 w-5 animate-spin" />
                 ) : (
@@ -184,7 +184,7 @@ export default function PasskeyGate() {
               <span className="min-w-0 flex-1">
                 <span className="block text-[15px] font-bold text-cream">Try the demo</span>
                 <span className="mt-0.5 block text-[12px] leading-relaxed text-cream-dim">
-                  Explore Kivo with sample data — no passkey needed. Clearly labelled as a demo.
+                  Explore Kivo with sample data, no passkey needed. Clearly labelled as a demo.
                 </span>
               </span>
               <ArrowRight className="h-4 w-4 shrink-0 text-cream-dim transition-transform group-hover:translate-x-0.5" />
@@ -194,7 +194,7 @@ export default function PasskeyGate() {
           {error ? (
             <div
               role="alert"
-              className="mt-4 flex items-start gap-2.5 rounded-2xl border border-danger/30 bg-danger/10 px-3.5 py-3 text-[12.5px] leading-relaxed text-[#FFC7C7]"
+              className="mt-4 flex items-start gap-2.5 rounded-2xl border border-danger/30 bg-danger/10 px-3.5 py-3 text-[12.5px] leading-relaxed text-[#B91C1C]"
             >
               <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{error}</span>
@@ -231,7 +231,7 @@ export default function PasskeyGate() {
 
           <div className="card mt-5 p-4">
             {/* Name */}
-            <div className="flex items-center gap-3 border-b border-dashed border-white/15 pb-3">
+            <div className="flex items-center gap-3 border-b border-dashed border-black/[0.12] pb-3">
               <span
                 className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[13px] font-extrabold"
                 style={{ backgroundColor: avatar.bg, color: avatar.fg }}
@@ -246,7 +246,7 @@ export default function PasskeyGate() {
                 id="onboard-name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Your name — e.g. Amara"
+                placeholder="Your name, e.g. Amara"
                 autoComplete="given-name"
                 autoFocus
                 maxLength={40}
@@ -275,7 +275,7 @@ export default function PasskeyGate() {
                         'inline-flex items-center justify-center gap-1.5 rounded-full border px-2 py-2 text-[12px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60',
                         active
                           ? 'border-butter bg-butter text-[#211905]'
-                          : 'border-white/10 bg-white/[0.04] text-cream-dim hover:bg-white/[0.07] hover:text-cream',
+                          : 'border-black/[0.08] bg-black/[0.045] text-cream-dim hover:bg-black/[0.065] hover:text-cream',
                       )}
                     >
                       <span className="tabular">{c.symbol}</span>
@@ -311,7 +311,7 @@ export default function PasskeyGate() {
           {error ? (
             <div
               role="alert"
-              className="mt-3 flex items-start gap-2.5 rounded-2xl border border-danger/30 bg-danger/10 px-3.5 py-3 text-[12.5px] leading-relaxed text-[#FFC7C7]"
+              className="mt-3 flex items-start gap-2.5 rounded-2xl border border-danger/30 bg-danger/10 px-3.5 py-3 text-[12.5px] leading-relaxed text-[#B91C1C]"
             >
               <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{error}</span>
@@ -319,7 +319,7 @@ export default function PasskeyGate() {
           ) : null}
 
           <p className="mt-4 px-2 text-[11px] leading-relaxed text-cream-mute">
-            Your passkey protects this wallet, and your phone or computer keeps it — Kivo never
+            Your passkey protects this wallet, and your phone or computer keeps it, Kivo never
             sees it. No seed phrase, nothing to install.
           </p>
 

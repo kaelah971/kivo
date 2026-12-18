@@ -65,7 +65,7 @@ export async function POST(request: NextRequest) {
       note:
         error instanceof Error
           ? `Sandbox invoice (${error.message})`
-          : 'Sandbox invoice — recipient Fiber node unreachable.',
+          : 'Sandbox invoice, recipient Fiber node unreachable.',
     };
     return NextResponse.json(response, { headers: { 'Cache-Control': 'no-store' } });
   }

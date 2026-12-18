@@ -1,7 +1,7 @@
-# Kivo — 21-Hour Final Sprint Plan
+# Kivo, 21-Hour Final Sprint Plan
 
 **Hard Deadline:** Friday, December 18, 2026 at 23:59 UTC (Saturday, Dec 19, 00:59 AM WAT).
-**Target Submission Time:** **20:00 UTC** (21:00 WAT) — leaving a 4-hour safety buffer.
+**Target Submission Time:** **20:00 UTC** (21:00 WAT), leaving a 4-hour safety buffer.
 **Current Clock:** ~01:26 UTC -> ~18.5 hours to target submission (~22.5 hours to hard cutoff).
 
 ---
@@ -42,7 +42,7 @@ Feed `docs/BUILD_SPEC.md` and `docs/PRD_AND_TRD.md` to your coding agent and shi
 
 ## Step 6: Quest 2 & Quest 3 Submissions (Hours 12.5–17.5)
 - [ ] **CRITICAL NOSTR RULE:** Keep every CKBoost text submission **plain text and well under 100 KB**. Host all screenshots, architecture diagrams, and video externally on GitHub/YouTube/Loom and paste only the links.
-- [ ] Fill all **15 Quest 2 subtasks** in your own direct voice (use the compliance, recovery, enforcement, GTM, and revenue sections in `PROJECT_IDEA.md` as your factual backbone—rewrite naturally, no unedited AI paste).
+- [ ] Fill all **15 Quest 2 subtasks** in your own direct voice (use the compliance, recovery, enforcement, GTM, and revenue sections in `PROJECT_IDEA.md` as your factual backbone-rewrite naturally, no unedited AI paste).
 - [ ] Fill **Quest 3** (3-sentence pitch, video link, hosted Vercel URL + 30-second judge testing steps, honest breakdown of what is live on local Fiber Testnet vs. simulated on Vercel + next steps).
 - [ ] Ensure judges have access to the GitHub repo and a clean `README.md`.
 

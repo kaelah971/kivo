@@ -34,14 +34,14 @@ interface ReceivedInfo {
 }
 
 /**
- * "Add money" sheet — Ren-style receive screen for Kivo.
+ * "Add money" sheet, Ren-style receive screen for Kivo.
  *
  * - Every wallet shows its own unique Fiber-style address (teal card, QR, copy).
  * - Live mode (local fnn nodes reachable): creates a real, single-use Fiber
  *   invoice on Kivo's recipient node for an amount; when another Fiber wallet
  *   pays it, the node reports `Paid` and the Kivo balance is credited.
  * - Demo mode (Interactive Sandbox / hosted demo): clearly labelled; no address
- *   can receive from outside, nothing pretends to be live — offers Test Dollars.
+ *   can receive from outside, nothing pretends to be live, offers Test Dollars.
  */
 export default function AddMoneySheet({
   open,
@@ -128,7 +128,7 @@ export default function AddMoneySheet({
           }
         }
       } catch {
-        /* Transient poll failure — keep waiting; the countdown still bounds it. */
+        /* Transient poll failure, keep waiting; the countdown still bounds it. */
       } finally {
         inFlight = false;
       }
@@ -151,7 +151,7 @@ export default function AddMoneySheet({
         setCopied((current) => (current === field ? null : current));
       }, 1700);
     } catch {
-      notify('Could not copy automatically — select the text and copy it manually.');
+      notify('Could not copy automatically, select the text and copy it manually.');
     }
   }
 
@@ -222,8 +222,8 @@ export default function AddMoneySheet({
           <span className="chip shrink-0 border-mint/35 bg-mint/10 text-mint">
             <Radio className="h-3 w-3" /> Live Fiber Testnet
           </span>
-          <p className="text-[11.5px] leading-relaxed text-[#B9F3D6]">
-            Connected to Kivo’s local Fiber node. Create a one-time invoice below — when another
+          <p className="text-[11.5px] leading-relaxed text-[#166534]">
+            Connected to Kivo’s local Fiber node. Create a one-time invoice below, when another
             Fiber wallet pays it on testnet, your Kivo balance is credited.
           </p>
         </div>
@@ -235,9 +235,9 @@ export default function AddMoneySheet({
           <span className="chip shrink-0 border-warn/35 bg-warn/10 text-warn">
             <Info className="h-3 w-3" /> Demo mode
           </span>
-          <p className="text-[11.5px] leading-relaxed text-[#F0D2A5]">
+          <p className="text-[11.5px] leading-relaxed text-[#92400E]">
             Card, bank and live Fiber top-ups aren’t connected on this hosted demo. Nothing can
-            arrive at your address from outside — add Test Dollars to try the wallet.
+            arrive at your address from outside, add Test Dollars to try the wallet.
           </p>
         </div>
       )}
@@ -248,12 +248,12 @@ export default function AddMoneySheet({
         </h2>
         <p className="mt-1.5 text-[12.5px] leading-relaxed text-cream-dim">
           {live
-            ? 'Card and bank top-ups are coming to Kivo. For now, receive from another Fiber wallet on testnet — pick an amount to create a one-time invoice.'
+            ? 'Card and bank top-ups are coming to Kivo. For now, receive from another Fiber wallet on testnet, pick an amount to create a one-time invoice.'
             : 'Card and bank top-ups are coming to Kivo. On this demo your address shows where funds will land once live Fiber receiving is connected.'}
         </p>
       </div>
 
-      {/* Unique wallet address — teal card design */}
+      {/* Unique wallet address, teal card design */}
       <section aria-label="Your address on Fiber" className={cn(TEAL_CARD_CLASS, 'mt-4 p-4')}>
         <TealRings />
         <div className="relative flex items-start justify-between gap-3">
@@ -296,7 +296,7 @@ export default function AddMoneySheet({
           </div>
         </div>
         <p className="relative mt-3 text-[10.5px] leading-relaxed text-[#0A241F]/65">
-          Unique to your wallet — every Kivo signup gets one. Fiber payments arrive as one-time
+          Unique to your wallet, every Kivo signup gets one. Fiber payments arrive as one-time
           invoices to Kivo’s recipient node rather than by sending to this address directly;
           per-user Fiber nodes are coming soon.
         </p>
@@ -315,7 +315,7 @@ export default function AddMoneySheet({
           <p className="tabular mt-2 text-[32px] font-semibold leading-none tracking-[-0.04em] text-mint">
             +{formatUsd(received.amountUsd)}
           </p>
-          <p className="mt-2 text-[12px] leading-relaxed text-[#B9F3D6]">
+          <p className="mt-2 text-[12px] leading-relaxed text-[#166534]">
             Paid on Fiber Testnet and credited to your Kivo balance.
           </p>
           <p className="mt-2 break-all font-mono text-[10.5px] leading-relaxed text-cream-mute">
@@ -348,7 +348,7 @@ export default function AddMoneySheet({
               {expired ? (
                 <p
                   role="alert"
-                  className="mt-3 rounded-2xl border border-warn/30 bg-warn/10 px-3.5 py-3 text-[12px] leading-relaxed text-[#F0D2A5]"
+                  className="mt-3 rounded-2xl border border-warn/30 bg-warn/10 px-3.5 py-3 text-[12px] leading-relaxed text-[#92400E]"
                 >
                   This invoice expired before it was paid. Create a new one to receive.
                 </p>
@@ -387,7 +387,7 @@ export default function AddMoneySheet({
                 </div>
               )}
 
-              <div className="mt-3 rounded-2xl border border-white/[0.07] bg-black/25 px-3.5 py-3">
+              <div className="mt-3 rounded-2xl border border-black/[0.07] bg-black/[0.04] px-3.5 py-3">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-cream-mute">
                     Fiber invoice
@@ -400,7 +400,7 @@ export default function AddMoneySheet({
                       'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors',
                       copied === 'invoice'
                         ? 'border-mint/40 bg-mint/10 text-mint'
-                        : 'border-white/10 bg-white/[0.04] text-cream-dim hover:bg-white/[0.08] hover:text-cream',
+                        : 'border-black/[0.08] bg-black/[0.045] text-cream-dim hover:bg-black/[0.07] hover:text-cream',
                     )}
                   >
                     {copied === 'invoice' ? (
@@ -452,7 +452,7 @@ export default function AddMoneySheet({
               {error ? (
                 <p
                   role="alert"
-                  className="mt-2 rounded-2xl border border-danger/25 bg-danger/10 px-3.5 py-2.5 text-[12px] font-semibold leading-relaxed text-[#FFC7C7]"
+                  className="mt-2 rounded-2xl border border-danger/25 bg-danger/10 px-3.5 py-2.5 text-[12px] font-semibold leading-relaxed text-[#B91C1C]"
                 >
                   {error}
                 </p>
@@ -480,7 +480,7 @@ export default function AddMoneySheet({
         <section className="card mt-4 p-4">
           <p className="text-[12px] leading-relaxed text-cream-dim">
             In demo mode you can still try the wallet with{' '}
-            <span className="font-semibold text-cream">Test Dollars</span> — demo USD units, not
+            <span className="font-semibold text-cream">Test Dollars</span>, demo USD units, not
             real money.
           </p>
           <Link href="/faucet" onClick={onClose} className="btn-primary mt-3 h-12 w-full text-[13.5px]">

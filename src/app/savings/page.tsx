@@ -262,7 +262,7 @@ function OwnerSavingsPage() {
       <div
         role="tablist"
         aria-label="Savings scope"
-        className="mb-4 grid grid-cols-2 gap-1 rounded-full border border-white/10 bg-white/[0.04] p-1"
+        className="mb-4 grid grid-cols-2 gap-1 rounded-full border border-black/[0.08] bg-black/[0.045] p-1"
       >
         {(
           [
@@ -317,14 +317,14 @@ function OwnerSavingsPage() {
             'flex h-[54px] items-center justify-between rounded-full border pl-5 pr-1.5 text-[14px] font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60',
             action === 'save'
               ? 'border-butter bg-butter text-[#211905] shadow-glowButter'
-              : 'border-white/10 bg-white/[0.04] text-cream-dim hover:bg-white/[0.07]',
+              : 'border-black/[0.08] bg-black/[0.045] text-cream-dim hover:bg-black/[0.065]',
           )}
         >
           Save
           <span
             className={cn(
               'flex h-10 w-10 items-center justify-center rounded-full',
-              action === 'save' ? 'bg-white text-[#211905]' : 'bg-white/[0.06] text-cream-mute',
+              action === 'save' ? 'bg-white text-[#211905]' : 'bg-black/[0.06] text-cream-mute',
             )}
           >
             <ArrowDown className="h-5 w-5" strokeWidth={2.4} />
@@ -339,14 +339,14 @@ function OwnerSavingsPage() {
             'flex h-[54px] items-center justify-between rounded-full border pl-5 pr-1.5 text-[14px] font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60',
             action === 'withdraw'
               ? 'border-butter bg-butter text-[#211905] shadow-glowButter'
-              : 'border-white/10 bg-white/[0.04] text-cream-dim hover:bg-white/[0.07]',
+              : 'border-black/[0.08] bg-black/[0.045] text-cream-dim hover:bg-black/[0.065]',
           )}
         >
           Withdraw
           <span
             className={cn(
               'flex h-10 w-10 items-center justify-center rounded-full',
-              action === 'withdraw' ? 'bg-white text-[#211905]' : 'bg-white/[0.06] text-cream-mute',
+              action === 'withdraw' ? 'bg-white text-[#211905]' : 'bg-black/[0.06] text-cream-mute',
             )}
           >
             <ArrowUp className="h-5 w-5" strokeWidth={2.4} />
@@ -355,7 +355,7 @@ function OwnerSavingsPage() {
       </div>
 
       {/* Main form card */}
-      <div className="mt-4 rounded-[26px] border border-white/[0.07] bg-surface p-4 shadow-card">
+      <div className="mt-4 rounded-[26px] border border-black/[0.07] bg-surface p-4 shadow-card">
         {action === 'save' ? (
           <form onSubmit={handleSave} noValidate>
             <div className="flex items-center justify-between gap-2">
@@ -366,7 +366,7 @@ function OwnerSavingsPage() {
                 {scope === 'personal' ? 'Personal pot' : 'Family pot'}
               </span>
             </div>
-            <div className="mt-3 flex items-center gap-2 border-b border-white/[0.07] pb-3">
+            <div className="mt-3 flex items-center gap-2 border-b border-black/[0.07] pb-3">
               <span className="text-[38px] font-semibold leading-none text-cream-mute">$</span>
               <input
                 id="savings-amount"
@@ -382,14 +382,14 @@ function OwnerSavingsPage() {
             </div>
             <p className="mt-2.5 text-[11px] leading-relaxed text-cream-mute">
               {amountValid
-                ? `Earn about ${formatUsd(projectedMonthly)} a month at today’s test rate — simulated yield, not a promise.`
-                : 'Earnings are simulated test yield — it changes and isn’t a promise.'}
+                ? `Earn about ${formatUsd(projectedMonthly)} a month at today’s test rate, simulated yield, not a promise.`
+                : 'Earnings are simulated test yield, it changes and isn’t a promise.'}
             </p>
 
             {error ? (
               <div
                 role="alert"
-                className="mt-3 flex items-start gap-2 rounded-2xl border border-danger/30 bg-danger/10 px-3.5 py-2.5 text-[12px] font-semibold leading-relaxed text-[#FFC7C7]"
+                className="mt-3 flex items-start gap-2 rounded-2xl border border-danger/30 bg-danger/10 px-3.5 py-2.5 text-[12px] font-semibold leading-relaxed text-[#B91C1C]"
               >
                 <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{error}</span>
@@ -418,7 +418,7 @@ function OwnerSavingsPage() {
                 Use max
               </button>
             </div>
-            <div className="mt-3 flex items-center gap-2 border-b border-white/[0.07] pb-3">
+            <div className="mt-3 flex items-center gap-2 border-b border-black/[0.07] pb-3">
               <span className="text-[38px] font-semibold leading-none text-cream-mute">$</span>
               <input
                 id="savings-amount"
@@ -434,13 +434,13 @@ function OwnerSavingsPage() {
             </div>
             <p className="mt-2.5 text-[11px] leading-relaxed text-cream-mute">
               Moves Test Dollars from Personal savings back to your Kivo balance to spend or send.
-              Withdraw anytime — earnings already credited stay included in your balance.
+              Withdraw anytime, earnings already credited stay included in your balance.
             </p>
 
             {error ? (
               <div
                 role="alert"
-                className="mt-3 flex items-start gap-2 rounded-2xl border border-danger/30 bg-danger/10 px-3.5 py-2.5 text-[12px] font-semibold leading-relaxed text-[#FFC7C7]"
+                className="mt-3 flex items-start gap-2 rounded-2xl border border-danger/30 bg-danger/10 px-3.5 py-2.5 text-[12px] font-semibold leading-relaxed text-[#B91C1C]"
               >
                 <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{error}</span>
@@ -475,7 +475,7 @@ function OwnerSavingsPage() {
                   </p>
                   <p className="mt-1 text-[11px] leading-relaxed text-cream-mute">
                     Capped by the Family savings balance at payout time. Lands in your Kivo wallet
-                    to use — the rest keeps earning test yield.
+                    to use, the rest keeps earning test yield.
                   </p>
                   {plan.lastRunAt ? (
                     <p className="mt-1.5 text-[10.5px] text-cream-mute">
@@ -487,7 +487,7 @@ function OwnerSavingsPage() {
                 {payoutError ? (
                   <div
                     role="alert"
-                    className="mt-3 flex items-start gap-2 rounded-2xl border border-danger/30 bg-danger/10 px-3.5 py-2.5 text-[12px] font-semibold leading-relaxed text-[#FFC7C7]"
+                    className="mt-3 flex items-start gap-2 rounded-2xl border border-danger/30 bg-danger/10 px-3.5 py-2.5 text-[12px] font-semibold leading-relaxed text-[#B91C1C]"
                   >
                     <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
                     <span>{payoutError}</span>
@@ -581,19 +581,19 @@ function OwnerSavingsPage() {
                   </div>
                 </div>
 
-                <p className="rounded-2xl border border-white/[0.07] bg-white/[0.03] px-3.5 py-2.5 text-[11.5px] leading-relaxed text-cream-dim">
+                <p className="rounded-2xl border border-black/[0.07] bg-black/[0.035] px-3.5 py-2.5 text-[11.5px] leading-relaxed text-cream-dim">
                   Next payout:{' '}
                   <span className="font-bold text-cream">{formatPayoutDateTime(nextPreview)}</span>
                   <br />
                   Moves up to <span className="font-bold text-cream">{formatUsd(planAmountPreview)}</span>{' '}
-                  from Family savings into your Kivo wallet to use — capped by the balance at
+                  from Family savings into your Kivo wallet to use, capped by the balance at
                   payout time.
                 </p>
 
                 {planError ? (
                   <div
                     role="alert"
-                    className="flex items-start gap-2 rounded-2xl border border-danger/30 bg-danger/10 px-3.5 py-2.5 text-[12px] font-semibold leading-relaxed text-[#FFC7C7]"
+                    className="flex items-start gap-2 rounded-2xl border border-danger/30 bg-danger/10 px-3.5 py-2.5 text-[12px] font-semibold leading-relaxed text-[#B91C1C]"
                   >
                     <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
                     <span>{planError}</span>
@@ -618,7 +618,7 @@ function OwnerSavingsPage() {
                   </button>
                 </div>
                 <p className="text-[10px] leading-relaxed text-cream-mute">
-                  Family withdrawals only happen through this monthly payout — there is no free
+                  Family withdrawals only happen through this monthly payout, there is no free
                   withdraw from Family savings. Auto payout runs when Kivo is open at or after the
                   scheduled time; background payouts while Kivo is closed are coming soon.
                 </p>
@@ -629,7 +629,7 @@ function OwnerSavingsPage() {
       </div>
 
       {/* Test yield fast-forward */}
-      <div className="mt-3 rounded-2xl border border-white/[0.06] bg-white/[0.02] px-3.5 py-3">
+      <div className="mt-3 rounded-2xl border border-black/[0.06] bg-black/[0.025] px-3.5 py-3">
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="text-[11.5px] font-bold text-cream">Test yield</p>
@@ -649,7 +649,7 @@ function OwnerSavingsPage() {
         {yieldMsg ? (
           <p
             role="status"
-            className="mt-2 rounded-xl border border-white/[0.07] bg-white/[0.03] px-3 py-2 text-[11px] leading-relaxed text-cream-dim"
+            className="mt-2 rounded-xl border border-black/[0.07] bg-black/[0.035] px-3 py-2 text-[11px] leading-relaxed text-cream-dim"
           >
             {yieldMsg}
           </p>
@@ -668,27 +668,27 @@ function OwnerSavingsPage() {
           </h2>
           <Link
             href="/activity"
-            className="text-[12px] font-bold text-butter-300 transition-colors hover:text-butter"
+            className="text-[12px] font-bold text-butter-300 transition-colors hover:text-butter-300"
           >
             See all
           </Link>
         </div>
         {savingsTxs.length > 0 ? (
-          <div className="card divide-y divide-white/[0.06] overflow-hidden py-1">
+          <div className="card divide-y divide-black/[0.07] overflow-hidden py-1">
             {savingsTxs.map((tx) => (
               <TxRow key={tx.id} tx={tx} currency={currency} onOpen={openReceipt} />
             ))}
           </div>
         ) : (
           <div className="card px-4 py-5 text-center text-[12px] leading-relaxed text-cream-mute">
-            No savings movements yet — save something to get started.
+            No savings movements yet, save something to get started.
           </div>
         )}
       </section>
 
       <p className="mt-5 px-2 text-center text-[10.5px] leading-relaxed text-cream-mute">
         Savings is a test ledger feature: Test Dollars move between your Kivo balance and savings
-        pots, with simulated test yield (about {SAVINGS_TEST_APY_PCT}% a year lately — it changes
+        pots, with simulated test yield (about {SAVINGS_TEST_APY_PCT}% a year lately, it changes
         and isn’t a promise). No real interest, deposit insurance or investment product is
         involved.
       </p>
@@ -708,7 +708,7 @@ function DependentSavingsView() {
     <div className="animate-fade-up">
       <PageHeader
         title="Savings"
-        subtitle="Family savings view — managed by the owner wallet."
+        subtitle="Family savings view, managed by the owner wallet."
         backHref="/"
         right={<ModeBadge />}
       />
@@ -767,7 +767,7 @@ function DependentSavingsView() {
       </Link>
 
       <p className="mt-4 px-2 text-center text-[10.5px] leading-relaxed text-cream-mute">
-        Yield shown is simulated test yield (about {SAVINGS_TEST_APY_PCT}% a year lately — it
+        Yield shown is simulated test yield (about {SAVINGS_TEST_APY_PCT}% a year lately, it
         changes and isn’t a promise). Test Dollars are demo USD units.
       </p>
     </div>

@@ -102,17 +102,17 @@ function StallContent() {
           </div>
         ) : (
           <div className="card px-4 py-6 text-center text-[12.5px] text-cream-mute">
-            Nothing on the menu yet — check back soon.
+            Nothing on the menu yet, check back soon.
           </div>
         )}
       </section>
 
-      <p className="mt-4 flex items-start gap-2 rounded-2xl border border-white/[0.06] bg-white/[0.02] px-3.5 py-3 text-[10.5px] leading-relaxed text-cream-mute">
+      <p className="mt-4 flex items-start gap-2 rounded-2xl border border-black/[0.06] bg-black/[0.025] px-3.5 py-3 text-[10.5px] leading-relaxed text-cream-mute">
         <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
         <span>
           Paying opens Kivo Pay on your device: wallet sends settle in Interactive Sandbox, or over
           Live Fiber Testnet when local nodes are reachable. Test Dollars are demo USD units.
-          External stall orders don’t sync back to the shop owner’s device yet — coming with a
+          External stall orders don’t sync back to the shop owner’s device yet, coming with a
           backend.
         </span>
       </p>

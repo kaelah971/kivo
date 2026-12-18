@@ -35,7 +35,7 @@ import type { FiberNodeSummary } from '@/lib/fiber/types';
 function NodeStatus({ label, node }: { label: string; node: FiberNodeSummary | null | undefined }) {
   const reachable = !!node?.reachable;
   return (
-    <div className="flex items-start justify-between gap-3 border-b border-white/[0.06] py-3 last:border-b-0">
+    <div className="flex items-start justify-between gap-3 border-b border-black/[0.06] py-3 last:border-b-0">
       <div className="min-w-0">
         <p className="text-[12.5px] font-bold text-cream">{label}</p>
         {reachable ? (
@@ -66,7 +66,7 @@ function NodeStatus({ label, node }: { label: string; node: FiberNodeSummary | n
           'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-bold',
           reachable
             ? 'border-mint/30 bg-mint/10 text-mint'
-            : 'border-white/10 bg-white/[0.04] text-cream-mute',
+            : 'border-black/[0.08] bg-black/[0.045] text-cream-mute',
         )}
       >
         <span
@@ -139,7 +139,7 @@ export default function MePage() {
       setAddressCopied(true);
       window.setTimeout(() => setAddressCopied(false), 1600);
     } catch {
-      notify('Could not copy the address — long-press to copy it manually.');
+      notify('Could not copy the address, long-press to copy it manually.');
     }
   }
 
@@ -159,7 +159,7 @@ export default function MePage() {
         right={<ModeBadge />}
       />
 
-      {/* You — profile, Fiber address, QR + stats (teal card design) */}
+      {/* You, profile, Fiber address, QR + stats (teal card design) */}
       <section className={`${TEAL_CARD_CLASS} p-4`} aria-label="Your profile">
         <TealRings />
         <div className="relative flex items-start justify-between gap-3">
@@ -254,7 +254,7 @@ export default function MePage() {
         </div>
 
         <p className="relative mt-3 text-[10.5px] leading-relaxed text-[#0A241F]/65">
-          Test address generated for your Kivo wallet — Fiber-style public key for this build. Real
+          Test address generated for your Kivo wallet, Fiber-style public key for this build. Real
           per-user Fiber nodes &amp; channels are coming soon; live payments currently settle
           through Kivo’s local Fiber nodes.
         </p>
@@ -284,7 +284,7 @@ export default function MePage() {
             : 'Passkey-secured wallet · no seed phrase'}
         </p>
 
-        <div className="mt-3 rounded-2xl border border-white/[0.06] bg-white/[0.03] px-3.5 py-3">
+        <div className="mt-3 rounded-2xl border border-black/[0.06] bg-black/[0.035] px-3.5 py-3">
           <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-cream-mute">
             {profile.role === 'owner' || isStandalone ? 'Credential' : 'Household passkey on this browser'}
           </p>
@@ -336,7 +336,7 @@ export default function MePage() {
                 {isShopHelper && shopTerminal
                   ? `Paired · ${shopTerminal.name} · take payments for ${shop.name}`
                   : shop.pendingPairing && shop.pendingPairing.keyId === profile.keyId
-                    ? `Pairing code waiting — enter it in Shop to take payments for ${shop.name}`
+                    ? `Pairing code waiting, enter it in Shop to take payments for ${shop.name}`
                     : `Enter a pairing code to take payments for ${shop.name}`}
               </span>
             </span>
@@ -345,19 +345,19 @@ export default function MePage() {
         </Link>
       ) : null}
 
-      {/* Backup passkey — real wallets only */}
+      {/* Backup passkey, real wallets only */}
       {profile.role === 'owner' && walletMode === 'wallet' ? (
       <section className="card mt-4 p-4">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-start gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04] text-butter-300">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-black/[0.08] bg-black/[0.045] text-butter-300">
               <ShieldCheck className="h-[18px] w-[18px]" />
             </span>
             <div>
               <h2 className="text-[13px] font-bold text-cream">Backup passkey</h2>
               <p className="mt-1 text-[11.5px] leading-relaxed text-cream-dim">
-                Lose your primary passkey? Add a second one — a security key, another phone, or
-                your password manager — and unlock Kivo with either.
+                Lose your primary passkey? Add a second one, a security key, another phone, or
+                your password manager, and unlock Kivo with either.
               </p>
             </div>
           </div>
@@ -369,7 +369,7 @@ export default function MePage() {
         </div>
 
         {backupPasskeyInfo ? (
-          <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl border border-white/[0.06] bg-white/[0.03] px-3.5 py-3">
+          <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl border border-black/[0.06] bg-black/[0.035] px-3.5 py-3">
             <div className="min-w-0">
               <p className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-cream-mute">
                 Backup credential
@@ -387,7 +387,7 @@ export default function MePage() {
                 setBackupError(null);
                 removeBackupPasskey();
               }}
-              className="shrink-0 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[11px] font-bold text-cream-dim transition-colors hover:bg-white/[0.08] hover:text-cream"
+              className="shrink-0 rounded-full border border-black/[0.08] bg-black/[0.045] px-3 py-1.5 text-[11px] font-bold text-cream-dim transition-colors hover:bg-black/[0.07] hover:text-cream"
             >
               Remove
             </button>
@@ -411,7 +411,7 @@ export default function MePage() {
         {backupError ? (
           <p
             role="alert"
-            className="mt-3 flex items-start gap-2 rounded-xl border border-danger/25 bg-danger/10 px-3 py-2.5 text-[11.5px] font-semibold leading-snug text-[#FFC7C7]"
+            className="mt-3 flex items-start gap-2 rounded-xl border border-danger/25 bg-danger/10 px-3 py-2.5 text-[11.5px] font-semibold leading-snug text-[#B91C1C]"
           >
             <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" /> {backupError}
           </p>
@@ -456,7 +456,7 @@ export default function MePage() {
                 </p>
                 {rules.panicFreezeAll ? (
                   <p className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-danger">
-                    <ShieldAlert className="h-3 w-3" /> Panic Freeze is ON — all keys blocked
+                    <ShieldAlert className="h-3 w-3" /> Panic Freeze is ON, all keys blocked
                   </p>
                 ) : null}
               </div>
@@ -488,7 +488,7 @@ export default function MePage() {
             className="card-soft mt-3 flex items-center justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
           >
             <span className="flex min-w-0 items-center gap-3">
-              <Store className="h-[18px] w-[18px] shrink-0 text-[#C9E4FF]" />
+              <Store className="h-[18px] w-[18px] shrink-0 text-[#0369A1]" />
               <span className="min-w-0">
                 <span className="block text-[13px] font-bold text-cream">Kivo Shop</span>
                 <span className="block text-[11px] text-cream-mute">
@@ -565,7 +565,7 @@ export default function MePage() {
             type="button"
             onClick={() => void refreshFiberStatus()}
             disabled={fiberLoading}
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] font-bold text-cream-dim transition-colors hover:bg-white/[0.08] hover:text-cream disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.08] bg-black/[0.045] px-2.5 py-1 text-[11px] font-bold text-cream-dim transition-colors hover:bg-black/[0.07] hover:text-cream disabled:opacity-50"
           >
             <RotateCw className={cn('h-3 w-3', fiberLoading && 'animate-spin')} />
             Refresh
@@ -578,7 +578,7 @@ export default function MePage() {
         </div>
 
         {status?.endpoints ? (
-          <div className="mt-3 space-y-1 rounded-2xl border border-white/[0.06] bg-black/25 px-3.5 py-2.5 font-mono text-[10px] leading-relaxed text-cream-mute">
+          <div className="mt-3 space-y-1 rounded-2xl border border-black/[0.06] bg-black/[0.04] px-3.5 py-2.5 font-mono text-[10px] leading-relaxed text-cream-mute">
             <p>owner · {status.endpoints.owner}</p>
             <p>recipient · {status.endpoints.recipient}</p>
           </div>
@@ -588,8 +588,8 @@ export default function MePage() {
           className={cn(
             'mt-3 rounded-2xl border px-3.5 py-2.5 text-[11px] leading-relaxed',
             fiberMode === 'live'
-              ? 'border-mint/25 bg-mint/10 text-[#B9F3D6]'
-              : 'border-warn/25 bg-warn/10 text-[#F0D2A5]',
+              ? 'border-mint/25 bg-mint/10 text-[#166534]'
+              : 'border-warn/25 bg-warn/10 text-[#92400E]',
           )}
         >
           {fiberMode === 'live'
@@ -606,7 +606,7 @@ export default function MePage() {
 
       {/* Reset demo (only in explicit demo mode) */}
       {profile.role === 'owner' && walletMode === 'demo' ? (
-        <section className="mt-4 rounded-2xl border border-white/[0.06] bg-white/[0.02] px-4 py-3.5">
+        <section className="mt-4 rounded-2xl border border-black/[0.06] bg-black/[0.025] px-4 py-3.5">
           <div className="flex items-center justify-between gap-3">
             <div>
               <p className="text-[12.5px] font-bold text-cream">Reset demo data</p>
@@ -617,7 +617,7 @@ export default function MePage() {
             <button
               type="button"
               onClick={resetDemo}
-              className="shrink-0 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[11.5px] font-bold text-cream-dim transition-colors hover:bg-white/[0.08] hover:text-cream"
+              className="shrink-0 rounded-full border border-black/[0.08] bg-black/[0.045] px-3 py-1.5 text-[11.5px] font-bold text-cream-dim transition-colors hover:bg-black/[0.07] hover:text-cream"
             >
               Reset
             </button>
@@ -628,7 +628,7 @@ export default function MePage() {
       <p className="mt-5 text-center text-[10.5px] leading-relaxed text-cream-mute">
         Kivo v0.1 · Built for the CKBoost Fiber Network Product Hackathon
         <br />
-        Test Dollars are demo units — not real money.
+        Test Dollars are demo units, not real money.
       </p>
     </div>
   );

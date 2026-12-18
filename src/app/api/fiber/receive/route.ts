@@ -22,14 +22,14 @@ function round2(value: number): number {
 }
 
 /**
- * POST — "Add money → Receive on Fiber".
+ * POST, "Add money → Receive on Fiber".
  *
  * Creates a real, single-use Fiber invoice on Kivo's recipient node for the
  * signed-in wallet. Fiber has no static deposit address: a receive is an
  * amount-specific invoice that expires. When another Fiber wallet pays it,
  * GET below reports `Paid` and the client credits the Kivo balance.
  *
- * Live only — when the local recipient `fnn` node is unreachable this returns
+ * Live only, when the local recipient `fnn` node is unreachable this returns
  * 503 instead of pretending a sandbox invoice could receive testnet funds.
  */
 export async function POST(request: NextRequest) {
@@ -95,7 +95,7 @@ export async function POST(request: NextRequest) {
 }
 
 /**
- * GET — poll the status of a receive invoice on the recipient node.
+ * GET, poll the status of a receive invoice on the recipient node.
  * `paid` only becomes true once the node reports the invoice as `Paid`.
  */
 export async function GET(request: NextRequest) {

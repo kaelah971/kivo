@@ -53,7 +53,7 @@ function CardGuard() {
     <div className="animate-fade-up">
       <PageHeader
         title="Dollar Card"
-        subtitle="A test card for subscriptions — managed by the owner wallet."
+        subtitle="A test card for subscriptions, managed by the owner wallet."
         backHref="/"
         right={<ModeBadge />}
       />
@@ -195,7 +195,7 @@ function OwnerCardPage() {
     <div className="animate-fade-up">
       <PageHeader
         title="Dollar Card"
-        subtitle="A test card for subscriptions — topped up from your Kivo balance."
+        subtitle="A test card for subscriptions, topped up from your Kivo balance."
         backHref="/"
         right={<ModeBadge />}
       />
@@ -208,7 +208,7 @@ function OwnerCardPage() {
               Kivo Dollar Card
             </p>
             <h2 className="mt-1 text-[31px] font-extrabold leading-[1.03] tracking-[-0.045em] text-cream">
-              Dollars for subscriptions, <span className="text-butter">anywhere.</span>
+              Dollars for subscriptions, <span className="text-butter-300">anywhere.</span>
             </h2>
             <p className="mt-2.5 text-[12.5px] leading-relaxed text-cream-dim">
               One test card for DSTV, Netflix, Spotify &amp; more. Top up from your Kivo balance,
@@ -223,7 +223,7 @@ function OwnerCardPage() {
               {CARD_FEATURES.map((feature) => (
                 <span
                   key={feature}
-                  className="inline-flex items-center justify-center rounded-full border border-white/10 bg-white/[0.04] px-3 py-2 text-center text-[12px] font-semibold text-cream"
+                  className="inline-flex items-center justify-center rounded-full border border-black/[0.08] bg-black/[0.045] px-3 py-2 text-center text-[12px] font-semibold text-cream"
                 >
                   {feature}
                 </span>
@@ -239,7 +239,7 @@ function OwnerCardPage() {
             </button>
 
             <p className="mt-3 px-1 text-center text-[10.5px] leading-relaxed text-cream-mute">
-              Virtual test card for subscriptions. No card issuer partner yet — real card issuing
+              Virtual test card for subscriptions. No card issuer partner yet, real card issuing
               with a licensed partner is coming soon. Kivo covers the card fee. Your main balance
               stays in your Kivo wallet until you top up.
             </p>
@@ -253,12 +253,12 @@ function OwnerCardPage() {
               </span>
               <div className="min-w-0">
                 <h2 id="card-coming-soon-title" className="text-[13px] font-bold text-cream">
-                  Test card in demo &amp; live — real issuing coming soon
+                  Test card in demo &amp; live, real issuing coming soon
                 </h2>
                 <p className="mt-1 text-[11.5px] leading-relaxed text-cream-dim">
                   Kivo doesn’t have a card issuer or card network partner yet, so this card is a
                   test in both the demo wallet and the live app. Top-ups and subscription payments
-                  are simulated Test Dollar ledger entries — no real card charge and never a Fiber
+                  are simulated Test Dollar ledger entries, no real card charge and never a Fiber
                   payment. Real virtual card issuing with a licensed partner is coming soon.
                 </p>
               </div>
@@ -281,7 +281,7 @@ function OwnerCardPage() {
                 return (
                   <span
                     key={provider}
-                    className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] py-1.5 pl-1.5 pr-3 text-[11.5px] font-bold text-cream-dim"
+                    className="inline-flex items-center gap-2 rounded-full border border-black/[0.08] bg-black/[0.035] py-1.5 pl-1.5 pr-3 text-[11.5px] font-bold text-cream-dim"
                   >
                     <span
                       className="flex h-6 w-6 items-center justify-center rounded-full text-[8.5px] font-extrabold"
@@ -324,7 +324,7 @@ function OwnerCardPage() {
           {card.frozen ? (
             <p className="mt-3 flex items-start gap-2 rounded-2xl border border-warn/30 bg-warn/10 px-3.5 py-2.5 text-[11.5px] font-semibold leading-relaxed text-warn">
               <Snowflake className="mt-0.5 h-4 w-4 shrink-0" />
-              <span>Card frozen — every subscription payment is refused until you unfreeze it.</span>
+              <span>Card frozen, every subscription payment is refused until you unfreeze it.</span>
             </p>
           ) : null}
 
@@ -350,7 +350,7 @@ function OwnerCardPage() {
           {/* Balances + daily limit */}
           <section className="card mt-4 p-4" aria-label="Dollar Card balances and daily limit">
             <div className="grid grid-cols-2 gap-2">
-              <div className="rounded-2xl border border-white/[0.06] bg-white/[0.03] px-3 py-2.5">
+              <div className="rounded-2xl border border-black/[0.06] bg-black/[0.035] px-3 py-2.5">
                 <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-cream-mute">
                   Card balance
                 </p>
@@ -358,7 +358,7 @@ function OwnerCardPage() {
                   {formatUsd(card.balanceUsd)}
                 </p>
               </div>
-              <div className="rounded-2xl border border-white/[0.06] bg-white/[0.03] px-3 py-2.5">
+              <div className="rounded-2xl border border-black/[0.06] bg-black/[0.035] px-3 py-2.5">
                 <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-cream-mute">
                   Kivo balance
                 </p>
@@ -381,7 +381,7 @@ function OwnerCardPage() {
                 </p>
               </div>
               <div
-                className="mt-2 h-2 overflow-hidden rounded-full bg-white/[0.07]"
+                className="mt-2 h-2 overflow-hidden rounded-full bg-black/[0.065]"
                 role="progressbar"
                 aria-valuemin={0}
                 aria-valuemax={dailyLimit}
@@ -395,12 +395,12 @@ function OwnerCardPage() {
               </div>
             </div>
 
-            <p className="mt-3 flex items-start gap-2 rounded-2xl border border-white/[0.06] bg-white/[0.02] px-3 py-2.5 text-[10.5px] leading-relaxed text-cream-mute">
+            <p className="mt-3 flex items-start gap-2 rounded-2xl border border-black/[0.06] bg-black/[0.025] px-3 py-2.5 text-[10.5px] leading-relaxed text-cream-mute">
               <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               <span>
                 Test card · issuer coming soon. There is no real card network or issuer yet, so
                 top-ups and subscription payments are simulated Test Dollar ledger entries in both
-                demo and live mode — never a real card charge and never a Fiber payment. Real
+                demo and live mode, never a real card charge and never a Fiber payment. Real
                 virtual card issuing with a licensed partner is coming soon.
               </span>
             </p>
@@ -453,7 +453,7 @@ function OwnerCardPage() {
                           type="button"
                           onClick={() => removeSubscription(sub.id)}
                           aria-label={`Remove ${sub.name} subscription`}
-                          className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-3.5 text-[11.5px] font-bold text-cream-dim transition-colors hover:border-danger/30 hover:bg-danger/10 hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
+                          className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full border border-black/[0.08] bg-black/[0.035] px-3.5 text-[11.5px] font-bold text-cream-dim transition-colors hover:border-danger/30 hover:bg-danger/10 hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
                         >
                           <X className="h-3.5 w-3.5" /> Remove
                         </button>
@@ -463,10 +463,10 @@ function OwnerCardPage() {
                 })}
               </div>
             ) : (
-              <div className="rounded-[24px] border border-dashed border-white/15 bg-white/[0.02] px-4 py-5 text-center">
+              <div className="rounded-[24px] border border-dashed border-black/[0.12] bg-black/[0.025] px-4 py-5 text-center">
                 <p className="text-[13px] font-bold text-cream">No subscriptions yet</p>
                 <p className="mx-auto mt-1 max-w-[280px] text-[11.5px] leading-relaxed text-cream-mute">
-                  Pick DSTV, Netflix, Spotify or another plan below — its first month is paid with
+                  Pick DSTV, Netflix, Spotify or another plan below, its first month is paid with
                   your test card.
                 </p>
               </div>
@@ -491,7 +491,7 @@ function OwnerCardPage() {
                     key={plan.serviceId}
                     type="button"
                     onClick={() => openPlan(plan)}
-                    className="group flex w-full items-center gap-3 rounded-2xl border border-white/[0.07] bg-surface px-3.5 py-3 text-left transition-all hover:bg-surface-2 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
+                    className="group flex w-full items-center gap-3 rounded-2xl border border-black/[0.07] bg-surface px-3.5 py-3 text-left transition-all hover:bg-surface-2 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
                   >
                     <span
                       className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-[11px] font-extrabold"
@@ -520,7 +520,7 @@ function OwnerCardPage() {
               })}
             </div>
             <p className="mt-3 px-1 text-[10.5px] leading-relaxed text-cream-mute">
-              Sample prices in Test Dollars for the test card — not live merchant tariffs. In the
+              Sample prices in Test Dollars for the test card, not live merchant tariffs. In the
               full product, subscriptions renew automatically each cycle; background auto-renew
               and real merchant billing are coming soon. Today you pay each cycle in one tap with
               the test card.
@@ -543,7 +543,7 @@ function OwnerCardPage() {
             </h2>
             <p className="mx-auto mt-1.5 max-w-[310px] text-[12px] leading-relaxed text-cream-dim">
               In the full product a licensed issuer verifies your ID here. For now this is a
-              simulated test check — no documents, no real KYC, no issuer.
+              simulated test check, no documents, no real KYC, no issuer.
             </p>
           </div>
 
@@ -562,10 +562,10 @@ function OwnerCardPage() {
             />
           </div>
 
-          <ul className="space-y-2 rounded-2xl border border-white/[0.07] bg-white/[0.03] px-3.5 py-3 text-[11.5px] leading-relaxed text-cream-dim">
+          <ul className="space-y-2 rounded-2xl border border-black/[0.07] bg-black/[0.035] px-3.5 py-3 text-[11.5px] leading-relaxed text-cream-dim">
             <li className="flex items-start gap-2">
               <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-mint" />
-              Simulated ID check (test) — one tap, no documents.
+              Simulated ID check (test), one tap, no documents.
             </li>
             <li className="flex items-start gap-2">
               <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-mint" />
@@ -574,14 +574,14 @@ function OwnerCardPage() {
             </li>
             <li className="flex items-start gap-2">
               <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-mint" />
-              Test card only — real card issuing with a licensed partner is coming soon.
+              Test card only, real card issuing with a licensed partner is coming soon.
             </li>
           </ul>
 
           {setupError ? (
             <div
               role="alert"
-              className="flex items-start gap-2 rounded-2xl border border-danger/30 bg-danger/10 px-3.5 py-2.5 text-[12px] font-semibold leading-relaxed text-[#FFC7C7]"
+              className="flex items-start gap-2 rounded-2xl border border-danger/30 bg-danger/10 px-3.5 py-2.5 text-[12px] font-semibold leading-relaxed text-[#B91C1C]"
             >
               <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{setupError}</span>
@@ -622,7 +622,7 @@ function OwnerCardPage() {
         {card ? (
           <form onSubmit={handleTopUpSubmit} className="space-y-4 pb-1" noValidate>
             <div className="grid grid-cols-2 gap-2 text-center">
-              <div className="rounded-2xl border border-white/[0.06] bg-white/[0.03] px-3 py-2.5">
+              <div className="rounded-2xl border border-black/[0.06] bg-black/[0.035] px-3 py-2.5">
                 <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-cream-mute">
                   From Kivo balance
                 </p>
@@ -675,7 +675,7 @@ function OwnerCardPage() {
                         'rounded-full border px-3 py-1.5 text-[11.5px] font-bold transition-colors',
                         active
                           ? 'border-butter/60 bg-butter/15 text-butter-300'
-                          : 'border-white/10 bg-white/[0.03] text-cream-dim hover:bg-white/[0.07] hover:text-cream',
+                          : 'border-black/[0.08] bg-black/[0.035] text-cream-dim hover:bg-black/[0.065] hover:text-cream',
                       )}
                     >
                       ${value}
@@ -685,12 +685,12 @@ function OwnerCardPage() {
               </div>
             </div>
 
-            <p className="flex items-start gap-2 rounded-2xl border border-white/[0.07] bg-white/[0.03] px-3.5 py-2.5 text-[11px] leading-relaxed text-cream-dim">
+            <p className="flex items-start gap-2 rounded-2xl border border-black/[0.07] bg-black/[0.035] px-3.5 py-2.5 text-[11px] leading-relaxed text-cream-dim">
               <Wallet className="mt-0.5 h-3.5 w-3.5 shrink-0 text-butter-300" />
               <span>
                 Card balance after top-up:{' '}
                 <span className="font-bold text-cream">{formatUsd(topUpAfter)}</span>. Moves Test
-                Dollars from your Kivo balance to your test card ledger — not a real card deposit
+                Dollars from your Kivo balance to your test card ledger, not a real card deposit
                 and not a Fiber payment.
               </span>
             </p>
@@ -698,7 +698,7 @@ function OwnerCardPage() {
             {topUpError ? (
               <div
                 role="alert"
-                className="flex items-start gap-2 rounded-2xl border border-danger/30 bg-danger/10 px-3.5 py-2.5 text-[12px] font-semibold leading-relaxed text-[#FFC7C7]"
+                className="flex items-start gap-2 rounded-2xl border border-danger/30 bg-danger/10 px-3.5 py-2.5 text-[12px] font-semibold leading-relaxed text-[#B91C1C]"
               >
                 <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{topUpError}</span>
@@ -762,7 +762,7 @@ function OwnerCardPage() {
               </p>
             </div>
 
-            <div className="rounded-2xl border border-white/[0.07] bg-white/[0.03] px-3.5 py-3 text-[12px] leading-relaxed">
+            <div className="rounded-2xl border border-black/[0.07] bg-black/[0.035] px-3.5 py-3 text-[12px] leading-relaxed">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-semibold text-cream-mute">Pay from</span>
                 <span className="font-bold text-cream">
@@ -798,7 +798,7 @@ function OwnerCardPage() {
             {subError ? (
               <div
                 role="alert"
-                className="flex items-start gap-2 rounded-2xl border border-danger/30 bg-danger/10 px-3.5 py-3 text-[12.5px] font-semibold leading-relaxed text-[#FFC7C7]"
+                className="flex items-start gap-2 rounded-2xl border border-danger/30 bg-danger/10 px-3.5 py-3 text-[12.5px] font-semibold leading-relaxed text-[#B91C1C]"
               >
                 <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{subError}</span>
@@ -826,7 +826,7 @@ function OwnerCardPage() {
               <span>
                 Card checks run before the simulated charge: card not frozen, inside the daily
                 limit, and enough card balance. A refused payment moves $0.00 and still logs a
-                receipt. Test card only — real issuing is coming soon.
+                receipt. Test card only, real issuing is coming soon.
               </span>
             </p>
           </div>
@@ -836,7 +836,7 @@ function OwnerCardPage() {
       <p className="mt-5 px-2 text-center text-[10.5px] leading-relaxed text-cream-mute">
         Kivo Dollar Card is a test card in demo and live mode · no real issuer or card network yet.
         <br />
-        Test Dollars are demo USD units — not real money.
+        Test Dollars are demo USD units, not real money.
       </p>
     </div>
   );

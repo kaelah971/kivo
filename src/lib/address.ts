@@ -1,7 +1,7 @@
 /**
  * Fiber wallet addresses (test format).
  *
- * Format: a 33-byte compressed secp256k1-style public key as hex — `0x02…` or
+ * Format: a 33-byte compressed secp256k1-style public key as hex, `0x02…` or
  * `0x03…` (66 hex chars), shown short like `0x9C71…525c`. Fiber nodes are
  * identified by such public keys (and settle on CKB), so this is the native
  * Fiber-style account format.

@@ -91,7 +91,7 @@ export default function DollarCardVisual({
 
       {frozen ? (
         <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-[#0B100E]/65 backdrop-blur-[3px]">
-          <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/20 bg-white/10 text-cream">
+          <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-black/[0.14] bg-black/[0.08] text-cream">
             <Snowflake className="h-6 w-6" />
           </span>
           <span className="text-[13px] font-extrabold uppercase tracking-[0.2em] text-cream">

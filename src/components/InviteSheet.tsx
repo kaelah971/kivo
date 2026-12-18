@@ -63,7 +63,7 @@ export default function InviteSheet({
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1600);
     } catch {
-      setShareNote('Could not copy automatically — select the link text and copy it manually.');
+      setShareNote('Could not copy automatically, select the link text and copy it manually.');
     }
   }
 
@@ -81,7 +81,7 @@ export default function InviteSheet({
         /* user dismissed share */
       }
     } else {
-      setShareNote('Sharing is not available in this browser — copy the invite link instead.');
+      setShareNote('Sharing is not available in this browser, copy the invite link instead.');
     }
   }
 
@@ -116,7 +116,7 @@ export default function InviteSheet({
               Give {familyName} a wallet of their own
             </h2>
             <p className="mt-1 text-[12.5px] leading-relaxed text-cream-dim">
-              {familyName} gets their own Kivo wallet limited to this allowance key — never your
+              {familyName} gets their own Kivo wallet limited to this allowance key, never your
               balance, other keys or passkey.
             </p>
           </div>
@@ -138,7 +138,7 @@ export default function InviteSheet({
         </div>
 
         {/* QR + link */}
-        <div className="rounded-2xl border border-white/[0.07] bg-black/25 p-3.5">
+        <div className="rounded-2xl border border-black/[0.07] bg-black/[0.04] p-3.5">
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-[0.14em] text-cream-mute">
               <QrCode className="h-3.5 w-3.5 text-butter-300" /> Invite link &amp; QR
@@ -158,7 +158,7 @@ export default function InviteSheet({
             </div>
           </div>
 
-          <p className="mt-3 max-h-[84px] overflow-y-auto overscroll-contain break-all rounded-xl border border-white/[0.06] bg-white/[0.03] px-3 py-2 font-mono text-[10px] leading-relaxed text-cream-dim">
+          <p className="mt-3 max-h-[84px] overflow-y-auto overscroll-contain break-all rounded-xl border border-black/[0.06] bg-black/[0.035] px-3 py-2 font-mono text-[10px] leading-relaxed text-cream-dim">
             {link || 'Building invite link…'}
           </p>
 
@@ -188,12 +188,12 @@ export default function InviteSheet({
 
         {/* How it works on each device */}
         <div className="space-y-2.5">
-          <div className="flex items-start gap-2.5 rounded-2xl border border-white/[0.07] bg-white/[0.03] px-3.5 py-3">
+          <div className="flex items-start gap-2.5 rounded-2xl border border-black/[0.07] bg-black/[0.035] px-3.5 py-3">
             <Smartphone className="mt-0.5 h-4 w-4 shrink-0 text-butter-300" />
             <div className="min-w-0">
               <p className="text-[12.5px] font-bold text-cream">On this browser</p>
               <p className="mt-0.5 text-[11px] leading-relaxed text-cream-dim">
-                Opens {familyName}’s wallet from your ledger — you stay in control and can switch
+                Opens {familyName}’s wallet from your ledger, you stay in control and can switch
                 back. Spending updates immediately.
               </p>
               <button
@@ -208,7 +208,7 @@ export default function InviteSheet({
             </div>
           </div>
 
-          <div className="flex items-start gap-2.5 rounded-2xl border border-white/[0.07] bg-white/[0.03] px-3.5 py-3">
+          <div className="flex items-start gap-2.5 rounded-2xl border border-black/[0.07] bg-black/[0.035] px-3.5 py-3">
             <Smartphone className="mt-0.5 h-4 w-4 shrink-0 text-mint" />
             <div className="min-w-0">
               <p className="text-[12.5px] font-bold text-cream">On {familyName}’s own device</p>
@@ -221,10 +221,10 @@ export default function InviteSheet({
           </div>
         </div>
 
-        <p className="flex items-start gap-2 rounded-2xl border border-white/[0.07] bg-white/[0.02] px-3.5 py-2.5 text-[10.5px] leading-relaxed text-cream-mute">
+        <p className="flex items-start gap-2 rounded-2xl border border-black/[0.07] bg-black/[0.025] px-3.5 py-2.5 text-[10.5px] leading-relaxed text-cream-mute">
           <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <span>
-            The invite carries only this key’s public rules — never your balance or passkey. Live
+            The invite carries only this key’s public rules, never your balance or passkey. Live
             cross-device sync (freezing or live spending updates between devices) needs a shared
             backend, which isn’t built yet: on another device the caps snapshot is enforced
             locally.

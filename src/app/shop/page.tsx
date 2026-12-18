@@ -59,7 +59,7 @@ function ErrorAlert({ children }: { children: React.ReactNode }) {
   return (
     <div
       role="alert"
-      className="mt-3 flex items-start gap-2 rounded-2xl border border-danger/30 bg-danger/10 px-3.5 py-2.5 text-[12px] font-semibold leading-relaxed text-[#FFC7C7]"
+      className="mt-3 flex items-start gap-2 rounded-2xl border border-danger/30 bg-danger/10 px-3.5 py-2.5 text-[12px] font-semibold leading-relaxed text-[#B91C1C]"
     >
       <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
       <span>{children}</span>
@@ -84,9 +84,9 @@ function MenuRow({
     <button
       type="button"
       onClick={onClick}
-      className="flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left transition-colors hover:bg-white/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
+      className="flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left transition-colors hover:bg-black/[0.045] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
     >
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-butter-300">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-black/[0.08] bg-black/[0.045] text-butter-300">
         <Icon className="h-[18px] w-[18px]" />
       </span>
       <span className="min-w-0 flex-1">
@@ -142,10 +142,10 @@ function HelperGuard() {
         </h2>
         <p className="mt-2 text-[12.5px] leading-relaxed text-cream-dim">
           {!shop
-            ? 'When the owner opens a Kivo Shop and shares a phone pairing code, you can pair this profile as a shop terminal — with limits the owner sets.'
+            ? 'When the owner opens a Kivo Shop and shares a phone pairing code, you can pair this profile as a shop terminal, with limits the owner sets.'
             : isStandalone
               ? 'This device is a scoped allowance wallet. Terminal pairing works on the owner’s browser ledger for now; cross-device phone pairing is coming soon.'
-              : `Ask ${ownerName} for a phone pairing code from Shop → More → Terminals. A paired terminal can take payments and nothing else — it can’t change settings, pair phones or withdraw.`}
+              : `Ask ${ownerName} for a phone pairing code from Shop → More → Terminals. A paired terminal can take payments and nothing else, it can’t change settings, pair phones or withdraw.`}
         </p>
       </section>
 
@@ -159,7 +159,7 @@ function HelperGuard() {
               <h2 className="text-[14px] font-bold text-cream">Pair this phone as a shop terminal</h2>
               <p className="mt-1 text-[11.5px] leading-relaxed text-cream-dim">
                 Enter the 6-character code from {ownerName}’s Shop → More → Terminals. This profile
-                becomes a till for {shop.name} with the limits the owner set — it can take
+                becomes a till for {shop.name} with the limits the owner set, it can take
                 payments and nothing else.
               </p>
             </div>
@@ -241,7 +241,7 @@ function OwnerShopLanding() {
     },
     {
       icon: Smartphone,
-      title: 'Pair a phone — its own key',
+      title: 'Pair a phone, its own key',
       text: 'Hand over the till with a one-time code + QR and tighter limits. Remove in one tap.',
     },
     {
@@ -265,7 +265,7 @@ function OwnerShopLanding() {
     <div className="animate-fade-up">
       <PageHeader
         title="Shop"
-        subtitle="Take payments into your shop balance while family helps — with limits you control."
+        subtitle="Take payments into your shop balance while family helps, with limits you control."
         backHref="/"
         right={<ModeBadge />}
       />
@@ -290,7 +290,7 @@ function OwnerShopLanding() {
           {features.map(({ icon: Icon, title, text }) => (
             <div
               key={title}
-              className="flex items-start gap-3 rounded-2xl border border-white/[0.06] bg-black/20 px-3.5 py-3"
+              className="flex items-start gap-3 rounded-2xl border border-black/[0.06] bg-black/[0.04] px-3.5 py-3"
             >
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-butter/25 bg-butter/10 text-butter-300">
                 <Icon className="h-4 w-4" />
@@ -326,7 +326,7 @@ function OwnerShopLanding() {
           </span>
           <div className="min-w-0">
             <h2 id="shop-test-note-title" className="text-[13px] font-bold text-cream">
-              Test shop in demo &amp; live — real acquiring coming soon
+              Test shop in demo &amp; live, real acquiring coming soon
             </h2>
             <p className="mt-1 text-[11.5px] leading-relaxed text-cream-dim">
               Kivo doesn’t have a merchant acquiring partner yet, so till sales are simulated Test
@@ -348,7 +348,7 @@ function OwnerShopLanding() {
               Set up your test shop
             </h2>
             <p className="mx-auto mt-1.5 max-w-[310px] text-[12px] leading-relaxed text-cream-dim">
-              Take payments on this device while family helps — every sale is checked against your
+              Take payments on this device while family helps, every sale is checked against your
               limits first, and credited to the shop balance.
             </p>
           </div>
@@ -629,7 +629,7 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1600);
     } catch {
-      setShareNote('Could not copy automatically — select the stall link text and copy it manually.');
+      setShareNote('Could not copy automatically, select the stall link text and copy it manually.');
     }
   }
 
@@ -645,7 +645,7 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
         /* user dismissed share */
       }
     } else {
-      setShareNote('Sharing is not available in this browser — copy the stall link instead.');
+      setShareNote('Sharing is not available in this browser, copy the stall link instead.');
     }
   }
 
@@ -844,7 +844,7 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
         role="tablist"
         aria-label="Shop sections"
         className={cn(
-          'mt-4 grid gap-1 rounded-full border border-white/10 bg-white/[0.04] p-1',
+          'mt-4 grid gap-1 rounded-full border border-black/[0.08] bg-black/[0.045] p-1',
           role === 'owner' ? 'grid-cols-5' : 'grid-cols-4',
         )}
       >
@@ -878,8 +878,8 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
           <Pause className="mt-0.5 h-4 w-4 shrink-0" />
           <span>
             {role === 'owner'
-              ? 'Shop paused — charging is blocked. Reopen it in More.'
-              : `Shop paused by ${ownerName} — charging is blocked until the owner reopens it.`}
+              ? 'Shop paused, charging is blocked. Reopen it in More.'
+              : `Shop paused by ${ownerName}, charging is blocked until the owner reopens it.`}
           </span>
         </p>
       ) : null}
@@ -897,13 +897,13 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
                   {formatUsd(shopSalesTodayUsd)}
                 </p>
               </div>
-              <span className="chip shrink-0 border-white/10 bg-white/[0.04] text-cream-dim">
+              <span className="chip shrink-0 border-black/[0.08] bg-black/[0.045] text-cream-dim">
                 Test Dollars
               </span>
             </div>
 
             <div className="mt-4 grid grid-cols-3 gap-2">
-              <div className="rounded-2xl border border-white/[0.06] bg-white/[0.03] px-3 py-2.5">
+              <div className="rounded-2xl border border-black/[0.06] bg-black/[0.035] px-3 py-2.5">
                 <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-cream-mute">
                   Payments
                 </p>
@@ -911,7 +911,7 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
                   {shopSalesTodayCount}
                 </p>
               </div>
-              <div className="rounded-2xl border border-white/[0.06] bg-white/[0.03] px-3 py-2.5">
+              <div className="rounded-2xl border border-black/[0.06] bg-black/[0.035] px-3 py-2.5">
                 <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-cream-mute">
                   Average
                 </p>
@@ -919,7 +919,7 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
                   {formatUsd(shopSalesTodayAverageUsd)}
                 </p>
               </div>
-              <div className="rounded-2xl border border-white/[0.06] bg-white/[0.03] px-3 py-2.5">
+              <div className="rounded-2xl border border-black/[0.06] bg-black/[0.035] px-3 py-2.5">
                 <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-cream-mute">
                   Fees
                 </p>
@@ -927,7 +927,7 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
               </div>
             </div>
             <p className="mt-2 text-[10px] text-cream-mute">
-              Fees $0.00 on the test shop — real acquiring is coming soon.
+              Fees $0.00 on the test shop, real acquiring is coming soon.
             </p>
           </section>
 
@@ -998,9 +998,9 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
                 ) : (
                   <span
                     key={item.id}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-white/15 px-3 py-1.5 text-[11.5px] font-semibold text-cream-mute"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-black/[0.12] px-3 py-1.5 text-[11.5px] font-semibold text-cream-mute"
                   >
-                    <span className="h-3.5 w-3.5 rounded-full border border-white/20" />
+                    <span className="h-3.5 w-3.5 rounded-full border border-black/[0.14]" />
                     {item.label}
                   </span>
                 ),
@@ -1013,7 +1013,7 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
             <section className="card mt-3 px-4 py-6 text-center">
               <p className="text-[15px] font-bold text-cream">Your first sale lands right here</p>
               <p className="mx-auto mt-1.5 max-w-[300px] text-[11.5px] leading-relaxed text-cream-dim">
-                Charge a customer at the till and it appears here the second it’s recorded —
+                Charge a customer at the till and it appears here the second it’s recorded,
                 credited straight to your shop balance.
               </p>
               <button
@@ -1033,12 +1033,12 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
                 <button
                   type="button"
                   onClick={() => setTab('sales')}
-                  className="text-[12px] font-bold text-butter-300 transition-colors hover:text-butter"
+                  className="text-[12px] font-bold text-butter-300 transition-colors hover:text-butter-300"
                 >
                   See all
                 </button>
               </div>
-              <div className="card divide-y divide-white/[0.06] overflow-hidden py-1">
+              <div className="card divide-y divide-black/[0.07] overflow-hidden py-1">
                 {shopTxs.slice(0, 3).map((tx) => (
                   <TxRow key={tx.id} tx={tx} currency={currency} onOpen={openReceipt} />
                 ))}
@@ -1071,7 +1071,7 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
                 <button
                   type="button"
                   onClick={() => setTab('more')}
-                  className="shrink-0 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[11px] font-bold text-cream-dim transition-colors hover:bg-white/[0.08] hover:text-cream"
+                  className="shrink-0 rounded-full border border-black/[0.08] bg-black/[0.045] px-3 py-1.5 text-[11px] font-bold text-cream-dim transition-colors hover:bg-black/[0.07] hover:text-cream"
                 >
                   Edit
                 </button>
@@ -1125,17 +1125,17 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
             </div>
             <p className="relative mt-3 text-[10.5px] leading-relaxed text-[#0A241F]/65">
               Where customers pay into on Fiber · test address for this shop. Till and stall
-              payments on this device credit your shop balance — real per-shop Fiber receiving is
+              payments on this device credit your shop balance, real per-shop Fiber receiving is
               coming soon.
             </p>
           </section>
 
           {role === 'helper' ? (
-            <p className="mt-4 flex items-start gap-2 rounded-2xl border border-white/[0.06] bg-white/[0.02] px-3.5 py-3 text-[10.5px] leading-relaxed text-cream-mute">
+            <p className="mt-4 flex items-start gap-2 rounded-2xl border border-black/[0.06] bg-black/[0.025] px-3.5 py-3 text-[10.5px] leading-relaxed text-cream-mute">
               <KeyRound className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               <span>
                 You’re using a paired terminal{terminal ? ` (${terminal.name})` : ''} for {shop.name}. You can
-                take payments and see sales — only {ownerName} can change limits, products or
+                take payments and see sales, only {ownerName} can change limits, products or
                 terminals, pause the shop or withdraw. Money lands in the owner’s shop balance,
                 never on this profile.
               </span>
@@ -1166,7 +1166,7 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
           </div>
 
           {shopTxs.length > 0 ? (
-            <div className="card mt-3 divide-y divide-white/[0.06] overflow-hidden py-1">
+            <div className="card mt-3 divide-y divide-black/[0.07] overflow-hidden py-1">
               {shopTxs.map((tx) => (
                 <TxRow key={tx.id} tx={tx} currency={currency} onOpen={openReceipt} />
               ))}
@@ -1194,7 +1194,7 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
       {/* ------------------------------------------------------------ */}
       {tab === 'charge' ? (
         <section className="mt-4" aria-label="Shop till">
-          <div className="rounded-[26px] border border-white/[0.07] bg-surface p-4 shadow-card">
+          <div className="rounded-[26px] border border-black/[0.07] bg-surface p-4 shadow-card">
             <div className="flex items-center justify-between gap-2">
               <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-butter-300">
                 Till · test sale
@@ -1224,7 +1224,7 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
                       setNote(product.name);
                       setChargeError(null);
                     }}
-                    className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-[11px] font-semibold text-cream-dim transition-colors hover:bg-white/[0.07] hover:text-cream"
+                    className="rounded-full border border-black/[0.08] bg-black/[0.035] px-3 py-1.5 text-[11px] font-semibold text-cream-dim transition-colors hover:bg-black/[0.065] hover:text-cream"
                   >
                     {product.name} · {formatUsd(product.priceUsd)}
                   </button>
@@ -1243,7 +1243,7 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
                 placeholder="What’s it for? (optional)"
                 maxLength={80}
                 autoComplete="off"
-                className="field h-11 rounded-full bg-white/[0.04] text-center text-[12.5px]"
+                className="field h-11 rounded-full bg-black/[0.045] text-center text-[12.5px]"
               />
             </div>
 
@@ -1254,7 +1254,7 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
                   type="button"
                   onClick={() => pressKey(key)}
                   aria-label={key === 'del' ? 'Backspace' : key}
-                  className="flex h-[52px] items-center justify-center rounded-full border border-white/[0.09] bg-white/[0.04] text-[20px] font-bold text-cream transition-all hover:bg-white/[0.08] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
+                  className="flex h-[52px] items-center justify-center rounded-full border border-black/[0.08] bg-black/[0.045] text-[20px] font-bold text-cream transition-all hover:bg-black/[0.07] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
                 >
                   {key === 'del' ? '⌫' : key}
                 </button>
@@ -1272,7 +1272,7 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
               {chargeValid ? `Charge ${formatUsd(amountNum)}` : 'Enter a price'}
             </button>
             <p className="mt-2.5 text-center text-[10.5px] leading-relaxed text-cream-mute">
-              Test till — records a simulated Test Dollar sale into {shop.name}’s shop balance
+              Test till, records a simulated Test Dollar sale into {shop.name}’s shop balance
               (withdraw it to your main Kivo balance in Today). Checks: shop open, ≤{' '}
               {formatUsd(shop.perSaleLimitUsd)} per sale, ≤ {formatUsd(dailyRemaining)} left today
               {terminal
@@ -1301,7 +1301,7 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
               </h3>
               <p className="mt-1 text-[12px] leading-relaxed text-cream-dim">
                 A stall is your shop menu on a link. Share it on WhatsApp or print its QR for the
-                table — customers pick an item and pay from their own phones with Kivo.
+                table, customers pick an item and pay from their own phones with Kivo.
               </p>
 
               <div className="mt-3 flex justify-center">
@@ -1314,7 +1314,7 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
                 </div>
               </div>
 
-              <p className="mt-3 max-h-[70px] overflow-y-auto overscroll-contain break-all rounded-xl border border-white/[0.06] bg-white/[0.03] px-3 py-2 font-mono text-[10px] leading-relaxed text-cream-dim">
+              <p className="mt-3 max-h-[70px] overflow-y-auto overscroll-contain break-all rounded-xl border border-black/[0.06] bg-black/[0.035] px-3 py-2 font-mono text-[10px] leading-relaxed text-cream-dim">
                 {stallLink || 'Building stall link…'}
               </p>
 
@@ -1357,7 +1357,7 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
                   {shop.products.map((product) => (
                     <div
                       key={product.id}
-                      className="flex items-center gap-3 rounded-2xl border border-white/[0.07] bg-white/[0.03] px-3.5 py-2.5"
+                      className="flex items-center gap-3 rounded-2xl border border-black/[0.07] bg-black/[0.035] px-3.5 py-2.5"
                     >
                       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-butter/20 bg-butter/10 text-butter-300">
                         <ShoppingBag className="h-4 w-4" />
@@ -1378,7 +1378,7 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
                           type="button"
                           onClick={() => removeShopProduct(product.id)}
                           aria-label={`Remove ${product.name}`}
-                          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.03] text-cream-mute transition-colors hover:border-danger/30 hover:bg-danger/10 hover:text-danger"
+                          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-black/[0.08] bg-black/[0.035] text-cream-mute transition-colors hover:border-danger/30 hover:bg-danger/10 hover:text-danger"
                         >
                           <X className="h-3.5 w-3.5" />
                         </button>
@@ -1390,7 +1390,7 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
                 <p className="mt-2 text-[11.5px] leading-relaxed text-cream-dim">
                   Nothing for sale yet.{' '}
                   {role === 'owner'
-                    ? 'Add what you sell below — customers will see it on the stall link.'
+                    ? 'Add what you sell below, customers will see it on the stall link.'
                     : 'Ask the owner to add items to the menu.'}
                 </p>
               )}
@@ -1443,12 +1443,12 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
               ) : null}
             </div>
 
-            <p className="flex items-start gap-2 rounded-2xl border border-white/[0.06] bg-white/[0.02] px-3.5 py-3 text-[10.5px] leading-relaxed text-cream-mute">
+            <p className="flex items-start gap-2 rounded-2xl border border-black/[0.06] bg-black/[0.025] px-3.5 py-3 text-[10.5px] leading-relaxed text-cream-mute">
               <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               <span>
                 Stall links open Kivo Pay on the customer’s phone (Interactive Sandbox, or Live
                 Fiber Testnet when local nodes are reachable). External stall orders don’t sync
-                back into this test shop ledger yet — coming with a backend; till sales on this
+                back into this test shop ledger yet, coming with a backend; till sales on this
                 device are recorded instantly.
               </span>
             </p>
@@ -1470,7 +1470,7 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
             </p>
             <ol className="mt-4 space-y-3">
               {[
-                'Add what you sell — names and Test Dollar prices.',
+                'Add what you sell, names and Test Dollar prices.',
                 'Share the stall link, or print its QR for the table.',
                 'Customers pick an item and pay from their phones with Kivo. Till sales land here instantly; external stall order sync is coming soon.',
               ].map((step, index) => (
@@ -1695,7 +1695,7 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
               )}
             </button>
             <p className="mt-2 text-[10.5px] leading-relaxed text-cream-mute">
-              One tap blocks every till sale until you reopen — every refused attempt is logged
+              One tap blocks every till sale until you reopen, every refused attempt is logged
               and moves $0.00.
             </p>
           </section>
@@ -1709,10 +1709,10 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
             </p>
           </section>
 
-          <p className="flex items-start gap-2 rounded-2xl border border-white/[0.06] bg-white/[0.02] px-3.5 py-3 text-[10.5px] leading-relaxed text-cream-mute">
+          <p className="flex items-start gap-2 rounded-2xl border border-black/[0.06] bg-black/[0.025] px-3.5 py-3 text-[10.5px] leading-relaxed text-cream-mute">
             <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-mint" />
             <span>
-              Test shop — demo &amp; live: till sales are simulated Test Dollar ledger credits to
+              Test shop, demo &amp; live: till sales are simulated Test Dollar ledger credits to
               your shop balance (withdrawn to your main Kivo balance as a test move), not real
               customer payments and never Fiber payments. Real merchant acquiring, per-shop Fiber
               receiving and cross-device phone pairing are coming soon.
@@ -1732,7 +1732,7 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
         >
           <form onSubmit={handleWithdrawSubmit} className="space-y-4 pb-1" noValidate>
             <div className="grid grid-cols-2 gap-2 text-center">
-              <div className="rounded-2xl border border-white/[0.06] bg-white/[0.03] px-3 py-2.5">
+              <div className="rounded-2xl border border-black/[0.06] bg-black/[0.035] px-3 py-2.5">
                 <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-cream-mute">
                   Shop balance
                 </p>
@@ -1790,11 +1790,11 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
               </div>
             </div>
 
-            <p className="flex items-start gap-2 rounded-2xl border border-white/[0.07] bg-white/[0.03] px-3.5 py-2.5 text-[11px] leading-relaxed text-cream-dim">
+            <p className="flex items-start gap-2 rounded-2xl border border-black/[0.07] bg-black/[0.035] px-3.5 py-2.5 text-[11px] leading-relaxed text-cream-dim">
               <Wallet className="mt-0.5 h-3.5 w-3.5 shrink-0 text-butter-300" />
               <span>
                 Moves Test Dollars from {shop.name}’s shop balance to your main Kivo balance to
-                spend, save or send. Test shop move only — not a bank payout or Fiber payment.
+                spend, save or send. Test shop move only, not a bank payout or Fiber payment.
               </span>
             </p>
 
@@ -1901,12 +1901,12 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
                 </span>
                 <div className="min-w-0">
                   <h2 className="text-[19px] font-bold leading-tight tracking-[-0.02em] text-cream">
-                    Hand over the till — with limits
+                    Hand over the till, with limits
                   </h2>
                   <p className="mt-1 text-[12px] leading-relaxed text-cream-dim">
                     Pair a phone with a one-time code + QR. A terminal can take payments up to the
                     limits you set and nothing else: it can’t pair phones, change settings, edit
-                    products or withdraw. Money lands in your shop balance. Remove it any time —
+                    products or withdraw. Money lands in your shop balance. Remove it any time,
                     access stops instantly.
                   </p>
                 </div>
@@ -1948,7 +1948,7 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
                     return (
                       <div
                         key={t.id}
-                        className="rounded-2xl border border-white/[0.07] bg-white/[0.03] px-3.5 py-3"
+                        className="rounded-2xl border border-black/[0.07] bg-black/[0.035] px-3.5 py-3"
                       >
                         <div className="flex items-center gap-3">
                           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-butter/25 bg-butter/10 text-butter-300">
@@ -1964,7 +1964,7 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
                           <button
                             type="button"
                             onClick={() => removeShopTerminal(t.id)}
-                            className="shrink-0 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[11px] font-bold text-cream-dim transition-colors hover:border-danger/30 hover:bg-danger/10 hover:text-danger"
+                            className="shrink-0 rounded-full border border-black/[0.08] bg-black/[0.045] px-3 py-1.5 text-[11px] font-bold text-cream-dim transition-colors hover:border-danger/30 hover:bg-danger/10 hover:text-danger"
                           >
                             Remove
                           </button>
@@ -1974,7 +1974,7 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
                   })}
                 </div>
               ) : (
-                <div className="rounded-[22px] border border-dashed border-white/15 bg-white/[0.02] px-4 py-5 text-center">
+                <div className="rounded-[22px] border border-dashed border-black/[0.12] bg-black/[0.025] px-4 py-5 text-center">
                   <p className="text-[13px] font-bold text-cream">No terminals yet</p>
                   <p className="mx-auto mt-1 max-w-[280px] text-[11.5px] leading-relaxed text-cream-mute">
                     Pair a phone to hand over the till with its own limits. The paired profile
@@ -1988,7 +1988,7 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
                   <Plus className="h-4 w-4" /> Pair a phone
                 </button>
               ) : (
-                <p className="rounded-2xl border border-dashed border-white/15 bg-white/[0.02] px-3.5 py-3 text-[11.5px] leading-relaxed text-cream-dim">
+                <p className="rounded-2xl border border-dashed border-black/[0.12] bg-black/[0.025] px-3.5 py-3 text-[11.5px] leading-relaxed text-cream-dim">
                   {allowanceKeys.length === 0
                     ? 'Create a Family Allowance key first (like Sam), then pair that profile as a phone terminal.'
                     : 'All of your Family Allowance profiles are already paired as terminals.'}{' '}
@@ -2119,10 +2119,10 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
                   </div>
                 </div>
               </div>
-              <p className="rounded-2xl border border-white/[0.07] bg-white/[0.03] px-3.5 py-2.5 text-[11px] leading-relaxed text-cream-dim">
+              <p className="rounded-2xl border border-black/[0.07] bg-black/[0.035] px-3.5 py-2.5 text-[11px] leading-relaxed text-cream-dim">
                 Terminal limits must be inside the shop limits ({formatUsd(shop.perSaleLimitUsd)}{' '}
                 per sale · {formatUsd(shop.dailyLimitUsd)} per day). Tighten them for a helper
-                phone — every till sale is checked against both.
+                phone, every till sale is checked against both.
               </p>
 
               {pairError ? <ErrorAlert>{pairError}</ErrorAlert> : null}
@@ -2172,7 +2172,7 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
                     {pending.code.split('').map((ch, index) => (
                       <span
                         key={`${ch}-${index}`}
-                        className="flex h-[52px] w-[42px] items-center justify-center rounded-2xl border border-white/15 bg-white/[0.04] font-mono text-[22px] font-extrabold text-cream"
+                        className="flex h-[52px] w-[42px] items-center justify-center rounded-2xl border border-black/[0.12] bg-black/[0.045] font-mono text-[22px] font-extrabold text-cream"
                       >
                         {ch}
                       </span>
@@ -2208,7 +2208,7 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
 
                   {pairError ? <ErrorAlert>{pairError}</ErrorAlert> : null}
 
-                  <div className="rounded-2xl border border-white/[0.07] bg-white/[0.03] px-3.5 py-2.5 text-[11px] leading-relaxed text-cream-dim">
+                  <div className="rounded-2xl border border-black/[0.07] bg-black/[0.035] px-3.5 py-2.5 text-[11px] leading-relaxed text-cream-dim">
                     <p className="font-bold text-cream">
                       {pendingKeyLabel} · terminal limits
                     </p>
@@ -2276,7 +2276,7 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
               </span>
               <div className="min-w-0">
                 <h2 className="text-[20px] font-bold leading-tight tracking-[-0.02em] text-cream">
-                  Developers — coming soon
+                  Developers, coming soon
                 </h2>
                 <p className="mt-1 text-[12px] leading-relaxed text-cream-dim">
                   Take Kivo shop payments from your own website, app or till software.
@@ -2287,7 +2287,7 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
             {[
               {
                 title: 'Secret keys',
-                text: 'For your servers. Anyone with one can charge for your shop — never put one in an app or web page.',
+                text: 'For your servers. Anyone with one can charge for your shop, never put one in an app or web page.',
               },
               {
                 title: 'Webhooks',
@@ -2300,22 +2300,22 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
             ].map((item) => (
               <div
                 key={item.title}
-                className="flex items-start justify-between gap-3 rounded-2xl border border-white/[0.07] bg-white/[0.03] px-3.5 py-3"
+                className="flex items-start justify-between gap-3 rounded-2xl border border-black/[0.07] bg-black/[0.035] px-3.5 py-3"
               >
                 <div className="min-w-0">
                   <p className="text-[13px] font-bold text-cream">{item.title}</p>
                   <p className="mt-0.5 text-[11px] leading-relaxed text-cream-dim">{item.text}</p>
                 </div>
-                <span className="chip shrink-0 border-white/10 bg-white/[0.04] text-cream-mute">
+                <span className="chip shrink-0 border-black/[0.08] bg-black/[0.045] text-cream-mute">
                   Soon
                 </span>
               </div>
             ))}
 
-            <p className="flex items-start gap-2 rounded-2xl border border-white/[0.06] bg-white/[0.02] px-3.5 py-3 text-[10.5px] leading-relaxed text-cream-mute">
+            <p className="flex items-start gap-2 rounded-2xl border border-black/[0.06] bg-black/[0.025] px-3.5 py-3 text-[10.5px] leading-relaxed text-cream-mute">
               <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               <span>
-                This test shop doesn’t issue API keys, webhooks or developer events yet — nothing is
+                This test shop doesn’t issue API keys, webhooks or developer events yet, nothing is
                 stored or sent. Real developer tools arrive with the merchant acquiring backend.
               </span>
             </p>
@@ -2334,7 +2334,7 @@ function ShopWorkspace({ role }: { role: 'owner' | 'helper' }) {
       <p className="mt-5 px-2 text-center text-[10.5px] leading-relaxed text-cream-mute">
         Kivo Shop is a test shop in demo and live mode · no real merchant acquiring yet.
         <br />
-        Test Dollars are demo USD units — not real money.
+        Test Dollars are demo USD units, not real money.
       </p>
     </div>
   );

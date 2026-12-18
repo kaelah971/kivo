@@ -32,7 +32,7 @@ function RangeRow({
 }) {
   const pct = ((value - min) / (max - min)) * 100;
   return (
-    <div className="border-b border-white/[0.06] py-4 first:pt-1 last:border-b-0 last:pb-1">
+    <div className="border-b border-black/[0.06] py-4 first:pt-1 last:border-b-0 last:pb-1">
       <div className="flex items-center justify-between gap-3">
         <label htmlFor={id} className="text-[13px] font-bold text-cream">
           {label}
@@ -80,7 +80,7 @@ export default function WalletRulesPage() {
               </h2>
               <p className="mt-1 text-[12px] leading-relaxed text-cream-dim">
                 {isStandalone
-                  ? 'Caps, expiry and allowlist are part of your allowance key from the invite snapshot. Every spend is checked against them before a Fiber payment is sent — you can’t raise your own limits here.'
+                  ? 'Caps, expiry and allowlist are part of your allowance key from the invite snapshot. Every spend is checked against them before a Fiber payment is sent, you can’t raise your own limits here.'
                   : `Allowance wallets can’t edit caps, allowlists, spending limits or Panic Freeze. Ask ${ownerName} to change them from the owner wallet.`}
               </p>
             </div>
@@ -230,14 +230,14 @@ function OwnerRulesPage() {
             {rules.allowedPayees.map((payee) => (
               <span
                 key={payee}
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.05] py-1.5 pl-3 pr-1.5 text-[12px] font-semibold text-cream"
+                className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.08] bg-black/[0.05] py-1.5 pl-3 pr-1.5 text-[12px] font-semibold text-cream"
               >
                 {payee}
                 <button
                   type="button"
                   aria-label={`Remove ${payee} from allowed payees`}
                   onClick={() => removePayee(payee)}
-                  className="flex h-5 w-5 items-center justify-center rounded-full bg-white/[0.08] text-cream-dim transition-colors hover:bg-danger/20 hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
+                  className="flex h-5 w-5 items-center justify-center rounded-full bg-black/[0.07] text-cream-dim transition-colors hover:bg-danger/20 hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
                 >
                   <X className="h-3 w-3" />
                 </button>
@@ -275,8 +275,8 @@ function OwnerRulesPage() {
 
           <p className="mt-2.5 text-[11px] leading-relaxed text-cream-mute">
             {rules.restrictToAllowlist
-              ? 'Allowlist is ON — Family Allowance keys can only pay the names above. Try “Quick Mart” in a key’s custom spend tester to see the refusal.'
-              : 'Allowlist is OFF — allowance keys can pay any payee, subject to caps, expiry and freeze.'}
+              ? 'Allowlist is ON, Family Allowance keys can only pay the names above. Try “Quick Mart” in a key’s custom spend tester to see the refusal.'
+              : 'Allowlist is OFF, allowance keys can pay any payee, subject to caps, expiry and freeze.'}
           </p>
         </div>
       </section>
@@ -298,7 +298,7 @@ function OwnerRulesPage() {
                 'flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border',
                 rules.panicFreezeAll
                   ? 'border-danger/50 bg-danger/20 text-danger'
-                  : 'border-danger/30 bg-danger/10 text-[#FF9C9C]',
+                  : 'border-danger/30 bg-danger/10 text-[#B91C1C]',
               )}
             >
               <Siren className="h-[18px] w-[18px]" />
@@ -307,7 +307,7 @@ function OwnerRulesPage() {
               <h2 id="panic-title" className="text-[13.5px] font-bold text-cream">
                 Panic Switch: Freeze All Keys
               </h2>
-              <p className="mt-1 text-[11.5px] leading-relaxed text-[#F2C4C4]">
+              <p className="mt-1 text-[11.5px] leading-relaxed text-[#991B1B]">
                 Immediately blocks every allowance and agent key until you switch it off. Owner
                 sends still follow your passkey threshold.
               </p>
@@ -321,8 +321,8 @@ function OwnerRulesPage() {
           />
         </div>
         {rules.panicFreezeAll ? (
-          <p className="mt-3 flex items-center gap-1.5 rounded-xl border border-danger/30 bg-danger/10 px-3 py-2 text-[11.5px] font-bold text-[#FFC7C7]">
-            <Siren className="h-3.5 w-3.5" /> All keys are blocked right now — every key spend
+          <p className="mt-3 flex items-center gap-1.5 rounded-xl border border-danger/30 bg-danger/10 px-3 py-2 text-[11.5px] font-bold text-[#B91C1C]">
+            <Siren className="h-3.5 w-3.5" /> All keys are blocked right now, every key spend
             returns PANIC_FREEZE.
           </p>
         ) : null}

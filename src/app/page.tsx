@@ -1,39 +1,31 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
-  ArrowDownToLine,
+  ArrowRight,
   ArrowUpFromLine,
   ChevronRight,
   CreditCard,
-  PiggyBank,
   Plus,
-  Snowflake,
+  QrCode,
+  Send,
   SlidersHorizontal,
   Store,
 } from 'lucide-react';
 import AddMoneySheet from '@/components/AddMoneySheet';
-import BalanceCard from '@/components/BalanceCard';
 import CashOutSheet from '@/components/CashOutSheet';
 import CurrencySelector from '@/components/CurrencySelector';
 import DependentHome from '@/components/DependentHome';
-import KivoMark from '@/components/KivoMark';
 import ModeBadge from '@/components/ModeBadge';
 import SendAgainRow from '@/components/SendAgainRow';
+import SlideToSave from '@/components/SlideToSave';
+import StickerSheet from '@/components/StickerSheet';
 import TxRow from '@/components/TxRow';
 import { useWallet } from '@/context/WalletContext';
-import { formatRuleUsd, formatUsd } from '@/lib/currency';
-import { formatPayoutTime, ordinal } from '@/lib/savings';
-import {
-  avatarFor,
-  cn,
-  initials,
-  isKeyExpired,
-  keyProgressPct,
-  keyRemaining,
-  periodLabel,
-} from '@/lib/format';
+import { CURRENCY_MAP, convertFromUsd, formatMoney, formatRuleUsd, formatUsd } from '@/lib/currency';
+import { ordinal } from '@/lib/savings';
+import { avatarFor, initials, isKeyExpired, keyRemaining } from '@/lib/format';
 
 export default function HomePage() {
   const { profile } = useWallet();
@@ -43,21 +35,32 @@ export default function HomePage() {
 
 function OwnerHome() {
   const {
+    ownerName,
+    sticker,
+    balanceUsd,
     keys,
     rules,
     txs,
     openReceipt,
     currency,
     card,
-    subscriptions,
     savings,
     shop,
     shopSalesTodayUsd,
-    shopSalesTodayCount,
+    saveToSavings,
+    notify,
   } = useWallet();
 
   const [addMoneyOpen, setAddMoneyOpen] = useState(false);
   const [cashOutOpen, setCashOutOpen] = useState(false);
+  const [stickerOpen, setStickerOpen] = useState(false);
+  const [today, setToday] = useState('');
+
+  useEffect(() => {
+    setToday(
+      new Date().toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long' }),
+    );
+  }, []);
 
   const allowances = keys.filter((k) => k.kind === 'allowance');
   const featured =
@@ -66,286 +69,271 @@ function OwnerHome() {
     .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
     .slice(0, 3);
 
+  /* Balance hero: big whole amount + smaller decimals (GoHenry-style). */
+  const info = CURRENCY_MAP[currency];
+  const rawBalance = convertFromUsd(balanceUsd, currency);
+  const wholeNum = Math.floor(rawBalance + 1e-9);
+  const wholeStr = new Intl.NumberFormat('en-US').format(wholeNum);
+  const frac =
+    info.decimals > 0 ? String(Math.round((rawBalance - wholeNum) * 100)).padStart(2, '0') : null;
+
+  const avatar = avatarFor(ownerName);
+  const totalSaved = savings.personal.balanceUsd + savings.family.balanceUsd;
+  const plan = savings.familyPlan;
+  const planPct = plan
+    ? Math.min(100, Math.round((savings.family.balanceUsd / Math.max(0.01, plan.amountUsd)) * 100))
+    : 0;
+
+  function handleQuickSave() {
+    const res = saveToSavings('personal', 5);
+    if (!res.ok) notify(res.error ?? 'Could not move Test Dollars to savings.');
+  }
+
   return (
-    <div className="animate-fade-up space-y-6">
-      {/* Header */}
+    <div className="animate-fade-up space-y-5 pb-2">
+      {/* Header: sticker avatar + greeting + mode / currency */}
       <header className="flex items-center justify-between gap-2">
-        <Link
-          href="/"
-          className="flex items-center gap-2.5 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
-        >
-          <KivoMark className="h-8 w-8" />
-          <span className="text-[23px] font-extrabold tracking-[-0.04em] text-cream">kivo</span>
-        </Link>
-        <div className="flex items-center gap-2">
-          <ModeBadge />
+        <div className="flex min-w-0 items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setStickerOpen(true)}
+            aria-label="Change sticker"
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-[15px] font-extrabold shadow-[0_12px_22px_-12px_rgba(70,45,10,0.5)] transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/70"
+            style={
+              sticker
+                ? { background: 'linear-gradient(135deg,#FFE08A,#FFB629)' }
+                : { backgroundColor: avatar.bg, color: avatar.fg }
+            }
+          >
+            {sticker ? (
+              <span className="text-[27px] leading-none" aria-hidden="true">
+                {sticker}
+              </span>
+            ) : (
+              initials(ownerName)
+            )}
+          </button>
+          <div className="min-w-0">
+            <p className="truncate text-[11px] font-bold text-cream-mute">{today || '\u00A0'}</p>
+            <p className="truncate text-[18px] font-extrabold leading-tight tracking-[-0.02em] text-cream">
+              Hi, {ownerName}
+            </p>
+          </div>
+        </div>
+        <div className="flex shrink-0 flex-col items-end gap-1.5">
           <CurrencySelector />
+          <ModeBadge />
         </div>
       </header>
 
-      <BalanceCard onAddMoney={() => setAddMoneyOpen(true)} />
+      {/* Balance hero */}
+      <section aria-label={`Available balance: ${formatMoney(balanceUsd, currency)}`} className="relative">
+        <p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-cream-mute">
+          Available balance
+        </p>
+        <div className="mt-1.5 flex items-end justify-between gap-2">
+          <div className="min-w-0">
+            <p className="tabular flex items-baseline font-extrabold leading-[0.85] tracking-[-0.055em] text-cream">
+              <span className="text-[60px]">
+                {info.symbol}
+                {wholeStr}
+              </span>
+              {frac !== null ? (
+                <span className="text-[30px] tracking-[-0.04em]">.{frac}</span>
+              ) : null}
+            </p>
+            <p className="mt-3 inline-flex flex-wrap items-center gap-x-1.5 rounded-full bg-white/85 px-3.5 py-1.5 text-[12px] font-semibold text-cream-dim shadow-[0_8px_20px_-14px_rgba(70,45,10,0.45)]">
+              <span className="font-extrabold text-cream">{formatUsd(balanceUsd)} Test Dollars</span>
+              <span className="text-cream-mute">·</span>
+              <span>Fiber Channel</span>
+            </p>
+          </div>
+          {/* Playful tick-dial with coin */}
+          <div className="relative mb-1 h-[96px] w-[96px] shrink-0" aria-hidden="true">
+            <svg viewBox="0 0 100 100" className="h-full w-full">
+              {Array.from({ length: 17 }).map((_, i) => {
+                const angle = -112 + i * 13.5;
+                const major = i === 10;
+                return (
+                  <line
+                    key={i}
+                    x1="50"
+                    y1="6"
+                    x2="50"
+                    y2={major ? 21 : 13}
+                    transform={`rotate(${angle} 50 50)`}
+                    stroke={major ? '#FF6A1A' : '#16130F'}
+                    strokeOpacity={major ? 1 : 0.16}
+                    strokeWidth={major ? 4.5 : 2.6}
+                    strokeLinecap="round"
+                  />
+                );
+              })}
+            </svg>
+            <span className="absolute bottom-0 right-1 text-[27px] leading-none drop-shadow-sm">🪙</span>
+            <span className="absolute right-7 top-0 text-[15px] leading-none">✨</span>
+          </div>
+        </div>
+      </section>
 
-      {/* Money rails: Add money (receive on Fiber) + Cash out (roadmap, demo mode) */}
-      <section aria-label="Add money and cash out" className="grid grid-cols-2 gap-2.5">
+      {/* Action pills (Add / Send / Receive / Cash out) */}
+      <section aria-label="Quick actions" className="grid grid-cols-4 gap-2">
         <button
           type="button"
           onClick={() => setAddMoneyOpen(true)}
-          className="card relative overflow-hidden p-4 text-left transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
+          aria-label="Add money"
+          className="group flex flex-col items-center gap-1.5 rounded-3xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/70"
         >
-          <span className="flex h-10 w-10 items-center justify-center rounded-2xl border border-mint/25 bg-mint/10 text-mint">
-            <ArrowDownToLine className="h-[18px] w-[18px]" />
+          <span className="flex h-[46px] w-full items-center justify-center rounded-full bg-gradient-to-b from-[#FF8A3D] to-[#FF5A0F] text-white shadow-[0_12px_20px_-10px_rgba(255,90,15,0.75)] transition-transform group-active:scale-95">
+            <Plus className="h-[22px] w-[22px]" strokeWidth={3} />
           </span>
-          <span className="mt-3 block text-[14px] font-bold text-cream">Add money</span>
-          <span className="mt-0.5 block text-[11px] leading-snug text-cream-mute">
-            Send on Fiber to your address
-          </span>
+          <span className="text-[11px] font-extrabold text-cream">Add money</span>
         </button>
+        <Link
+          href="/pay?tab=send"
+          aria-label="Send"
+          className="group flex flex-col items-center gap-1.5 rounded-3xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/70"
+        >
+          <span className="flex h-[46px] w-full items-center justify-center rounded-full bg-white text-cream shadow-[0_10px_18px_-12px_rgba(70,45,10,0.45)] transition-transform group-active:scale-95">
+            <Send className="h-[19px] w-[19px]" strokeWidth={2.4} />
+          </span>
+          <span className="text-[11px] font-extrabold text-cream-dim">Send</span>
+        </Link>
+        <Link
+          href="/pay?tab=receive"
+          aria-label="Receive"
+          className="group flex flex-col items-center gap-1.5 rounded-3xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/70"
+        >
+          <span className="flex h-[46px] w-full items-center justify-center rounded-full bg-white text-cream shadow-[0_10px_18px_-12px_rgba(70,45,10,0.45)] transition-transform group-active:scale-95">
+            <QrCode className="h-[19px] w-[19px]" strokeWidth={2.4} />
+          </span>
+          <span className="text-[11px] font-extrabold text-cream-dim">Receive</span>
+        </Link>
         <button
           type="button"
           onClick={() => setCashOutOpen(true)}
-          className="card relative overflow-hidden p-4 text-left transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
+          aria-label="Cash out"
+          className="group flex flex-col items-center gap-1.5 rounded-3xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/70"
         >
-          <span className="flex h-10 w-10 items-center justify-center rounded-2xl border border-butter/25 bg-butter/10 text-butter-300">
-            <ArrowUpFromLine className="h-[18px] w-[18px]" />
+          <span className="flex h-[46px] w-full items-center justify-center rounded-full bg-white text-cream shadow-[0_10px_18px_-12px_rgba(70,45,10,0.45)] transition-transform group-active:scale-95">
+            <ArrowUpFromLine className="h-[19px] w-[19px]" strokeWidth={2.4} />
           </span>
-          <span className="mt-3 flex items-center gap-1.5 text-[14px] font-bold text-cream">
+          <span className="flex items-center gap-1 text-[11px] font-extrabold text-cream-dim">
             Cash out
-            <span className="rounded-full border border-warn/30 bg-warn/10 px-1.5 py-px text-[8.5px] font-bold uppercase tracking-[0.08em] text-warn">
+            <span className="rounded-full bg-warn/10 px-1.5 py-px text-[8px] font-extrabold uppercase tracking-[0.06em] text-warn">
               Soon
             </span>
-          </span>
-          <span className="mt-0.5 block text-[11px] leading-snug text-cream-mute">
-            To your bank or mobile money
           </span>
         </button>
       </section>
 
-      {/* Kivo Dollar Card (test) */}
-      <section aria-labelledby="dollar-card-title">
-        <Link
-          href="/card"
-          className="card relative block overflow-hidden p-4 transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
+      {/* Savings: orange card with slide-to-save */}
+      <section aria-labelledby="savings-home-title" className="relative">
+        <div
+          aria-hidden="true"
+          className="absolute inset-x-5 -top-1.5 h-6 rounded-t-[26px] bg-[#FFB692]"
+        />
+        <div
+          className="relative overflow-hidden rounded-[30px] bg-[#FF6A1A] p-5 text-white shadow-[0_28px_50px_-26px_rgba(255,90,15,0.65)]"
+          style={{
+            backgroundImage: 'radial-gradient(rgba(255,255,255,0.2) 1.5px, transparent 1.6px)',
+            backgroundSize: '11px 11px',
+          }}
         >
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-10 -top-12 h-36 w-36 rounded-full bg-butter/[0.14] blur-[38px]"
-          />
-          <div className="relative flex items-center justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-3">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-butter/25 bg-butter/10 text-butter-300">
-                <CreditCard className="h-5 w-5" />
-              </span>
+          <Link
+            href="/savings"
+            className="block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
+          >
+            <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-butter-300">
-                  Kivo Dollar Card · Test
-                </p>
-                <h2 id="dollar-card-title" className="mt-0.5 truncate text-[14px] font-bold text-cream">
-                  {card ? `Card balance ${formatUsd(card.balanceUsd)}` : 'Pay DSTV, Netflix & more'}
-                </h2>
-                <p className="mt-0.5 text-[11px] leading-snug text-cream-mute">
-                  {card
-                    ? `${card.frozen ? 'Frozen' : 'Active'} · ${subscriptions.length} subscription${
-                        subscriptions.length === 1 ? '' : 's'
-                      } · real issuing coming soon`
-                    : 'Top up from Kivo, freeze in one tap. Real card issuing coming soon.'}
-                </p>
-              </div>
-            </div>
-            <span className="inline-flex shrink-0 items-center gap-0.5 text-[12px] font-bold text-butter-300">
-              {card ? 'Open' : 'Get card'} <ChevronRight className="h-4 w-4" />
-            </span>
-          </div>
-        </Link>
-      </section>
-
-      {/* Savings (personal + family, test yield) */}
-      <section aria-labelledby="savings-home-title">
-        <Link
-          href="/savings"
-          className="card relative block overflow-hidden p-4 transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
-        >
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-10 -top-12 h-36 w-36 rounded-full bg-mint/[0.14] blur-[38px]"
-          />
-          <div className="relative flex items-center justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-3">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-mint/25 bg-mint/10 text-mint">
-                <PiggyBank className="h-5 w-5" />
-              </span>
-              <div className="min-w-0">
-                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-mint-300">
+                <p className="text-[10.5px] font-extrabold uppercase tracking-[0.16em] text-white/85">
                   Savings · test yield
                 </p>
                 <h2
                   id="savings-home-title"
-                  className="mt-0.5 truncate text-[14px] font-bold text-cream"
+                  className="mt-0.5 text-[22px] font-extrabold leading-tight tracking-[-0.02em] text-white"
                 >
-                  Personal {formatUsd(savings.personal.balanceUsd)} · Family{' '}
-                  {formatUsd(savings.family.balanceUsd)}
+                  Saved for later
                 </h2>
-                <p className="mt-0.5 truncate text-[11px] leading-snug text-cream-mute">
-                  {savings.familyPlan
-                    ? `Family payout ${formatUsd(savings.familyPlan.amountUsd)} on the ${ordinal(savings.familyPlan.dayOfMonth)} at ${formatPayoutTime(savings.familyPlan.time)}`
-                    : 'About 1.2% a year lately (test) · personal + family pots'}
-                </p>
               </div>
-            </div>
-            <span className="inline-flex shrink-0 items-center gap-0.5 text-[12px] font-bold text-butter-300">
-              Open <ChevronRight className="h-4 w-4" />
-            </span>
-          </div>
-        </Link>
-      </section>
-
-      {/* Kivo Shop (test shop) */}
-      <section aria-labelledby="shop-home-title">
-        <Link
-          href="/shop"
-          className="card relative block overflow-hidden p-4 transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
-        >
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-10 -top-12 h-36 w-36 rounded-full bg-[#C9E4FF]/[0.12] blur-[38px]"
-          />
-          <div className="relative flex items-center justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-3">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[#C9E4FF]/25 bg-[#C9E4FF]/10 text-[#C9E4FF]">
-                <Store className="h-5 w-5" />
+              <span
+                className="sticker-float flex h-[62px] w-[62px] shrink-0 items-center justify-center rounded-[22px] bg-white/25 text-[38px] leading-none"
+                aria-hidden="true"
+              >
+                🐷
               </span>
-              <div className="min-w-0">
-                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#C9E4FF]/80">
-                  Kivo Shop · Test shop
-                </p>
-                <h2 id="shop-home-title" className="mt-0.5 truncate text-[14px] font-bold text-cream">
-                  {shop
-                    ? `${shop.name} · ${formatUsd(shopSalesTodayUsd)} taken today`
-                    : 'Open a shop while family helps'}
-                </h2>
-                <p className="mt-0.5 truncate text-[11px] leading-snug text-cream-mute">
-                  {shop
-                    ? `${shopSalesTodayCount} payment${shopSalesTodayCount === 1 ? '' : 's'} today · ${
-                        shop.paused ? 'Paused' : 'Open'
-                      } · ${shop.terminals.length > 0 ? 'terminal paired' : 'no terminal yet'}`
-                    : 'Take payments with limits · money lands in your Kivo wallet · real acquiring coming soon'}
-                </p>
-              </div>
             </div>
-            <span className="inline-flex shrink-0 items-center gap-0.5 text-[12px] font-bold text-butter-300">
-              {shop ? 'Open' : 'Set up'} <ChevronRight className="h-4 w-4" />
-            </span>
-          </div>
-        </Link>
-      </section>
-
-      {/* Send again */}
-      <section aria-labelledby="send-again-title">
-        <div className="mb-2.5 flex items-center justify-between">
-          <h2 id="send-again-title" className="section-title">
-            Send again
-          </h2>
-          <Link
-            href="/pay"
-            className="text-[12px] font-bold text-butter-300 transition-colors hover:text-butter"
-          >
-            Scan to pay
-          </Link>
-        </div>
-        <SendAgainRow />
-      </section>
-
-      {/* Active allowances */}
-      <section aria-labelledby="allowances-title">
-        <div className="mb-2.5 flex items-center justify-between">
-          <h2 id="allowances-title" className="section-title">
-            Active allowances
-          </h2>
-          <Link
-            href="/keys"
-            className="inline-flex items-center gap-0.5 text-[12px] font-bold text-butter-300 transition-colors hover:text-butter"
-          >
-            Manage keys <ChevronRight className="h-3.5 w-3.5" />
-          </Link>
-        </div>
-
-        {featured ? (
-          <Link
-            href="/keys"
-            className="card block p-4 transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
-          >
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex min-w-0 items-center gap-3">
-                <span
-                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-[13px] font-extrabold"
-                  style={{
-                    backgroundColor: avatarFor(featured.label).bg,
-                    color: avatarFor(featured.label).fg,
-                  }}
-                >
-                  {initials(featured.label)}
-                </span>
-                <div className="min-w-0">
-                  <p className="truncate text-[14px] font-bold text-cream">{featured.label}</p>
-                  <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[11px] text-cream-mute">
-                    <span>
-                      {featured.period === 'weekly' ? 'Weekly allowance' : 'Daily allowance'} ·{' '}
-                      {formatUsd(featured.maxPerTapUsd)} max / tap
-                    </span>
-                    {featured.frozen ? (
-                      <span className="inline-flex items-center gap-1 font-bold text-warn">
-                        <Snowflake className="h-3 w-3" /> Frozen
-                      </span>
-                    ) : null}
-                  </p>
-                </div>
-              </div>
-              <ChevronRight className="h-4 w-4 shrink-0 text-cream-mute" />
-            </div>
-
-            <div className="mt-3.5">
-              <div className="flex items-baseline justify-between gap-2">
-                <p className="text-[12.5px] font-bold text-mint-300">
-                  {formatUsd(keyRemaining(featured))} left of {formatUsd(featured.periodLimitUsd)}{' '}
-                  {periodLabel(featured)}
-                </p>
-                <p className="text-[10.5px] font-semibold text-cream-mute">
-                  {formatUsd(featured.spentInPeriodUsd)} spent
-                </p>
-              </div>
-              <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/[0.07]">
+            <p className="mt-3 flex items-baseline gap-1.5">
+              <span className="tabular text-[38px] font-extrabold leading-none tracking-[-0.045em] text-white">
+                {formatUsd(totalSaved)}
+              </span>
+              <span className="text-[12px] font-bold text-white/85">saved in Test Dollars</span>
+            </p>
+            <p className="mt-1.5 text-[11.5px] font-bold text-white/90">
+              Personal {formatUsd(savings.personal.balanceUsd)} · Family{' '}
+              {formatUsd(savings.family.balanceUsd)}
+              {plan ? ` · payout ${formatUsd(plan.amountUsd)} on the ${ordinal(plan.dayOfMonth)}` : ''}
+            </p>
+            {plan ? (
+              <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-white/25">
                 <div
-                  className={cn(
-                    'h-full rounded-full transition-all duration-500',
-                    featured.frozen
-                      ? 'bg-white/25'
-                      : 'bg-gradient-to-r from-mint to-mint-400',
-                  )}
-                  style={{
-                    width: `${Math.max(keyProgressPct(featured), keyProgressPct(featured) > 0 ? 3 : 0)}%`,
-                  }}
+                  className="h-full rounded-full bg-white transition-all duration-500"
+                  style={{ width: `${planPct}%` }}
                 />
               </div>
-            </div>
+            ) : null}
           </Link>
-        ) : (
-          <Link
-            href="/keys"
-            className="flex items-center justify-center gap-2 rounded-[24px] border border-dashed border-white/15 bg-white/[0.02] px-4 py-6 text-[13px] font-bold text-cream-dim transition-colors hover:bg-white/[0.05]"
+          <div className="relative mt-3.5">
+            <SlideToSave label="Slide to save $5" onComplete={handleQuickSave} />
+          </div>
+        </div>
+      </section>
+
+      {/* Active allowances: lime card + rules pill */}
+      <section aria-labelledby="allowances-title" className="space-y-2.5">
+        <Link
+          href="/keys"
+          className="flex items-center gap-3.5 rounded-[30px] bg-[#BFE84E] p-4 text-[#17320A] shadow-[0_22px_40px_-24px_rgba(120,160,30,0.65)] transition-transform active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/70"
+        >
+          <span
+            className="flex h-[54px] w-[54px] shrink-0 items-center justify-center rounded-[20px] bg-white/70 text-[28px] leading-none"
+            aria-hidden="true"
           >
-            <Plus className="h-4 w-4 text-butter-300" />
-            Give your first allowance
-          </Link>
-        )}
+            {featured ? '🔑' : '🎁'}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-[#17320A]/60">
+              Active allowances
+            </span>
+            <h2
+              id="allowances-title"
+              className="mt-0.5 truncate text-[19px] font-extrabold leading-tight tracking-[-0.02em] text-[#17320A]"
+            >
+              {featured ? featured.label : 'Give an allowance'}
+            </h2>
+            <span className="mt-0.5 block truncate text-[12px] font-bold text-[#17320A]/75">
+              {featured
+                ? `${formatUsd(keyRemaining(featured))} left this ${featured.period} · ${formatUsd(featured.maxPerTapUsd)} max / tap${featured.frozen ? ' · Frozen' : ''}`
+                : 'Tap to give your first key'}
+            </span>
+          </span>
+          <span
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#17320A] text-white"
+            aria-hidden="true"
+          >
+            <ArrowRight className="h-4 w-4" strokeWidth={2.6} />
+          </span>
+        </Link>
 
         <Link
           href="/me/rules"
-          className="mt-2.5 flex items-center justify-between gap-3 rounded-2xl border border-white/[0.06] bg-white/[0.025] px-4 py-3 transition-colors hover:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
+          className="flex items-center justify-between gap-3 rounded-2xl border border-black/[0.06] bg-white/75 px-4 py-2.5 transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/70"
         >
           <span className="flex min-w-0 items-center gap-2.5">
             <SlidersHorizontal className="h-4 w-4 shrink-0 text-butter-300" />
             <span className="min-w-0">
-              <span className="block text-[12.5px] font-bold text-cream">Wallet Rules</span>
-              <span className="block truncate text-[11px] text-cream-mute">
+              <span className="block text-[12.5px] font-extrabold text-cream">Wallet Rules</span>
+              <span className="block truncate text-[11px] font-semibold text-cream-mute">
                 Max {formatRuleUsd(rules.globalMaxPerTapUsd)} / tap ·{' '}
                 {rules.panicFreezeAll
                   ? 'Panic Freeze ON'
@@ -358,40 +346,111 @@ function OwnerHome() {
         </Link>
       </section>
 
-      {/* Recent activity */}
+      {/* Dollar Card + Shop: two playful tiles */}
+      <section aria-label="More Kivo" className="grid grid-cols-2 gap-2.5">
+        <Link
+          href="/card"
+          className="group relative overflow-hidden rounded-[28px] bg-[#FFD64F] p-4 text-[#241A04] shadow-[0_20px_36px_-24px_rgba(240,169,10,0.75)] transition-transform active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/70"
+        >
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-7 -top-8 h-24 w-24 rounded-full bg-white/45 blur-xl"
+          />
+          <span className="relative flex h-11 w-11 items-center justify-center rounded-2xl bg-[#16130F] text-[#FFD64F]">
+            <CreditCard className="h-5 w-5" />
+          </span>
+          <span className="relative mt-3 block text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#241A04]/60">
+            Kivo Dollar Card
+          </span>
+          <h2
+            id="dollar-card-title"
+            className="relative mt-0.5 text-[15px] font-extrabold leading-tight tracking-[-0.01em] text-[#241A04]"
+          >
+            {card ? `Balance ${formatUsd(card.balanceUsd)}` : 'Pay bills & more'}
+          </h2>
+          <span className="relative mt-2.5 inline-flex items-center gap-1 rounded-full bg-[#16130F] px-3 py-1 text-[11px] font-extrabold text-white">
+            {card ? 'Open' : 'Get card'} <ChevronRight className="h-3.5 w-3.5" />
+          </span>
+        </Link>
+
+        <Link
+          href="/shop"
+          className="group relative overflow-hidden rounded-[28px] bg-[#CDEBFF] p-4 text-[#0C2A3E] shadow-[0_20px_36px_-24px_rgba(14,120,180,0.55)] transition-transform active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/70"
+        >
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-7 -top-8 h-24 w-24 rounded-full bg-white/50 blur-xl"
+          />
+          <span className="relative flex h-11 w-11 items-center justify-center rounded-2xl bg-[#0C2A3E] text-[#CDEBFF]">
+            <Store className="h-5 w-5" />
+          </span>
+          <span className="relative mt-3 block text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#0C2A3E]/60">
+            Kivo Shop · Test shop
+          </span>
+          <h2
+            id="shop-home-title"
+            className="relative mt-0.5 text-[15px] font-extrabold leading-tight tracking-[-0.01em] text-[#0C2A3E]"
+          >
+            {shop
+              ? `${shop.name} · ${formatUsd(shopSalesTodayUsd)} taken today`
+              : 'Open a shop while family helps'}
+          </h2>
+          <span className="relative mt-2.5 inline-flex items-center gap-1 rounded-full bg-[#0C2A3E] px-3 py-1 text-[11px] font-extrabold text-white">
+            {shop ? 'Open' : 'Set up'} <ChevronRight className="h-3.5 w-3.5" />
+          </span>
+        </Link>
+      </section>
+
+      {/* Send again */}
+      <section aria-labelledby="send-again-title">
+        <div className="mb-2.5 flex items-center justify-between">
+          <h2 id="send-again-title" className="text-[19px] font-extrabold tracking-[-0.02em] text-cream">
+            Send again
+          </h2>
+          <Link
+            href="/pay"
+            className="text-[12px] font-extrabold text-butter-300 transition-colors hover:text-cream"
+          >
+            Scan to pay
+          </Link>
+        </div>
+        <SendAgainRow />
+      </section>
+
+      {/* This week */}
       <section aria-labelledby="recent-title">
         <div className="mb-2.5 flex items-center justify-between">
-          <h2 id="recent-title" className="section-title">
-            Recent activity
+          <h2 id="recent-title" className="text-[19px] font-extrabold tracking-[-0.02em] text-cream">
+            This week
           </h2>
           <Link
             href="/activity"
-            className="text-[12px] font-bold text-butter-300 transition-colors hover:text-butter"
+            className="text-[12px] font-extrabold text-butter-300 transition-colors hover:text-cream"
           >
             See all
           </Link>
         </div>
 
         {recent.length > 0 ? (
-          <div className="card divide-y divide-white/[0.06] overflow-hidden py-1">
+          <div className="card divide-y divide-black/[0.06] overflow-hidden py-1">
             {recent.map((tx) => (
               <TxRow key={tx.id} tx={tx} currency={currency} onOpen={openReceipt} />
             ))}
           </div>
         ) : (
-          <div className="card px-4 py-6 text-center text-[12.5px] text-cream-mute">
-            No activity yet — add Test Dollars and try your first key.
+          <div className="card px-4 py-6 text-center text-[12.5px] font-semibold text-cream-mute">
+            Nothing here yet. Add Test Dollars and try your first key.
           </div>
         )}
       </section>
 
-      <p className="px-2 pb-1 text-center text-[10.5px] leading-relaxed text-cream-mute">
-        Fiber channel capacity bounds total locked exposure on Nervos CKB. Kivo’s Policy Layer checks
-        caps, allowlists, expiry &amp; freeze status before every Fiber payment.
+      <p className="px-6 pb-1 text-center text-[10.5px] font-semibold leading-relaxed text-cream-mute">
+        Fiber channel capacity caps total locked exposure. Kivo checks your rules before every payment.
       </p>
 
       <AddMoneySheet open={addMoneyOpen} onClose={() => setAddMoneyOpen(false)} />
       <CashOutSheet open={cashOutOpen} onClose={() => setCashOutOpen(false)} />
+      <StickerSheet open={stickerOpen} onClose={() => setStickerOpen(false)} />
     </div>
   );
 }

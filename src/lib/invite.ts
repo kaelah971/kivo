@@ -1,10 +1,10 @@
 import type { SpendingKey, WalletRules } from './fiber/types';
 
 /**
- * Household invites — share an allowance key with a family member.
+ * Household invites, share an allowance key with a family member.
  *
  * The invite token carries only the public key configuration (caps, expiry,
- * allowlist) and the owner's display name — never a private key or the
+ * allowlist) and the owner's display name, never a private key or the
  * owner's balance. On the same browser it opens the shared-ledger dependent
  * profile; on another device it boots a scoped allowance wallet.
  */

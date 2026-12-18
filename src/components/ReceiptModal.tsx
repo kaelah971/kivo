@@ -44,7 +44,7 @@ function DetailRow({
   muted?: boolean;
 }) {
   return (
-    <div className="flex items-start justify-between gap-4 border-b border-white/[0.06] py-3 last:border-b-0">
+    <div className="flex items-start justify-between gap-4 border-b border-black/[0.06] py-3 last:border-b-0">
       <span className="shrink-0 pt-0.5 text-[12px] font-semibold text-cream-mute">{label}</span>
       <span
         className={cn(
@@ -111,7 +111,7 @@ export default function ReceiptModal() {
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1600);
     } catch {
-      notify('Could not copy hash — long-press to copy manually.');
+      notify('Could not copy hash, long-press to copy manually.');
     }
   }
 
@@ -225,11 +225,11 @@ export default function ReceiptModal() {
 
         {refused ? (
           <div className="mt-4 rounded-2xl border border-danger/25 bg-danger/10 px-4 py-3">
-            <p className="flex items-start gap-2 text-[13px] font-semibold leading-relaxed text-[#FFC7C7]">
+            <p className="flex items-start gap-2 text-[13px] font-semibold leading-relaxed text-[#B91C1C]">
               <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{tx.refusalReason || 'Blocked by Kivo Policy Layer.'}</span>
             </p>
-            <p className="mt-1.5 pl-6 text-[11.5px] leading-relaxed text-[#E9A9A9]">
+            <p className="mt-1.5 pl-6 text-[11.5px] leading-relaxed text-[#991B1B]">
               {isShop
                 ? 'No test sale was recorded. $0.00 moved.'
                 : isCard
@@ -242,14 +242,14 @@ export default function ReceiptModal() {
             className={cn(
               'mt-4 flex items-start gap-2 rounded-2xl border px-4 py-3 text-[12px] leading-relaxed',
               isShop
-                ? 'border-[#C9E4FF]/25 bg-[#C9E4FF]/10 text-[#D7ECFF]'
+                ? 'border-[#0EA5E9]/25 bg-[#0EA5E9]/10 text-[#075985]'
                 : isSavings
-                  ? 'border-mint/25 bg-mint/10 text-[#B9F3D6]'
+                  ? 'border-mint/25 bg-mint/10 text-[#166534]'
                   : isTestCard
-                    ? 'border-butter/25 bg-butter/10 text-[#F7EDC4]'
+                    ? 'border-butter/25 bg-butter/10 text-[#854D0E]'
                     : isSandbox
-                      ? 'border-warn/25 bg-warn/10 text-[#F0D2A5]'
-                      : 'border-mint/25 bg-mint/10 text-[#B9F3D6]',
+                      ? 'border-warn/25 bg-warn/10 text-[#92400E]'
+                      : 'border-mint/25 bg-mint/10 text-[#166534]',
             )}
           >
             {isShop ? (
@@ -266,29 +266,29 @@ export default function ReceiptModal() {
             <span>
               {isShop
                 ? isShopWithdraw
-                  ? 'Test shop withdrawal — moved Test Dollars from your shop balance to your main Kivo balance. No real customer payment, real money or Fiber payment is involved; real merchant acquiring is coming soon.'
-                  : 'Test shop sale — simulated customer payment credited to your shop balance in Test Dollars. Withdraw it to your main Kivo balance anytime. No real customer, real money or Fiber payment is involved. Real merchant acquiring is coming soon.'
+                  ? 'Test shop withdrawal, moved Test Dollars from your shop balance to your main Kivo balance. No real customer payment, real money or Fiber payment is involved; real merchant acquiring is coming soon.'
+                  : 'Test shop sale, simulated customer payment credited to your shop balance in Test Dollars. Withdraw it to your main Kivo balance anytime. No real customer, real money or Fiber payment is involved. Real merchant acquiring is coming soon.'
                 : isSavings
                   ? isSavingsDeposit
-                    ? 'Test savings deposit — moved Test Dollars from your Kivo balance into savings. Yield is simulated test yield at an indicative rate; it changes and isn’t a promise.'
+                    ? 'Test savings deposit, moved Test Dollars from your Kivo balance into savings. Yield is simulated test yield at an indicative rate; it changes and isn’t a promise.'
                     : isSavingsWithdraw
-                      ? 'Test savings withdrawal — moved Test Dollars from personal savings back to your Kivo balance. Yield is simulated test yield at an indicative rate; it changes and isn’t a promise.'
-                      : 'Family savings payout — moved Test Dollars from Family savings into your Kivo wallet on your payout plan. Yield is simulated test yield at an indicative rate; it changes and isn’t a promise.'
+                      ? 'Test savings withdrawal, moved Test Dollars from personal savings back to your Kivo balance. Yield is simulated test yield at an indicative rate; it changes and isn’t a promise.'
+                      : 'Family savings payout, moved Test Dollars from Family savings into your Kivo wallet on your payout plan. Yield is simulated test yield at an indicative rate; it changes and isn’t a promise.'
                   : isTestCard
                     ? isCardTopup
-                      ? 'Test card top-up — moved Test Dollars from your Kivo balance to your test card ledger. No card issuer or card network is involved; real card issuing with a licensed partner is coming soon.'
-                      : 'Test card payment — simulated on your Kivo Dollar Card. No real card network, no real charge, and not a Fiber payment. Real card issuing with a licensed partner is coming soon.'
+                      ? 'Test card top-up, moved Test Dollars from your Kivo balance to your test card ledger. No card issuer or card network is involved; real card issuing with a licensed partner is coming soon.'
+                      : 'Test card payment, simulated on your Kivo Dollar Card. No real card network, no real charge, and not a Fiber payment. Real card issuing with a licensed partner is coming soon.'
                     : isSandbox
-                      ? 'Interactive Sandbox receipt — simulated for this demo. No testnet funds moved. Start local fnn nodes to settle live over Fiber Testnet.'
+                      ? 'Interactive Sandbox receipt, simulated for this demo. No testnet funds moved. Start local fnn nodes to settle live over Fiber Testnet.'
                       : isReceive
-                        ? 'Live Fiber Testnet — a one-time Fiber invoice for your wallet was paid and confirmed by the recipient node. The payment hash below is real.'
-                        : 'Live Fiber Testnet — settled over Fiber channels. Every value below was returned by the node.'}
+                        ? 'Live Fiber Testnet, a one-time Fiber invoice for your wallet was paid and confirmed by the recipient node. The payment hash below is real.'
+                        : 'Live Fiber Testnet, settled over Fiber channels. Every value below was returned by the node.'}
             </span>
           </div>
         )}
 
         {/* Details */}
-        <div className="mt-4 rounded-2xl border border-white/[0.07] bg-white/[0.025] px-4">
+        <div className="mt-4 rounded-2xl border border-black/[0.07] bg-black/[0.03] px-4">
           <DetailRow label="Type">
             {corridor ? 'Cross-border send' : TYPE_LABELS[tx.type]}
           </DetailRow>
@@ -339,7 +339,7 @@ export default function ReceiptModal() {
               className={cn(
                 'inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-bold',
                 isShop
-                  ? 'border-[#C9E4FF]/30 bg-[#C9E4FF]/10 text-[#C9E4FF]'
+                  ? 'border-[#0EA5E9]/30 bg-[#0EA5E9]/10 text-[#0369A1]'
                   : isSavings
                     ? 'border-mint/30 bg-mint/10 text-mint'
                     : isTestCard
@@ -353,7 +353,7 @@ export default function ReceiptModal() {
                 className={cn(
                   'h-1.5 w-1.5 rounded-full',
                   isShop
-                    ? 'bg-[#C9E4FF]'
+                    ? 'bg-[#0EA5E9]'
                     : isSavings
                       ? 'bg-mint'
                       : isTestCard
@@ -413,13 +413,13 @@ export default function ReceiptModal() {
           </DetailRow>
           <DetailRow label="Routing fee">
             {refused
-              ? '—'
+              ? '-'
               : isCard
-                ? '$0.00 (test card — no fee)'
+                ? '$0.00 (test card, no fee)'
                 : isShop
-                  ? '$0.00 (test shop — no fee)'
+                  ? '$0.00 (test shop, no fee)'
                   : isSavings
-                    ? '$0.00 (test savings — no fee)'
+                    ? '$0.00 (test savings, no fee)'
                     : `${formatUsd(tx.routingFeeUsd)}${
                         tx.routingFeeUsd === 0 && !isFaucet && !isSandbox && !isReceive
                           ? ' (measured)'
@@ -430,7 +430,7 @@ export default function ReceiptModal() {
         </div>
 
         {tx.paymentHash ? (
-          <div className="mt-3 rounded-2xl border border-white/[0.07] bg-black/25 px-4 py-3">
+          <div className="mt-3 rounded-2xl border border-black/[0.07] bg-black/[0.04] px-4 py-3">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-cream-mute">
                 Payment hash
@@ -442,7 +442,7 @@ export default function ReceiptModal() {
                   'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors',
                   copied
                     ? 'border-mint/40 bg-mint/10 text-mint'
-                    : 'border-white/10 bg-white/[0.04] text-cream-dim hover:bg-white/[0.08] hover:text-cream',
+                    : 'border-black/[0.08] bg-black/[0.045] text-cream-dim hover:bg-black/[0.07] hover:text-cream',
                 )}
               >
                 {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}

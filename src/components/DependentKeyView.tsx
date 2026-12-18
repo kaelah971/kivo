@@ -68,7 +68,7 @@ export default function DependentKeyView() {
     <div className="animate-fade-up">
       <PageHeader
         title="My Key"
-        subtitle={`Your allowance key — read-only. ${isStandalone ? 'Its rules came with the invite.' : `${ownerName} sets the caps, allowlist and freeze.`}`}
+        subtitle={`Your allowance key, read-only. ${isStandalone ? 'Its rules came with the invite.' : `${ownerName} sets the caps, allowlist and freeze.`}`}
         right={<ModeBadge />}
       />
 
@@ -138,7 +138,7 @@ export default function DependentKeyView() {
             </p>
           </div>
           <div
-            className="mt-2 h-2 overflow-hidden rounded-full bg-white/[0.07]"
+            className="mt-2 h-2 overflow-hidden rounded-full bg-black/[0.065]"
             role="progressbar"
             aria-valuemin={0}
             aria-valuemax={key.periodLimitUsd}
@@ -164,11 +164,11 @@ export default function DependentKeyView() {
         </div>
 
         {blocked ? (
-          <p className="relative mt-3.5 flex items-start gap-2 rounded-2xl border border-danger/30 bg-danger/10 px-3.5 py-2.5 text-[11.5px] font-semibold leading-relaxed text-[#FFC7C7]">
+          <p className="relative mt-3.5 flex items-start gap-2 rounded-2xl border border-danger/30 bg-danger/10 px-3.5 py-2.5 text-[11.5px] font-semibold leading-relaxed text-[#B91C1C]">
             <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
             <span>
               {rules.panicFreezeAll
-                ? `Panic Freeze is ON in ${ownerName}’s Wallet Rules — every key is blocked right now.`
+                ? `Panic Freeze is ON in ${ownerName}’s Wallet Rules, every key is blocked right now.`
                 : frozen
                   ? 'This key is frozen. Every spend is refused before any Fiber payment is sent.'
                   : 'This allowance key has expired. Every spend is refused before any Fiber payment is sent.'}
@@ -192,7 +192,7 @@ export default function DependentKeyView() {
               'chip',
               rules.restrictToAllowlist
                 ? 'border-butter/25 bg-butter/10 text-butter-300'
-                : 'border-white/10 bg-white/[0.04] text-cream-dim',
+                : 'border-black/[0.08] bg-black/[0.045] text-cream-dim',
             )}
           >
             {rules.restrictToAllowlist ? 'Allowlist on' : 'Any payee'}
@@ -205,7 +205,7 @@ export default function DependentKeyView() {
               {rules.allowedPayees.map((payee) => (
                 <span
                   key={payee}
-                  className="inline-flex items-center rounded-full border border-white/10 bg-white/[0.05] px-3 py-1.5 text-[12px] font-semibold text-cream"
+                  className="inline-flex items-center rounded-full border border-black/[0.08] bg-black/[0.05] px-3 py-1.5 text-[12px] font-semibold text-cream"
                 >
                   {payee}
                 </span>
@@ -218,7 +218,7 @@ export default function DependentKeyView() {
           </>
         ) : (
           <p className="mt-2 text-[11.5px] leading-relaxed text-cream-dim">
-            No payee allowlist is set — you can pay any shop or person inside your caps, expiry
+            No payee allowlist is set, you can pay any shop or person inside your caps, expiry
             and freeze status.
           </p>
         )}
@@ -241,7 +241,7 @@ export default function DependentKeyView() {
             <p className="mt-1 text-[11.5px] leading-relaxed text-cream-dim">
               {isStandalone
                 ? `Your invite carried this key’s caps, end date and allowlist, and Kivo enforces them here on every payment. Live freezing or updates from ${ownerName}’s device need a shared sync backend, which isn’t built yet.`
-                : `${ownerName} controls the limits on this key — you can’t raise your own cap, edit the allowlist or unfreeze it. Ask ${ownerName} if you need more room.`}
+                : `${ownerName} controls the limits on this key, you can’t raise your own cap, edit the allowlist or unfreeze it. Ask ${ownerName} if you need more room.`}
             </p>
             <p className="mt-2 text-[11px] leading-relaxed text-cream-mute">
               Global ceiling {formatRuleUsd(rules.globalMaxPerTapUsd)} per tap. Refused attempts
@@ -259,13 +259,13 @@ export default function DependentKeyView() {
           </h2>
           <Link
             href="/activity"
-            className="text-[12px] font-bold text-butter-300 transition-colors hover:text-butter"
+            className="text-[12px] font-bold text-butter-300 transition-colors hover:text-butter-300"
           >
             See all
           </Link>
         </div>
         {recent.length > 0 ? (
-          <div className="card divide-y divide-white/[0.06] overflow-hidden py-1">
+          <div className="card divide-y divide-black/[0.07] overflow-hidden py-1">
             {recent.map((tx) => (
               <TxRow key={tx.id} tx={tx} currency={currency} onOpen={openReceipt} />
             ))}
@@ -277,12 +277,12 @@ export default function DependentKeyView() {
         )}
       </section>
 
-      <p className="mt-4 flex items-start gap-2 rounded-2xl border border-white/[0.06] bg-white/[0.02] px-3.5 py-3 text-[10.5px] leading-relaxed text-cream-mute">
+      <p className="mt-4 flex items-start gap-2 rounded-2xl border border-black/[0.06] bg-black/[0.025] px-3.5 py-3 text-[10.5px] leading-relaxed text-cream-mute">
         <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
         <span>
           {isStandalone
             ? 'This is a scoped allowance wallet created from an invite link. It never holds the owner’s balance or other keys.'
-            : `This profile shares ${ownerName}’s browser ledger. Separate authentication for profiles isn’t implemented — it’s a trusted-device convenience.`}
+            : `This profile shares ${ownerName}’s browser ledger. Separate authentication for profiles isn’t implemented, it’s a trusted-device convenience.`}
         </span>
       </p>
 

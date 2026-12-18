@@ -67,7 +67,7 @@ export async function GET() {
     recipient: recipient.summary,
     reason: owner.summary.reachable
       ? undefined
-      : owner.summary.error || 'Owner Fiber RPC unreachable — running Interactive Sandbox.',
+      : owner.summary.error || 'Owner Fiber RPC unreachable, running Interactive Sandbox.',
     endpoints: {
       owner: config.ownerUrl,
       recipient: config.recipientUrl,

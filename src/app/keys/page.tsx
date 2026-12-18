@@ -28,18 +28,18 @@ function OwnerKeysPage() {
     <div className="animate-fade-up">
       <PageHeader
         title="Keys"
-        subtitle="Give out a key, not your wallet. Family members get their own wallet — here or by invite."
+        subtitle="Give out a key, not your wallet. Family members get their own wallet, here or by invite."
         right={<ModeBadge />}
       />
 
       {rules.panicFreezeAll ? (
         <Link
           href="/me/rules"
-          className="mb-4 flex items-start gap-2.5 rounded-2xl border border-danger/30 bg-danger/10 px-4 py-3 text-[12px] font-semibold leading-relaxed text-[#FFC7C7] transition-colors hover:bg-danger/[0.15]"
+          className="mb-4 flex items-start gap-2.5 rounded-2xl border border-danger/30 bg-danger/10 px-4 py-3 text-[12px] font-semibold leading-relaxed text-[#B91C1C] transition-colors hover:bg-danger/[0.15]"
         >
           <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
           <span>
-            Panic Freeze is ON — every allowance and agent key is blocked right now. Tap to open
+            Panic Freeze is ON, every allowance and agent key is blocked right now. Tap to open
             Wallet Rules.
           </span>
         </Link>
@@ -84,7 +84,7 @@ function OwnerKeysPage() {
             ))}
           </div>
         ) : (
-          <div className="rounded-[26px] border border-dashed border-white/15 bg-white/[0.02] p-6 text-center">
+          <div className="rounded-[26px] border border-dashed border-black/[0.12] bg-black/[0.025] p-6 text-center">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-butter/10 text-butter-300">
               <Sparkles className="h-5 w-5" />
             </div>
@@ -133,7 +133,7 @@ function OwnerKeysPage() {
           </span>
           <ChevronDown className="h-4 w-4 shrink-0 text-cream-mute transition-transform duration-200 group-open:rotate-180" />
         </summary>
-        <div className="border-t border-white/[0.06] px-4 pb-4 pt-3 text-[12px] leading-relaxed text-cream-dim">
+        <div className="border-t border-black/[0.06] px-4 pb-4 pt-3 text-[12px] leading-relaxed text-cream-dim">
           <p>
             Channel capacity bounds total locked exposure on Nervos CKB. Kivo’s Policy Layer
             validates weekly caps, per-tap limits, allowlists, expiry, and freeze status{' '}
