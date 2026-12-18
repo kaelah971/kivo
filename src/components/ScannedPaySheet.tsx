@@ -13,7 +13,8 @@ import {
 } from 'lucide-react';
 import { Sheet } from './ui';
 import { useWallet } from '@/context/WalletContext';
-import { formatMoney, formatRuleUsd, formatUsd } from '@/lib/currency';
+import { corridorFromUsd, senderCurrencyFor, settleNote } from '@/lib/corridor';
+import { formatLocal, formatMoney, formatRuleUsd, formatUsd } from '@/lib/currency';
 import {
   avatarFor,
   cn,
@@ -51,6 +52,7 @@ export default function ScannedPaySheet({
     rules,
     balanceUsd,
     currency,
+    fiberMode,
     spendWithKey,
     ownerSend,
     busyKeyId,
@@ -92,6 +94,15 @@ export default function ScannedPaySheet({
   if (!payload) return null;
 
   const amount = payload.amountUsd;
+  /* Local-currency request (e.g. ₦16,000 ≈ $10.00) — reference-rate display only. */
+  const localCurrency =
+    payload.localCurrency && payload.localCurrency !== 'USD' && payload.localAmount && payload.localAmount > 0
+      ? payload.localCurrency
+      : null;
+  const localAmount = localCurrency ? (payload.localAmount as number) : 0;
+  const corridor = localCurrency
+    ? corridorFromUsd(amount, senderCurrencyFor(currency), localCurrency, localAmount)
+    : undefined;
   const visibleKeys = lockedKeyId ? keys.filter((k) => k.id === lockedKeyId) : keys;
   const selectedKey = visibleKeys.find((k) => k.id === target) ?? null;
   const effectiveTarget = selectedKey ? selectedKey.id : lockedKeyId ?? 'wallet';
@@ -104,7 +115,7 @@ export default function ScannedPaySheet({
   async function runKeyPay(keyId: string) {
     setError(null);
     setLocalPaying(true);
-    const res = await spendWithKey(keyId, amount, payload!.payee, payload!.memo);
+    const res = await spendWithKey(keyId, amount, payload!.payee, payload!.memo, corridor);
     setLocalPaying(false);
     if (res.ok) {
       notify('Paid — receipt opened');
@@ -121,7 +132,7 @@ export default function ScannedPaySheet({
   async function runWalletPay() {
     setError(null);
     setLocalPaying(true);
-    const res = await ownerSend(amount, payload!.payee, payload!.memo);
+    const res = await ownerSend(amount, payload!.payee, payload!.memo, corridor);
     setLocalPaying(false);
     if (res.ok) {
       notify('Paid — receipt opened');
@@ -243,22 +254,73 @@ export default function ScannedPaySheet({
               <span className="h-1.5 w-1.5 rounded-full bg-butter" />
               {source ? SOURCE_LABEL[source] : 'Payment request'}
             </span>
-            <p className="mt-3 text-[11px] font-bold uppercase tracking-[0.16em] text-cream-mute">
-              Pay
-            </p>
-            <h2 className="mt-0.5 text-[21px] font-bold leading-tight tracking-[-0.02em] text-cream">
-              {payload.payee}
-            </h2>
-            {payload.memo ? (
-              <p className="mt-0.5 text-[12px] text-cream-mute">“{payload.memo}”</p>
-            ) : null}
-            <p className="tabular mt-3 text-[40px] font-semibold leading-none tracking-[-0.045em] text-cream">
-              {formatUsd(amount)}
-            </p>
-            <p className="mt-1.5 text-[11.5px] font-medium text-cream-mute">
-              {formatUsd(amount)} Test Dollars
-              {currency !== 'USD' ? ` · ≈ ${formatMoney(amount, currency)}` : ''}
-            </p>
+            {localCurrency && corridor ? (
+              <>
+                <p className="mt-3 text-[11px] font-bold uppercase tracking-[0.16em] text-cream-mute">
+                  {payload.payee} requested
+                </p>
+                <h2 className="mt-0.5 text-[21px] font-bold leading-tight tracking-[-0.02em] text-cream">
+                  {formatLocal(localAmount, localCurrency)}
+                  {payload.memo ? (
+                    <span className="block text-[12.5px] font-medium text-cream-mute">
+                      for “{payload.memo}”
+                    </span>
+                  ) : null}
+                </h2>
+                <p className="tabular mt-2 text-[34px] font-semibold leading-none tracking-[-0.045em] text-cream">
+                  ≈ {formatUsd(amount)}
+                </p>
+                <p className="mt-1.5 text-[11.5px] font-medium text-cream-mute">
+                  {formatUsd(amount)} Test Dollars
+                </p>
+                <div className="mx-auto mt-3 max-w-[320px] rounded-2xl border border-mint/25 bg-mint/[0.06] px-3.5 py-2.5 text-left">
+                  <p className="text-[9.5px] font-bold uppercase tracking-[0.12em] text-mint/80">
+                    Cross-border corridor · {corridor.sendCurrency} → {corridor.receiveCurrency}
+                  </p>
+                  <div className="mt-1.5 flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-cream-mute">
+                        You send
+                      </p>
+                      <p className="tabular text-[14px] font-extrabold text-cream">
+                        ≈ {formatLocal(corridor.sendAmount, corridor.sendCurrency)}
+                      </p>
+                    </div>
+                    <ArrowRight className="h-4 w-4 shrink-0 text-mint" />
+                    <div className="min-w-0 text-right">
+                      <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-cream-mute">
+                        {payload.payee} receives
+                      </p>
+                      <p className="tabular text-[14px] font-extrabold text-mint">
+                        {formatLocal(corridor.receiveAmount, corridor.receiveCurrency)}
+                      </p>
+                    </div>
+                  </div>
+                  <p className="mt-1.5 text-[10px] leading-relaxed text-cream-mute">
+                    Shown at Kivo reference rate · {settleNote(fiberMode)}
+                  </p>
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="mt-3 text-[11px] font-bold uppercase tracking-[0.16em] text-cream-mute">
+                  Pay
+                </p>
+                <h2 className="mt-0.5 text-[21px] font-bold leading-tight tracking-[-0.02em] text-cream">
+                  {payload.payee}
+                </h2>
+                {payload.memo ? (
+                  <p className="mt-0.5 text-[12px] text-cream-mute">“{payload.memo}”</p>
+                ) : null}
+                <p className="tabular mt-3 text-[40px] font-semibold leading-none tracking-[-0.045em] text-cream">
+                  {formatUsd(amount)}
+                </p>
+                <p className="mt-1.5 text-[11.5px] font-medium text-cream-mute">
+                  {formatUsd(amount)} Test Dollars
+                  {currency !== 'USD' ? ` · ≈ ${formatMoney(amount, currency)}` : ''}
+                </p>
+              </>
+            )}
           </div>
 
           <div className="mt-5">

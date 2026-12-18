@@ -46,6 +46,7 @@ import {
   type ShopTerminal,
 } from '@/lib/shop';
 import { generateFiberAddress, isValidFiberAddress } from '@/lib/address';
+import { sanitizeCorridor } from '@/lib/corridor';
 import { shortName } from '@/lib/format';
 import {
   createPasskey,
@@ -56,6 +57,7 @@ import {
 } from '@/lib/webauthn';
 import type { InvitePayload } from '@/lib/invite';
 import type {
+  CorridorTransfer,
   CurrencyCode,
   FiberMode,
   FiberStatusResponse,
@@ -107,7 +109,7 @@ export const DEFAULT_RULES: WalletRules = {
   allowedPayees: ['Campus Cafe', "Mia's Bakery", 'Transit', 'Bookshop'],
 };
 
-const CURRENCY_CODES: CurrencyCode[] = ['USD', 'NGN', 'KES', 'IDR', 'EUR', 'GBP'];
+const CURRENCY_CODES: CurrencyCode[] = ['USD', 'NGN', 'KES', 'IDR', 'EUR', 'GBP', 'SGD'];
 
 export interface NewKeyInput {
   kind: KeyKind;
@@ -290,8 +292,16 @@ export interface WalletContextValue {
     amountUsd: number,
     payee: string,
     memo?: string,
+    /** Optional cross-border corridor display metadata (reference-rate quote). */
+    corridor?: CorridorTransfer,
   ) => Promise<SpendResult>;
-  ownerSend: (amountUsd: number, payee: string, memo?: string) => Promise<SpendResult>;
+  ownerSend: (
+    amountUsd: number,
+    payee: string,
+    memo?: string,
+    /** Optional cross-border corridor display metadata (reference-rate quote). */
+    corridor?: CorridorTransfer,
+  ) => Promise<SpendResult>;
   addTestDollars: (amountUsd: number) => WalletTransaction | null;
   /**
    * Credits the owner's Kivo balance after the recipient Fiber node confirms a
@@ -1356,8 +1366,15 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const closeReceipt = useCallback(() => setActiveReceipt(null), []);
 
   const spendWithKey = useCallback(
-    async (keyId: string, amountUsd: number, payee: string, memo?: string): Promise<SpendResult> => {
+    async (
+      keyId: string,
+      amountUsd: number,
+      payee: string,
+      memo?: string,
+      corridor?: CorridorTransfer,
+    ): Promise<SpendResult> => {
       const current = dataRef.current;
+      const cleanCorridor = sanitizeCorridor(corridor);
       const active = activeProfileRef.current;
       if (active.role === 'dependent' && active.keyId !== keyId) {
         return { ok: false, error: 'This allowance wallet can only spend from its own key.' };
@@ -1443,6 +1460,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
             timestamp: nowIso,
             paymentHash: json.paymentHash,
             keyId,
+            ...(cleanCorridor ? { corridor: cleanCorridor } : {}),
             mode: json.mode,
           };
           setData((prev) => ({
@@ -1474,7 +1492,12 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   );
 
   const ownerSend = useCallback(
-    async (amountUsd: number, payee: string, memo?: string): Promise<SpendResult> => {
+    async (
+      amountUsd: number,
+      payee: string,
+      memo?: string,
+      corridor?: CorridorTransfer,
+    ): Promise<SpendResult> => {
       if (activeProfileRef.current.role === 'dependent') {
         return { ok: false, error: 'Allowance wallets can only pay with their allowance key.' };
       }
@@ -1482,6 +1505,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       const cents = round2(amountUsd);
       const cleanPayee = payee.trim().slice(0, 120);
       const cleanMemo = memo?.trim().slice(0, 160) || undefined;
+      const cleanCorridor = sanitizeCorridor(corridor);
       if (!Number.isFinite(cents) || cents <= 0) {
         return { ok: false, error: 'Enter an amount greater than $0.00.' };
       }
@@ -1546,6 +1570,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
             latencyMs: json.latencyMs,
             timestamp: nowIso,
             paymentHash: json.paymentHash,
+            ...(cleanCorridor ? { corridor: cleanCorridor } : {}),
             mode: json.mode,
           };
           setData((prev) => ({

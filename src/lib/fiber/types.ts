@@ -1,4 +1,4 @@
-export type CurrencyCode = 'USD' | 'NGN' | 'KES' | 'IDR' | 'EUR' | 'GBP';
+export type CurrencyCode = 'USD' | 'NGN' | 'KES' | 'IDR' | 'EUR' | 'GBP' | 'SGD';
 export type FiberMode = 'live' | 'sandbox';
 /** Wallet receipts can be live Fiber, Interactive Sandbox, or a simulated test card. */
 export type WalletTxMode = FiberMode | 'test';
@@ -28,6 +28,21 @@ export interface SpendingKey {
   createdAt: string;
 }
 
+/**
+ * Cross-border corridor shown on receipts (display metadata only).
+ *
+ * The sender side is quoted in their currency (USD/GBP/EUR/SGD), the recipient
+ * side in their local currency (NGN/KES/IDR/…), both at Kivo reference rates.
+ * Settlement itself is always in Test Dollars over Fiber — no currency
+ * conversion, FX execution or local payout happens here.
+ */
+export interface CorridorTransfer {
+  sendCurrency: CurrencyCode;
+  receiveCurrency: CurrencyCode;
+  sendAmount: number;
+  receiveAmount: number;
+}
+
 export interface WalletTransaction {
   id: string;
   status: 'settled' | 'refused';
@@ -55,6 +70,8 @@ export interface WalletTransaction {
   keyId?: string;
   /** For shop sales: the paired terminal/helper allowance key id that took the sale. */
   sellerKeyId?: string;
+  /** Cross-border corridor display metadata (reference-rate quote shown before sending). */
+  corridor?: CorridorTransfer;
   mode: WalletTxMode;
 }
 

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import {
+  ArrowRight,
   Check,
   CircleCheck,
   Copy,
@@ -11,7 +12,8 @@ import {
   TriangleAlert,
 } from 'lucide-react';
 import { useWallet } from '@/context/WalletContext';
-import { formatMoney, formatUsd } from '@/lib/currency';
+import { formatLocal, formatMoney, formatUsd } from '@/lib/currency';
+import { corridorRateText } from '@/lib/corridor';
 import { formatDateTime, formatLatency } from '@/lib/format';
 import type { WalletTransaction } from '@/lib/fiber/types';
 import { Sheet } from './ui';
@@ -89,6 +91,7 @@ export default function ReceiptModal() {
         .join('→')
         .trim()
     : null;
+  const corridor = tx.corridor && tx.corridor.sendCurrency !== tx.corridor.receiveCurrency ? tx.corridor : null;
 
   const absLabel = formatMoney(Math.abs(tx.amountUsd), currency);
   const bigAmount = refused
@@ -176,6 +179,50 @@ export default function ReceiptModal() {
           {tx.memo ? <p className="mt-0.5 text-[12px] text-cream-mute">“{tx.memo}”</p> : null}
         </div>
 
+        {/* Cross-border corridor band (reference-rate quote shown before sending) */}
+        {corridor ? (
+          <div
+            className="mt-4 rounded-2xl border border-butter/25 bg-butter/[0.06] px-3.5 py-3 text-left"
+            aria-label="Cross-border corridor"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-butter-300">
+                Cross-border corridor
+              </span>
+              <span className="chip border-butter/30 bg-butter/10 text-butter-300">
+                {corridor.sendCurrency} → {corridor.receiveCurrency}
+              </span>
+            </div>
+            <div className="mt-2.5 flex items-end justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-cream-mute">
+                  You send
+                </p>
+                <p className="tabular mt-0.5 truncate text-[18px] font-extrabold leading-tight text-cream">
+                  {formatLocal(corridor.sendAmount, corridor.sendCurrency)}
+                </p>
+              </div>
+              <ArrowRight className="mb-1 h-4 w-4 shrink-0 text-butter-300" />
+              <div className="min-w-0 text-right">
+                <p className="max-w-[150px] truncate text-[10px] font-bold uppercase tracking-[0.12em] text-cream-mute">
+                  {payee ? `${payee} receives` : 'They receive'}
+                </p>
+                <p className="tabular mt-0.5 truncate text-[18px] font-extrabold leading-tight text-mint">
+                  {formatLocal(corridor.receiveAmount, corridor.receiveCurrency)}
+                </p>
+              </div>
+            </div>
+            <p className="mt-2 text-[10.5px] leading-relaxed text-cream-mute">
+              ≈ {formatUsd(Math.abs(tx.amountUsd))} Test Dollars ·{' '}
+              {corridorRateText(corridor.sendCurrency, corridor.receiveCurrency)} · Shown at Kivo
+              reference rate ·{' '}
+              {tx.mode === 'live'
+                ? 'Settles in Test Dollars over Fiber Testnet'
+                : 'Simulated in Interactive Sandbox'}
+            </p>
+          </div>
+        ) : null}
+
         {refused ? (
           <div className="mt-4 rounded-2xl border border-danger/25 bg-danger/10 px-4 py-3">
             <p className="flex items-start gap-2 text-[13px] font-semibold leading-relaxed text-[#FFC7C7]">
@@ -242,7 +289,9 @@ export default function ReceiptModal() {
 
         {/* Details */}
         <div className="mt-4 rounded-2xl border border-white/[0.07] bg-white/[0.025] px-4">
-          <DetailRow label="Type">{TYPE_LABELS[tx.type]}</DetailRow>
+          <DetailRow label="Type">
+            {corridor ? 'Cross-border send' : TYPE_LABELS[tx.type]}
+          </DetailRow>
           <DetailRow label={key ? 'Key' : isCardSpend ? 'Card' : 'From'}>
             {key ? (
               <span>

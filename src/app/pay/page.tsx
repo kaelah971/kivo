@@ -24,6 +24,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   TriangleAlert,
+  Zap,
 } from 'lucide-react';
 import ModeBadge from '@/components/ModeBadge';
 import PageHeader from '@/components/PageHeader';
@@ -33,7 +34,20 @@ import { TEAL_CARD_CLASS, TealRings } from '@/components/TealCard';
 import { Sheet } from '@/components/ui';
 import { useWallet } from '@/context/WalletContext';
 import { shortAddress } from '@/lib/address';
-import { formatMoney, formatRuleUsd, formatUsd, round2 } from '@/lib/currency';
+import {
+  CORRIDOR_CONTACTS,
+  CORRIDOR_PRESETS,
+  RECEIVE_CURRENCIES,
+  SEND_CURRENCIES,
+  buildCorridorQuote,
+  contactCorridor,
+  corridorFromQuote,
+  senderCurrencyFor,
+  settleNote,
+  type CorridorContact,
+  type CorridorPreset,
+} from '@/lib/corridor';
+import { CURRENCY_MAP, formatLocal, formatMoney, formatRuleUsd, formatUsd, round2 } from '@/lib/currency';
 import { avatarFor, cn, keyRemaining } from '@/lib/format';
 import {
   buildKivoCodeLink,
@@ -42,9 +56,8 @@ import {
   type KivoCodeSource,
 } from '@/lib/kivo-code';
 import { describePasskeyError, verifyPasskey } from '@/lib/webauthn';
-import type { InvoiceApiResponse } from '@/lib/fiber/types';
+import type { CurrencyCode, InvoiceApiResponse } from '@/lib/fiber/types';
 
-const CONTACTS = ['Sam', 'Ada', 'Budi', 'Wanjiku'];
 const QUICK_AMOUNTS = [1, 2, 5, 10, 25];
 
 type Tab = 'scan' | 'send' | 'receive';
@@ -86,9 +99,20 @@ function ReceiveTab() {
   const [payeeName, setPayeeName] = useState(ownerName);
   const [addressCopied, setAddressCopied] = useState(false);
   const [amount, setAmount] = useState('10');
-  const [generated, setGenerated] = useState<{ payee: string; amountUsd: number }>({
+  const [requestCurrency, setRequestCurrency] = useState<CurrencyCode>('USD');
+  const [requestNote, setRequestNote] = useState('');
+  const [generated, setGenerated] = useState<{
+    payee: string;
+    amountUsd: number;
+    currency: CurrencyCode;
+    localAmount: number;
+    memo: string;
+  }>({
     payee: ownerName,
     amountUsd: 10,
+    currency: 'USD',
+    localAmount: 10,
+    memo: '',
   });
   const [invoice, setInvoice] = useState<InvoiceApiResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -97,46 +121,72 @@ function ReceiveTab() {
   const [copiedInvoice, setCopiedInvoice] = useState(false);
   const [shareNote, setShareNote] = useState<string | null>(null);
 
-  const requestAmount = Number(amount);
-  const validAmount = Number.isFinite(requestAmount) && requestAmount > 0;
+  const requestInfo = CURRENCY_MAP[requestCurrency];
+  const requestLocal = Number(amount);
+  const requestUsd =
+    Number.isFinite(requestLocal) && requestLocal > 0 ? round2(requestLocal / requestInfo.rate) : 0;
+  const validAmount = Number.isFinite(requestLocal) && requestLocal > 0 && requestUsd > 0;
 
   useEffect(() => {
     setOrigin(window.location.origin);
   }, []);
 
-  const generate = useCallback(async (value: number, name: string) => {
-    setLoading(true);
-    setError(null);
-    setCopiedLink(false);
-    setCopiedInvoice(false);
-    setShareNote(null);
-    setGenerated({ payee: name, amountUsd: value });
-    try {
-      const res = await fetch('/api/fiber/invoice', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          amountUsd: value,
-          description: `Kivo request · ${name}`,
-        }),
+  const generate = useCallback(
+    async (
+      usdValue: number,
+      name: string,
+      reqCurrency: CurrencyCode,
+      localValue: number,
+      note: string,
+    ) => {
+      setLoading(true);
+      setError(null);
+      setCopiedLink(false);
+      setCopiedInvoice(false);
+      setShareNote(null);
+      setGenerated({
+        payee: name,
+        amountUsd: usdValue,
+        currency: reqCurrency,
+        localAmount: localValue,
+        memo: note.trim().slice(0, 80),
       });
-      if (!res.ok) throw new Error(`Invoice request failed (${res.status})`);
-      const data = (await res.json()) as InvoiceApiResponse;
-      setInvoice(data);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not create an invoice.');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+      try {
+        const res = await fetch('/api/fiber/invoice', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            amountUsd: usdValue,
+            description: `Kivo request · ${name}`,
+          }),
+        });
+        if (!res.ok) throw new Error(`Invoice request failed (${res.status})`);
+        const data = (await res.json()) as InvoiceApiResponse;
+        setInvoice(data);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : 'Could not create an invoice.');
+      } finally {
+        setLoading(false);
+      }
+    },
+    [],
+  );
 
   useEffect(() => {
-    void generate(10, ownerName);
+    void generate(10, ownerName, 'USD', 10, '');
   }, [generate, ownerName]);
 
+  const localizedRequest = generated.currency !== 'USD';
   const link = origin
     ? buildKivoCodeLink(
-        { payee: generated.payee, amountUsd: generated.amountUsd, memo: 'Kivo request' },
+        {
+          payee: generated.payee,
+          amountUsd: generated.amountUsd,
+          memo: generated.memo || 'Kivo request',
+          ...(localizedRequest
+            ? { localCurrency: generated.currency, localAmount: generated.localAmount }
+            : {}),
+        },
         origin,
       )
     : '';
@@ -144,12 +194,17 @@ function ReceiveTab() {
   function handleUpdate(event: FormEvent) {
     event.preventDefault();
     if (!validAmount) return;
-    const value = round2(requestAmount);
-    if (value > 10000) {
+    if (requestUsd > 10000) {
       setError('Keep the request at $10,000.00 or less.');
       return;
     }
-    void generate(value, payeeName.trim().slice(0, 40) || ownerName);
+    void generate(
+      requestUsd,
+      payeeName.trim().slice(0, 40) || ownerName,
+      requestCurrency,
+      Math.round((requestLocal + Number.EPSILON) * 100) / 100,
+      requestNote,
+    );
   }
 
   async function copyLink() {
@@ -221,21 +276,66 @@ function ReceiveTab() {
           </div>
           <div>
             <label htmlFor="receive-amount" className="label">
-              Request amount (Test Dollars)
+              Request amount ({requestCurrency === 'USD' ? 'Test Dollars' : requestCurrency})
             </label>
             <div className="relative">
               <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[15px] font-semibold text-cream-mute">
-                $
+                {requestInfo.symbol}
               </span>
               <input
                 id="receive-amount"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ''))}
                 inputMode="decimal"
-                placeholder="10.00"
-                className="field h-12 pl-8 text-[14px]"
+                placeholder={requestCurrency === 'USD' ? '10.00' : requestCurrency === 'NGN' ? '16000' : '0'}
+                className="field h-12 pl-11 text-[14px]"
               />
             </div>
+          </div>
+        </div>
+
+        {/* What's it for — carried in the Kivo Code */}
+        <div>
+          <label htmlFor="receive-memo" className="label">
+            What’s it for?{' '}
+            <span className="font-medium normal-case tracking-normal text-cream-mute/80">
+              (optional)
+            </span>
+          </label>
+          <input
+            id="receive-memo"
+            value={requestNote}
+            onChange={(e) => setRequestNote(e.target.value)}
+            placeholder="Textbooks"
+            maxLength={80}
+            autoComplete="off"
+            className="field h-12 text-[14px]"
+          />
+        </div>
+
+        {/* Request currency — type in the recipient's local currency (reference rate) */}
+        <div>
+          <span className="label">They pay in</span>
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Request currency">
+            {(['USD', 'NGN', 'KES', 'IDR', 'GBP', 'EUR'] as CurrencyCode[]).map((code) => {
+              const active = requestCurrency === code;
+              return (
+                <button
+                  key={code}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setRequestCurrency(code)}
+                  className={cn(
+                    'rounded-full border px-3 py-1.5 text-[11.5px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60',
+                    active
+                      ? 'border-butter/60 bg-butter/15 text-butter-300'
+                      : 'border-white/10 bg-white/[0.03] text-cream-dim hover:bg-white/[0.07] hover:text-cream',
+                  )}
+                >
+                  {code === 'USD' ? 'USD · Test Dollars' : code}
+                </button>
+              );
+            })}
           </div>
         </div>
         <button
@@ -251,10 +351,26 @@ function ReceiveTab() {
           Update Kivo Code
         </button>
         <p className="text-[11px] leading-relaxed text-cream-mute">
-          Requested in Test Dollars (demo USD units).
-          {currency !== 'USD' && validAmount
-            ? ` ≈ ${formatMoney(requestAmount, currency)} at the reference rate.`
-            : ''}{' '}
+          {requestCurrency === 'USD' ? (
+            <>
+              Requested in Test Dollars (demo USD units).
+              {currency !== 'USD' && validAmount
+                ? ` ≈ ${formatMoney(requestLocal, currency)} at the reference rate.`
+                : ''}{' '}
+            </>
+          ) : (
+            <>
+              Requested in {requestCurrency} ·{' '}
+              <span className="font-semibold text-cream-dim">
+                {validAmount ? formatLocal(requestLocal, requestCurrency) : formatLocal(0, requestCurrency)}
+              </span>{' '}
+              ≈{' '}
+              <span className="font-semibold text-cream-dim">
+                {validAmount ? formatUsd(requestUsd) : '$0.00'}
+              </span>{' '}
+              Test Dollars at the Kivo reference rate. Settles in Test Dollars over Fiber.{' '}
+            </>
+          )}
           The QR is a Kivo Code — any Kivo wallet can scan it.
         </p>
       </form>
@@ -284,19 +400,44 @@ function ReceiveTab() {
           </span>
         </div>
 
-        <p className="relative mt-2 text-[32px] font-bold leading-none tracking-[-0.035em] text-cream">
-          {formatUsd(generated.amountUsd)}
-        </p>
-        <p className="relative mt-1.5 text-[12px] font-semibold text-cream-dim">
-          for {generated.payee}
-          <span className="font-medium text-cream-mute">
-            {' '}
-            · Test Dollars
-            {currency !== 'USD'
-              ? ` · ≈ ${formatMoney(generated.amountUsd, currency)}`
-              : ' · demo USD units'}
-          </span>
-        </p>
+        {localizedRequest ? (
+          <>
+            <p className="relative mt-2 text-[32px] font-bold leading-none tracking-[-0.035em] text-cream">
+              {formatLocal(generated.localAmount, generated.currency)}
+            </p>
+            <p className="relative mt-1.5 text-[12px] font-semibold text-cream-dim">
+              ≈ {formatUsd(generated.amountUsd)} Test Dollars
+              <span className="font-medium text-cream-mute">
+                {' '}
+                · for {generated.payee}
+                {generated.memo ? ` · “${generated.memo}”` : ''}
+              </span>
+            </p>
+            <p className="relative mt-1.5 text-[11px] leading-relaxed text-cream-mute">
+              Requested in {generated.currency} at the Kivo reference rate · Settles in Test Dollars
+              over Fiber.
+            </p>
+          </>
+        ) : (
+          <>
+            <p className="relative mt-2 text-[32px] font-bold leading-none tracking-[-0.035em] text-cream">
+              {formatUsd(generated.amountUsd)}
+            </p>
+            <p className="relative mt-1.5 text-[12px] font-semibold text-cream-dim">
+              for {generated.payee}
+              {generated.memo ? (
+                <span className="font-medium text-cream-mute"> · “{generated.memo}”</span>
+              ) : null}
+              <span className="font-medium text-cream-mute">
+                {' '}
+                · Test Dollars
+                {currency !== 'USD'
+                  ? ` · ≈ ${formatMoney(generated.amountUsd, currency)}`
+                  : ' · demo USD units'}
+              </span>
+            </p>
+          </>
+        )}
 
         <div className="relative mt-4 flex justify-center">
           <div className="rounded-[24px] bg-white p-3 shadow-[0_16px_40px_-20px_rgba(0,0,0,0.8)]">
@@ -484,6 +625,7 @@ function PayContent() {
   const {
     balanceUsd,
     currency,
+    fiberMode,
     rules,
     ownerSend,
     ownerBusy,
@@ -497,6 +639,12 @@ function PayContent() {
   const [tab, setTab] = useState<Tab>(entry.tab);
   const [payee, setPayee] = useState(entry.payee);
   const [amount, setAmount] = useState('');
+  const [sendCurrency, setSendCurrency] = useState<CurrencyCode>(() =>
+    senderCurrencyFor(currency),
+  );
+  const [receiveCurrency, setReceiveCurrency] = useState<CurrencyCode>(
+    () => contactCorridor(entry.payee)?.currency ?? 'NGN',
+  );
   const [memo, setMemo] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -514,7 +662,11 @@ function PayContent() {
     lastQuery.current = query;
     const next = resolvePayEntry(searchParams);
     setTab(next.tab);
-    if (next.payee) setPayee(next.payee);
+    if (next.payee) {
+      setPayee(next.payee);
+      const contact = contactCorridor(next.payee);
+      if (contact) setReceiveCurrency(contact.currency);
+    }
     if (next.scanned) setScanned(next.scanned);
   }, [searchParams]);
 
@@ -577,11 +729,30 @@ function PayContent() {
 
   const parsedAmount = Number(amount);
   const amountValid = Number.isFinite(parsedAmount) && parsedAmount > 0;
-  const needsPasskey = amountValid && parsedAmount > rules.requirePasskeyAboveUsd;
+  /* Two-currency quote: the sender thinks in sendCurrency, the recipient in receiveCurrency. */
+  const quote = amountValid ? buildCorridorQuote(sendCurrency, parsedAmount, receiveCurrency) : null;
+  const crossCorridor = Boolean(quote && quote.crossCurrency);
+  const usdAmount = quote?.usdAmount ?? 0;
+  const needsPasskey = Boolean(quote) && usdAmount > rules.requirePasskeyAboveUsd;
+  const sendButtonAmount = quote
+    ? crossCorridor
+      ? `${quote.sendText} → ${quote.receiveText}`
+      : quote.sendText
+    : '';
+
+  function applyContact(contact: CorridorContact) {
+    setPayee(contact.name);
+    setReceiveCurrency(contact.currency);
+  }
+
+  function applyPreset(preset: CorridorPreset) {
+    setSendCurrency(preset.sendCurrency);
+    setReceiveCurrency(preset.receiveCurrency);
+  }
 
   async function performSend() {
     setError(null);
-    const res = await ownerSend(parsedAmount, payee, memo);
+    const res = await ownerSend(usdAmount, payee, memo, corridorFromQuote(quote));
     if (res.ok) {
       setAmount('');
       setMemo('');
@@ -599,8 +770,8 @@ function PayContent() {
       setError('Add a payee (contact name or @handle).');
       return;
     }
-    if (!amountValid) {
-      setError('Enter an amount greater than $0.00.');
+    if (!amountValid || !quote) {
+      setError(`Enter an amount greater than ${formatLocal(0, sendCurrency)}.`);
       return;
     }
     if (needsPasskey) {
@@ -638,7 +809,7 @@ function PayContent() {
     <div className="animate-fade-up">
       <PageHeader
         title="Pay"
-        subtitle="Scan a Kivo Code, send Test Dollars, or show your own code."
+        subtitle="Scan a Kivo Code, send across borders in Test Dollars, or show your own code."
         right={<ModeBadge />}
       />
 
@@ -680,37 +851,92 @@ function PayContent() {
         <ReceiveTab />
       ) : (
         <form onSubmit={handleSendSubmit} className="space-y-4" noValidate>
-          {/* Quick contacts */}
+          {/* Pick a corridor contact — destination tag + local currency */}
           <div>
-            <span className="label">Quick pay</span>
-            <div className="no-scrollbar -mx-1 flex gap-3 overflow-x-auto px-1 pb-1">
-              {CONTACTS.map((name) => {
-                const selected = payee.toLowerCase() === name.toLowerCase();
-                const colors = avatarFor(name);
+            <span className="label">Pick a corridor contact</span>
+            <div className="no-scrollbar -mx-1 flex gap-2.5 overflow-x-auto px-1 pb-1">
+              {CORRIDOR_CONTACTS.map((contact) => {
+                const selected = payee.toLowerCase() === contact.name.toLowerCase();
+                const colors = avatarFor(contact.name);
                 return (
                   <button
-                    key={name}
+                    key={contact.name}
                     type="button"
-                    onClick={() => setPayee(name)}
+                    onClick={() => applyContact(contact)}
                     aria-pressed={selected}
-                    className="group flex w-[62px] shrink-0 flex-col items-center gap-1.5 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
+                    aria-label={`${contact.name} · ${contact.city} (${contact.currency})`}
+                    className="group flex w-[86px] shrink-0 flex-col items-center gap-1 rounded-2xl px-1 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60"
                   >
                     <span
                       className={cn(
-                        'flex h-[48px] w-[48px] items-center justify-center rounded-full text-[14px] font-extrabold shadow-[inset_0_0_0_1px_rgba(255,255,255,0.16)] transition-all group-active:scale-95',
+                        'flex h-[46px] w-[46px] items-center justify-center rounded-full text-[13.5px] font-extrabold shadow-[inset_0_0_0_1px_rgba(255,255,255,0.16)] transition-all group-active:scale-95',
                         selected && 'ring-2 ring-butter ring-offset-2 ring-offset-shell',
                       )}
                       style={{ backgroundColor: colors.bg, color: colors.fg }}
                     >
-                      {name.slice(0, 2).toUpperCase()}
+                      {contact.name.slice(0, 2).toUpperCase()}
                     </span>
                     <span
                       className={cn(
-                        'text-[11.5px] font-semibold',
+                        'text-[11.5px] font-semibold leading-none',
                         selected ? 'text-cream' : 'text-cream-dim',
                       )}
                     >
-                      {name}
+                      {contact.name}
+                    </span>
+                    <span className="whitespace-nowrap rounded-full border border-white/10 bg-white/[0.04] px-1.5 py-0.5 text-[9px] font-bold leading-none text-cream-mute">
+                      {contact.city} · {contact.currency}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Corridor presets — tap to flip the send/receive currencies live */}
+          <div>
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <span className="label mb-0">Corridor</span>
+              <span className="text-[10.5px] font-semibold text-cream-mute">
+                Tile to flip currencies live
+              </span>
+            </div>
+            <div
+              className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 pb-1"
+              role="group"
+              aria-label="Corridor presets"
+            >
+              {CORRIDOR_PRESETS.map((preset) => {
+                const active =
+                  preset.sendCurrency === sendCurrency && preset.receiveCurrency === receiveCurrency;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => applyPreset(preset)}
+                    className={cn(
+                      'flex shrink-0 flex-col items-start gap-1 rounded-2xl border px-3 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60',
+                      active
+                        ? 'border-butter/60 bg-butter/15'
+                        : 'border-white/10 bg-white/[0.03] hover:bg-white/[0.07]',
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        'text-[12px] font-bold leading-none',
+                        active ? 'text-butter-300' : 'text-cream-dim',
+                      )}
+                    >
+                      {preset.label}
+                    </span>
+                    <span
+                      className={cn(
+                        'text-[9.5px] font-bold uppercase leading-none tracking-[0.06em]',
+                        active ? 'text-butter-300/80' : 'text-cream-mute',
+                      )}
+                    >
+                      {preset.sendCurrency} → {preset.receiveCurrency}
                     </span>
                   </button>
                 );
@@ -735,17 +961,38 @@ function PayContent() {
             </div>
 
             <div>
-              <div className="mb-1.5 flex items-center justify-between gap-2">
+              <div className="flex items-center justify-between gap-2">
                 <label htmlFor="pay-amount" className="label mb-0">
-                  Amount (Test Dollars)
+                  You send
                 </label>
                 <span className="text-[11px] font-semibold text-cream-mute">
                   Available {formatUsd(balanceUsd)}
                 </span>
               </div>
-              <div className="relative">
-                <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[22px] font-semibold text-cream-mute">
-                  $
+              <div className="mt-1.5 flex items-center gap-1.5" role="group" aria-label="You send in">
+                {SEND_CURRENCIES.map((code) => {
+                  const active = sendCurrency === code;
+                  return (
+                    <button
+                      key={code}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setSendCurrency(code)}
+                      className={cn(
+                        'rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60',
+                        active
+                          ? 'border-butter/60 bg-butter/15 text-butter-300'
+                          : 'border-white/10 bg-white/[0.03] text-cream-dim hover:bg-white/[0.07] hover:text-cream',
+                      )}
+                    >
+                      {code}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="relative mt-2">
+                <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[20px] font-semibold text-cream-mute">
+                  {CURRENCY_MAP[sendCurrency].symbol}
                 </span>
                 <input
                   id="pay-amount"
@@ -754,17 +1001,10 @@ function PayContent() {
                   inputMode="decimal"
                   placeholder="0.00"
                   aria-describedby="pay-amount-hint"
-                  className="field h-14 pl-9 pr-4 text-[24px] font-bold tracking-[-0.02em]"
+                  className="field h-14 pl-12 pr-4 text-[24px] font-bold tracking-[-0.02em]"
                 />
               </div>
-              <div id="pay-amount-hint" className="mt-2 flex items-center justify-between gap-2">
-                <p className="text-[11px] text-cream-mute">
-                  {amountValid && currency !== 'USD'
-                    ? `≈ ${formatMoney(parsedAmount, currency)} at reference rate`
-                    : 'Test Dollars are demo USD units.'}
-                </p>
-              </div>
-              <div className="mt-2.5 flex flex-wrap gap-1.5">
+              <div className="mt-2 flex flex-wrap gap-1.5">
                 {QUICK_AMOUNTS.map((v) => {
                   const active = amountValid && Math.abs(parsedAmount - v) < 0.005;
                   return (
@@ -779,11 +1019,76 @@ function PayContent() {
                           : 'border-white/10 bg-white/[0.03] text-cream-dim hover:bg-white/[0.07] hover:text-cream',
                       )}
                     >
-                      ${v}
+                      {formatLocal(v, sendCurrency)}
                     </button>
                   );
                 })}
               </div>
+            </div>
+
+            {/* Live conversion box — the recipient thinks in their local currency */}
+            <div
+              className="rounded-2xl border border-mint/25 bg-mint/[0.06] p-3.5"
+              aria-label="Conversion to recipient currency"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-mint-300">
+                  They receive
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-full border border-mint/30 bg-mint/10 px-2 py-0.5 text-[10px] font-bold text-mint">
+                  {sendCurrency === receiveCurrency
+                    ? 'Same currency'
+                    : `${sendCurrency} → ${receiveCurrency}`}
+                </span>
+              </div>
+              <p
+                className="tabular mt-2 text-[30px] font-semibold leading-none tracking-[-0.04em] text-cream"
+                data-testid="receive-quote"
+              >
+                ≈ {quote ? quote.receiveText : formatLocal(0, receiveCurrency)}
+              </p>
+              <div
+                className="mt-2.5 flex flex-wrap items-center gap-1.5"
+                role="group"
+                aria-label="They receive in"
+              >
+                {RECEIVE_CURRENCIES.map((code) => {
+                  const active = receiveCurrency === code;
+                  return (
+                    <button
+                      key={code}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setReceiveCurrency(code)}
+                      className={cn(
+                        'rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter/60',
+                        active
+                          ? 'border-mint/50 bg-mint/15 text-mint'
+                          : 'border-white/10 bg-white/[0.03] text-cream-dim hover:bg-white/[0.07] hover:text-cream',
+                      )}
+                    >
+                      {code}
+                    </button>
+                  );
+                })}
+              </div>
+              <p id="pay-amount-hint" className="mt-2.5 text-[10.5px] leading-relaxed text-cream-mute">
+                {quote ? (
+                  crossCorridor ? (
+                    <>
+                      {quote.rateText} · ≈ {formatUsd(quote.usdAmount)} Test Dollars · Shown at Kivo
+                      reference rate · {settleNote(fiberMode)}
+                    </>
+                  ) : (
+                    <>
+                      No conversion — ≈ {formatUsd(quote.usdAmount)} Test Dollars · Shown at Kivo
+                      reference rate · {settleNote(fiberMode)}
+                    </>
+                  )
+                ) : (
+                  <>Reference rates are illustrative · {settleNote(fiberMode)}</>
+                )}
+              </p>
             </div>
 
             <div>
@@ -803,6 +1108,44 @@ function PayContent() {
                 className="field"
               />
             </div>
+          </div>
+
+          {/* Fee & speed comparison strip */}
+          <div className="card-soft p-3.5" aria-label="Fee and speed comparison">
+            <div className="flex items-center justify-between gap-2 text-[12px] font-bold text-mint">
+              <span className="inline-flex items-center gap-1.5">
+                <Zap className="h-3.5 w-3.5" /> Fiber Network
+              </span>
+              <span className="font-semibold text-cream-dim">$0.00 fee · instant</span>
+            </div>
+            <p className="mt-1 text-[11px] leading-relaxed text-cream-mute">
+              Est. fee $0.00 — the actual routing fee is returned by the node on settlement (shown on
+              the receipt) · Est. arrival: instant off-chain channel.
+            </p>
+            <div className="mt-2.5 border-t border-white/[0.06] pt-2.5">
+              <div className="flex items-center justify-between gap-2 text-[12px] font-bold text-cream-dim">
+                <span>Traditional remittance</span>
+                <span className="font-semibold text-cream-mute">~6% · 1–3 days</span>
+              </div>
+              <p className="mt-1 text-[11px] leading-relaxed text-cream-mute">
+                {quote ? (
+                  crossCorridor ? (
+                    <>
+                      Would lose ≈ {quote.remittanceFeeText} and take 1–3 days — your contact would
+                      get ≈ {quote.remittanceReceiveText} instead of ≈ {quote.receiveText}.
+                    </>
+                  ) : (
+                    <>Would lose ≈ {quote.remittanceFeeText} and take 1–3 days to arrive.</>
+                  )
+                ) : (
+                  'Illustrative ~6% fee and 1–3 day delivery estimate.'
+                )}
+              </p>
+            </div>
+            <p className="mt-2 text-[10px] leading-relaxed text-cream-mute/80">
+              Traditional remittance is an illustrative estimate (~6% fee, 1–3 days), not a live
+              quote. Rates shown are Kivo reference rates for display; nothing is converted.
+            </p>
           </div>
 
           {needsPasskey ? (
@@ -825,7 +1168,11 @@ function PayContent() {
             </div>
           ) : null}
 
-          <button type="submit" disabled={ownerBusy} className="btn-primary h-14 w-full text-[15px]">
+          <button
+            type="submit"
+            disabled={ownerBusy}
+            className="btn-primary min-h-14 w-full px-4 py-3 text-[15px] leading-snug"
+          >
             {ownerBusy ? (
               <Loader2 className="h-5 w-5 animate-spin" />
             ) : needsPasskey ? (
@@ -836,13 +1183,14 @@ function PayContent() {
             {ownerBusy
               ? 'Sending…'
               : needsPasskey
-                ? `Confirm & Send ${amountValid ? formatUsd(parsedAmount) : ''}`
-                : `Send ${amountValid ? formatUsd(parsedAmount) : ''}`.trim()}
+                ? `Confirm & Send ${sendButtonAmount}`.trim()
+                : `Send ${sendButtonAmount}`.trim()}
           </button>
 
           <p className="px-1 text-center text-[10.5px] leading-relaxed text-cream-mute">
-            Owner sends use your balance and passkey threshold — key caps &amp; allowlists apply
-            only to spending keys.
+            Settles in Test Dollars (demo USD units) over Fiber — local amounts are shown at Kivo
+            reference rates. Owner sends use your balance and passkey threshold; key caps &amp;
+            allowlists apply only to spending keys.
           </p>
         </form>
       )}
@@ -870,8 +1218,14 @@ function PayContent() {
             <Fingerprint className="h-8 w-8" strokeWidth={1.8} />
           </div>
           <h2 className="mt-3 text-[20px] font-bold tracking-[-0.02em] text-cream">
-            Confirm {amountValid ? formatUsd(parsedAmount) : ''} to {payee.trim() || 'payee'}
+            Confirm {quote ? quote.sendText : ''} to {payee.trim() || 'payee'}
           </h2>
+          {quote && crossCorridor ? (
+            <p className="mx-auto mt-1.5 max-w-[300px] text-[12.5px] font-semibold leading-relaxed text-mint">
+              {payee.trim() || 'Your contact'} receives ≈ {quote.receiveText} ({formatUsd(quote.usdAmount)}{' '}
+              Test Dollars) at the Kivo reference rate.
+            </p>
+          ) : null}
           <p className="mx-auto mt-1.5 max-w-[300px] text-[12.5px] leading-relaxed text-cream-dim">
             This owner send is above your {formatRuleUsd(rules.requirePasskeyAboveUsd)} passkey
             threshold in Wallet Rules.

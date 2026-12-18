@@ -22,6 +22,7 @@ export const CURRENCIES: CurrencyInfo[] = [
   { code: 'IDR', label: 'Indonesian Rupiah', shortLabel: 'IDR', rate: 16200, decimals: 0, symbol: 'Rp' },
   { code: 'EUR', label: 'Euro', shortLabel: 'EUR', rate: 0.92, decimals: 2, symbol: '€' },
   { code: 'GBP', label: 'British Pound', shortLabel: 'GBP', rate: 0.79, decimals: 2, symbol: '£' },
+  { code: 'SGD', label: 'Singapore Dollar', shortLabel: 'SGD', rate: 1.34, decimals: 2, symbol: 'S$' },
 ];
 
 export const CURRENCY_MAP: Record<CurrencyCode, CurrencyInfo> = CURRENCIES.reduce(
@@ -40,21 +41,21 @@ export function convertFromUsd(usd: number, code: CurrencyCode): number {
   return usd * CURRENCY_MAP[code].rate;
 }
 
-/** Format a USD amount in the display currency (reference rate). */
-export function formatMoney(usd: number, code: CurrencyCode, opts?: { decimals?: number }): string {
+/** Format an amount that is already in `code` units (no conversion). */
+export function formatLocal(value: number, code: CurrencyCode, opts?: { decimals?: number }): string {
   const info = CURRENCY_MAP[code];
-  const value = convertFromUsd(usd, code);
   const decimals = opts?.decimals ?? info.decimals;
   const formatted = new Intl.NumberFormat('en-US', {
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   }).format(Math.abs(value));
-
   const negative = value < 0 ? '-' : '';
-  if (opts?.decimals === undefined) {
-    return `${negative}${info.symbol}${formatted}`;
-  }
   return `${negative}${info.symbol}${formatted}`;
+}
+
+/** Format a USD amount in the display currency (reference rate). */
+export function formatMoney(usd: number, code: CurrencyCode, opts?: { decimals?: number }): string {
+  return formatLocal(convertFromUsd(usd, code), code, opts);
 }
 
 /** Format USD with a leading $ (policy limits and Test Dollar labels). */
