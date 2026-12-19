@@ -46,6 +46,7 @@ import {
   type ShopTerminal,
 } from '@/lib/shop';
 import { generateFiberAddress, isValidFiberAddress } from '@/lib/address';
+import { syncPolicySession } from '@/lib/policy-session-client';
 import { DEMO_SEED_CONTACTS, accountLast4, sanitizeCorridor } from '@/lib/corridor';
 import { isValidSticker } from '@/lib/stickers';
 import { shortName } from '@/lib/format';
@@ -497,7 +498,8 @@ function createDemoData(): WalletData {
         periodLimitUsd: 30,
         spentInPeriodUsd: 1.5,
         maxPerTapUsd: 10,
-        expiresAt: '2026-12-31T23:59:59.000Z',
+        // Keep the seeded demo key valid for a year so the judge path never expires.
+        expiresAt: new Date(now + 365 * 24 * 60 * 60 * 1000).toISOString(),
         frozen: false,
         keyFingerprint: 'kivo_key_9f2a7c41d',
         createdAt: hoursAgo(72),
@@ -1174,6 +1176,27 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     if (data.mode === 'demo') setHasDemoWallet(true);
   }, [data, hydrated, unlocked]);
 
+  /*
+   * Keep the server policy session in step with owner-side edits (new keys,
+   * freeze, Wallet Rules, faucet or receive credits). The Pay route reads
+   * policy state only from that sealed session; a sync also runs right before
+   * each payment attempt, so a spend never races this timer.
+   */
+  useEffect(() => {
+    if (!hydrated || !unlocked) return;
+    const timer = window.setTimeout(() => {
+      const snapshot = dataRef.current;
+      void syncPolicySession({
+        walletId: snapshot.address,
+        ownerName: snapshot.ownerName,
+        balanceUsd: snapshot.balanceUsd,
+        rules: snapshot.rules,
+        keys: snapshot.keys,
+      });
+    }, 200);
+    return () => window.clearTimeout(timer);
+  }, [hydrated, unlocked, data.balanceUsd, data.rules, data.keys]);
+
   /* ---------- Live sync across tabs sharing the same ledger ---------- */
   useEffect(() => {
     if (!hydrated) return;
@@ -1789,17 +1812,23 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       const title = `${key.label} → ${cleanPayee}`;
 
       try {
+        // Policy state is server-side: sync the owner snapshot, then send intent only.
+        await syncPolicySession({
+          walletId: current.address,
+          ownerName: current.ownerName,
+          balanceUsd: current.balanceUsd,
+          rules: current.rules,
+          keys: current.keys,
+        });
         const res = await fetch('/api/fiber/pay', {
           method: 'POST',
+          credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             amountUsd: cents,
             payee: cleanPayee,
             memo: cleanMemo,
             keyId,
-            key,
-            rules: current.rules,
-            ownerBalanceUsd: current.balanceUsd,
           }),
         });
 
@@ -1913,14 +1942,22 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       const title = `You → ${cleanPayee}`;
 
       try {
+        // Policy state is server-side: sync the owner snapshot, then send intent only.
+        await syncPolicySession({
+          walletId: current.address,
+          ownerName: current.ownerName,
+          balanceUsd: current.balanceUsd,
+          rules: current.rules,
+          keys: current.keys,
+        });
         const res = await fetch('/api/fiber/pay', {
           method: 'POST',
+          credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             amountUsd: cents,
             payee: cleanPayee,
             memo: cleanMemo,
-            ownerBalanceUsd: current.balanceUsd,
           }),
         });
 

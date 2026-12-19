@@ -156,6 +156,12 @@ export interface SettledPaymentResponse {
   paymentHash: string;
   latencyMs: number;
   routingFeeUsd: number;
+  /**
+   * Every settled live-mode payment in this build goes to the single configured
+   * recipient node (FIBER_RECIPIENT_RPC_URL). `payee` is a policy label, not a
+   * routed destination. Multi-payee routing is roadmap.
+   */
+  recipientMode: 'single_configured_demo_node';
 }
 
 export interface RefusedPaymentResponse {
