@@ -92,7 +92,7 @@ Rules live in the wallet and in Wallet Rules. The server re-runs the same pure f
    |  -> any failure: HTTP 403 PolicyRefusal, zero funds move, attempt logged in Activity
    v
 [Fiber dispatch, /api/fiber/pay]
-   |- Live: node_info probe -> new_invoice (recipient) -> send_payment (owner) -> poll get_payment
+   |- Live: node_info -> new_invoice (recipient) -> send_payment (owner) -> poll get_payment
    |        returns real payment_hash, fee and measured latency
    `- Sandbox (node unreachable): simulated dispatch, clearly labelled everywhere
 ```
