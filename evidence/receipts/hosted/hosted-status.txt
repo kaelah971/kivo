@@ -1,14 +1,14 @@
 Kivo hosted production evidence: status
-Recorded (UTC): 2026-12-19T23:08:21.889Z
+Recorded (UTC): 2026-12-19T23:21:14.228Z
 Command: node scripts/hosted-evidence.mjs --check status
 Target: https://kivo-ashen.vercel.app (deployed Vercel production alias; real HTTP from this machine)
 Runtime: Node v24.15.0 on win32
 
 GET https://kivo-ashen.vercel.app/api/fiber/status -> HTTP 200
-Response headers: {"content-type":"application/json","cache-control":"no-store","server":"Vercel","x-vercel-id":"lhr1::iad1::skrwt-1797721701570-57275ba2fc8a","x-matched-path":"/api/fiber/status"}
+Response headers: {"content-type":"application/json","cache-control":"no-store","server":"Vercel","x-vercel-id":"lhr1::iad1::w7q62-1797722473902-eb5ec885bb95","x-matched-path":"/api/fiber/status"}
 {
   "mode": "sandbox",
-  "checkedAt": "2026-12-19T23:08:21.778Z",
+  "checkedAt": "2026-12-19T23:21:14.119Z",
   "owner": {
     "reachable": false,
     "error": "node_info could not reach http://127.0.0.1:8227"

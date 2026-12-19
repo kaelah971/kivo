@@ -1,5 +1,5 @@
 Kivo hosted production evidence: in-cap
-Recorded (UTC): 2026-12-19T23:08:25.296Z
+Recorded (UTC): 2026-12-19T23:21:17.796Z
 Command: node scripts/hosted-evidence.mjs --check in-cap
 Target: https://kivo-ashen.vercel.app (deployed Vercel production alias; real HTTP from this machine)
 Runtime: Node v24.15.0 on win32
@@ -11,8 +11,8 @@ POST https://kivo-ashen.vercel.app/api/fiber/pay body: {"amountUsd":1.5,"payee":
 {
   "status": "settled",
   "mode": "sandbox",
-  "paymentHash": "0xdf07660fbeff029ad0fa8f9cb27e51ed7469899bc5c0c86506b793fcb2ffcd1d",
-  "latencyMs": 852,
+  "paymentHash": "0xe2091b07baf1a487cd9025dec26d98607f70309f49fb08dbcb0b502cb7c84733",
+  "latencyMs": 604,
   "routingFeeUsd": 0,
   "recipientMode": "single_configured_demo_node"
 }

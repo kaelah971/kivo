@@ -1,5 +1,5 @@
 Kivo hosted production evidence: session
-Recorded (UTC): 2026-12-19T23:08:22.177Z
+Recorded (UTC): 2026-12-19T23:21:14.507Z
 Command: node scripts/hosted-evidence.mjs --check session
 Target: https://kivo-ashen.vercel.app (deployed Vercel production alias; real HTTP from this machine)
 Runtime: Node v24.15.0 on win32
@@ -13,7 +13,7 @@ Set-Cookie: kivo_session=<sealed>; flags: HttpOnly; SameSite=Lax; Path=/; Secure
     "ownerName": "Hosted evidence wallet",
     "balanceUsd": 45,
     "liveAuthorized": false,
-    "expiresAt": "2026-12-20T11:08:22.000Z",
+    "expiresAt": "2026-12-20T11:21:14.000Z",
     "rules": {
       "globalMaxPerTapUsd": 50,
       "defaultWeeklyAllowanceUsd": 30,
