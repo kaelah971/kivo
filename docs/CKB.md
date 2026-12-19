@@ -66,6 +66,8 @@ The **CKB** page (`/ckb`) makes that real layer visible instead of hiding it beh
 
 ## Verification
 
+> Browser checks recorded in this section were local development runs driven by throwaway Playwright scripts that are not committed to this repository; the committed automated suite is Vitest (`npm test`, 240 tests in 9 files). Screenshots from those runs are not committed either; images used in docs live under `docs/media/`.
+
 `ckb-test.mjs` (local live-mode app, 5 sections, zero errors, exactly 1 live `/api/fiber/pay` call):
 
 1. Fresh wallet: Home hero link **Fiber Channel** → `/ckb`.
@@ -77,8 +79,6 @@ The **CKB** page (`/ckb`) makes that real layer visible instead of hiding it beh
 Regressions re-run after this change: `ui-test` (now also checks `/ckb` has no em dashes), `money-test` (0.5 CKB), `corridor-test` (40 CKB), `onboarding-household-test` (4.5 CKB) all pass. Final channel after those runs: **owner local 69.65 CKB / remote 330.35 CKB**.
 
 Production (`prod-ckb-check.mjs`, hosted Vercel = Interactive Sandbox): Home **Fiber Channel** → `/ckb` shows “Interactive Sandbox · no live CKB data”, “Live CKB shows up when your Fiber nodes are connected”, the 1:1 mapping, **no `ckt1` address, no Fund with CKB card, no live balance**, no em dashes; Me row says “See what backs your Test Dollars”; zero errors. `/api/fiber/status` omits `channel` and `ownerCkbAddress`.
-
-Screenshots: `shots/ckb-01-live-page.png`, `ckb-02-fund-with-ckb.png`, `ckb-03-me-row.png`, `ckb-04-after-1ckb-send.png`, `prod-ckb-01-sandbox.png`.
 
 ## Code map
 

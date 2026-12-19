@@ -116,16 +116,16 @@ const SECURITY_POINTS = [
     text: 'Your wallet opens with a passkey you already carry. A 12-word phrase and encrypted backup bring it back on a new phone.',
   },
   {
-    title: 'Limits that hold',
-    text: 'A key cannot spend past its limit: caps, expiry, freeze and allowlist are checked before dispatch.',
+    title: 'Rules checked before dispatch',
+    text: 'Over-limit, frozen, expired and off-list spends are refused by the server Policy Layer and move $0.00. Policy state comes from the sealed wallet session, not the payment request.',
   },
   {
     title: 'Checked before every tap',
-    text: 'The Policy Layer refuses over-limit, frozen, expired or off-list spends and moves $0.00.',
+    text: 'The Policy Layer runs on the server before any Fiber RPC call; a refused spend dispatches nothing.',
   },
   {
-    title: 'Straight to the recipient',
-    text: 'Live sends settle over Fiber Testnet to the recipient node. Previews are always labelled.',
+    title: 'One configured recipient in this build',
+    text: 'In live mode every payment settles to the single configured recipient Fiber node. The payee is a policy label, not a routed destination. Multi-payee routing is roadmap.',
   },
 ];
 
@@ -152,21 +152,30 @@ const SHOP_FEATURES: Array<{ icon: LucideIcon; title: string; text: string }> = 
   },
 ];
 
+const FILM_URL = 'https://github.com/kaelah971/kivo/releases/download/demo-v2/kivo-demo.mp4';
+const FILM_RELEASE_URL = 'https://github.com/kaelah971/kivo/releases/tag/demo-v2';
+
 const CODE_TABS = [
   {
     id: 'charge',
     label: 'Charge',
     code: `$ curl $KIVO_URL/api/fiber/pay \\
     -H "Content-Type: application/json" \\
+    -H "Cookie: kivo_session=..." \\
     -d '{"payee":"Campus Cafe","amountUsd":1.50,
-         "keyId":"key_sam","rules":{...}}'
+         "keyId":"key_sam","memo":"Lunch"}'
 
+// Example from a local two-node Fiber Testnet run.
+// The request carries intent only: limits, freeze, allowlist and
+// spent totals come from the sealed wallet session, never the body.
+// The hosted demo runs in Interactive Sandbox and returns "mode": "sandbox".
 {
   "status": "settled",
   "mode": "live",
-  "paymentHash": "0x3f7a9c2e…e1d",
-  "latencyMs": 412,
-  "routingFeeUsd": 0
+  "paymentHash": "0xb3ff2c7b6aa81761e999c2f9011d0bea895fff2fbb408d469e25397a3b8eea3e",
+  "latencyMs": 205,
+  "routingFeeUsd": 0,
+  "recipientMode": "single_configured_demo_node"
 }`,
   },
   {
@@ -174,20 +183,25 @@ const CODE_TABS = [
     label: 'Receive',
     code: `$ curl -X POST $KIVO_URL/api/fiber/receive \\
     -H "Content-Type: application/json" \\
+    -H "Cookie: kivo_session=..." \\
     -d '{"amountUsd":0.50}'
 
+// Live Fiber Testnet only: needs an owner-authorized session.
+// The hosted sandbox does not create receive invoices.
 {
   "mode": "live",
-  "invoice": "fibt500000001peq…",
-  "paymentHash": "0x5e9fb788…c95",
+  "invoice": "fibt1...",
+  "amountUsd": 0.50,
   "expirySeconds": 900
 }`,
   },
   {
     id: 'status',
     label: 'Status',
-    code: `$ curl "$KIVO_URL/api/fiber/receive?paymentHash=0x5e9f…c95"
+    code: `$ curl "$KIVO_URL/api/fiber/receive?paymentHash=0x..." \\
+    -H "Cookie: kivo_session=..."
 
+// Live Fiber Testnet only; reads the invoice on the recipient node.
 {
   "mode": "live",
   "status": "Paid",
@@ -199,23 +213,31 @@ const CODE_TABS = [
 const FAQS = [
   {
     q: 'What is Kivo?',
-    a: 'Kivo is a passkey family wallet on Fiber Network. One owner funds the wallet and gives each person a key with its own limit. Live mode settles testnet CKB over Fiber, and the hosted link runs in a clearly-labelled Interactive Sandbox.',
+    a: 'Kivo is a passkey family wallet on Fiber Network. One owner funds the wallet and gives each person a key with its own limit. The hosted demo at this link runs in Interactive Sandbox. Live mode is a local two-node Fiber Testnet setup, shown in the 4:15 film and the docs.',
+  },
+  {
+    q: 'Does the hosted demo send real payments?',
+    a: 'No. The hosted link runs in Interactive Sandbox: the server checks the same Policy Layer, keeps policy state in an opaque HttpOnly session, and returns clearly-labelled sandbox receipts. Live dispatch needs local Fiber nodes plus an owner-authorized session; without it the payment route returns 401 or 403 and sends nothing.',
+  },
+  {
+    q: 'Is testnet a limitation?',
+    a: 'No. Testnet is the hackathon’s expected environment. The hosted demo stays in Interactive Sandbox because no public Fiber node or LSP is hosted; live mode uses two local fnn v0.10.1 CKB testnet nodes. Kivo has been used by a small group of real testnet users (owner-reported; exact count and dates to be added). Testnet only; no real funds.',
   },
   {
     q: 'What is a key?',
-    a: 'A scoped spending credential for an allowance, an AI agent or a paired shop phone. You set a per-tap cap, a weekly or daily limit, an end date and optional allowed payees. One switch freezes any key.',
+    a: 'A scoped spending credential for an allowance, an AI agent or a paired shop phone. You set a per-tap cap, a weekly or daily limit, an end date and optional allowed payees. One switch freezes any key. The server enforces these rules before dispatch, using the key kind stored in the session; a payment request cannot set its own kind or limits.',
   },
   {
     q: 'Where does my money sit?',
-    a: 'In live mode, funds sit in a Fiber channel on Nervos CKB testnet, with 1 Test Dollar backed 1:1 by 1 test CKB. The CKB page shows the real channel position. Test Dollars are demo USD units and hold no real value.',
+    a: 'In live mode, funds sit in a Fiber channel on Nervos CKB testnet, with 1 Test Dollar mapped 1:1 to 1 test CKB. The CKB page shows the real channel position. The hosted sandbox holds no funds or channel; Test Dollars are demo USD units with no real value.',
   },
   {
     q: 'What is real and what is a preview?',
-    a: 'Allowances, cross-border sends, requests, receive on Fiber and the CKB monitor settle on Kivo’s local two-node Fiber testnet. Kivo Shop, Savings and the Dollar Card are test-mode previews. Cash out is a roadmap sheet.',
+    a: 'Real in the hosted sandbox: passkey UI, encrypted recovery backup and restore, server-side policy decisions and sandbox receipts. Live on the local two-node Fiber Testnet (film and docs, not hosted): Fiber invoices, send_payment, real payment hashes, measured latency and fee, channel view. Simulated previews in Test Dollars: Dollar Card, savings, Kivo Shop, stall, cash out, and cross-border FX/payout. In this build every live payment settles to the single configured recipient node; the payee is a policy label, not a routed destination. Multi-payee routing is roadmap.',
   },
   {
     q: 'What does it cost?',
-    a: 'Nothing on the direct testnet channel: the routing fee shows as $0.00 and is measured by the node. The traditional remittance line in the corridor is an illustrative estimate, not a live quote.',
+    a: 'Nothing on the direct testnet channel: the recorded runs show a $0.00 measured routing fee. The traditional remittance line in the corridor preview is an illustrative estimate, not a live quote.',
   },
   {
     q: 'What if I get a new phone?',
@@ -462,6 +484,7 @@ export default function LandingPage() {
       icon: Globe2,
       title: 'Send home in two currencies.',
       bg: 'bg-[#FF6A1A] text-[#1F0F02]',
+      note: 'Preview · FX shown, not paid out',
       mock: <CorridorMock />,
     },
     {
@@ -714,16 +737,25 @@ export default function LandingPage() {
           </div>
 
           <div className="relative z-10 mx-auto max-w-[880px] text-center">
-            <a
-              href="#details"
-              className="inline-flex items-center gap-2 rounded-full border border-black/[0.07] bg-white/85 py-1 pl-1 pr-3.5 text-[12px] font-semibold text-[#3F3B35] shadow-[0_12px_28px_-20px_rgba(70,45,10,0.4)] backdrop-blur transition-colors hover:bg-white"
-            >
-              <span className="rounded-full bg-[#16130F] px-2.5 py-0.5 text-[11px] font-extrabold text-[#F5F0E6]">
-                Live
-              </span>
-              Kivo settles on Fiber Testnet
-              <ArrowRight className="h-3.5 w-3.5" />
-            </a>
+            <div className="flex flex-col items-center gap-2">
+              <a
+                href="#film"
+                className="inline-flex flex-wrap items-center justify-center gap-2 rounded-full border border-black/[0.07] bg-white/85 py-1 pl-1 pr-3.5 text-[12px] font-semibold text-[#3F3B35] shadow-[0_12px_28px_-20px_rgba(70,45,10,0.4)] backdrop-blur transition-colors hover:bg-white"
+              >
+                <span className="rounded-full bg-[#16130F] px-2.5 py-0.5 text-[11px] font-extrabold text-[#F5F0E6]">
+                  Testnet build
+                </span>
+                Hosted demo runs in Interactive Sandbox
+                <ArrowRight className="h-3.5 w-3.5" />
+              </a>
+              <a
+                href="#film"
+                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12.5px] font-bold text-[#C2410C] underline decoration-[#C2410C]/30 underline-offset-4 transition-colors hover:text-[#9A3412] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC531]/70"
+              >
+                See the live two-node Fiber Testnet run
+                <ArrowRight className="h-3.5 w-3.5" />
+              </a>
+            </div>
 
             <h1 className="mt-6 text-[44px] font-semibold leading-[0.94] tracking-[-0.05em] text-[#16130F] sm:text-[64px] md:mt-7 md:text-[90px] lg:text-[104px]">
               Give out a key,
@@ -731,9 +763,10 @@ export default function LandingPage() {
               <span className="text-[#C2410C]">not your wallet.</span>
             </h1>
 
-            <p className="mx-auto mt-5 max-w-[560px] text-[15px] leading-relaxed text-[#57534B] md:mt-6 md:text-[18px]">
-              Kivo is a passkey-secured family wallet on Fiber Network. Send an allowance in about
-              a second, pay across borders, and give everyone a key with its own limit.
+            <p className="mx-auto mt-5 max-w-[600px] text-[15px] leading-relaxed text-[#57534B] md:mt-6 md:text-[18px]">
+              Kivo is a passkey-secured family wallet built for Fiber Network testnet. In the 4:15
+              film, a live run on two local testnet nodes settles an allowance in about a second;
+              the hosted demo here runs in Interactive Sandbox. Test Dollars only, no real money.
             </p>
 
             {error ? (
@@ -928,15 +961,92 @@ export default function LandingPage() {
               <p className={EYEBROW}>Pay</p>
               <h2 className={H2}>Pay a shop in about a second.</h2>
               <p className={BODY}>
-                Tap, scan or share a Kivo Code, and say yes with your passkey. On live Fiber
-                Testnet the payment settles off-chain in real test CKB, with a receipt the moment
-                it lands.
+                Tap, scan or share a Kivo Code, and say yes with your passkey. In the 4:15 film, a
+                live run on two local Fiber Testnet nodes settles test CKB in about a second with
+                a receipt the moment it lands. The hosted demo here runs in Interactive Sandbox,
+                where payments settle in the sandbox ledger and are labelled that way.
               </p>
               <ul className="mt-7 space-y-3">
                 <CheckLine>Kivo Codes: tap, scan, paste or share a link</CheckLine>
-                <CheckLine>Policy checks run before any payment is sent</CheckLine>
-                <CheckLine>A receipt with the real payment hash and measured latency</CheckLine>
+                <CheckLine>Policy checks run on the server before any payment is sent</CheckLine>
+                <CheckLine>Live receipts show the real payment hash and measured latency (see the film)</CheckLine>
+                <CheckLine>Every live payment settles to the single configured recipient node; the payee is a policy label</CheckLine>
               </ul>
+            </div>
+          </div>
+        </section>
+
+        {/* ============================== Film ============================== */}
+        <section id="film" className="scroll-mt-24 px-5 py-10 md:py-16">
+          <div className={cn('relative mx-auto max-w-[1160px] overflow-hidden rounded-[40px] border border-white/[0.06] bg-[#12100D] text-[#F5F0E6]', STAGE_SHADOW)}>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -left-24 -top-24 h-[360px] w-[360px] rounded-full bg-[#FFC531]/20 blur-[110px]"
+            />
+            <div className="relative grid gap-8 p-6 md:grid-cols-[1.05fr_0.95fr] md:items-center md:p-10">
+              <a
+                href={FILM_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="group relative block overflow-hidden rounded-[28px] border border-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC531]/70"
+                aria-label="Play the 4:15 Kivo demo film on GitHub Releases"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/demo-poster.webp"
+                  alt="Kivo demo film poster: Give out a key, not your wallet."
+                  width={1920}
+                  height={1080}
+                  loading="lazy"
+                  className="h-auto w-full"
+                />
+                <span className="absolute inset-0 flex items-center justify-center bg-black/15 transition-colors group-hover:bg-black/25">
+                  <span className="inline-flex items-center gap-2 rounded-full bg-[#FFC531] px-5 py-3 text-[14px] font-extrabold text-[#1A1408] shadow-[0_18px_40px_-16px_rgba(0,0,0,0.8)]">
+                    <span aria-hidden="true">▶</span>
+                    Play the 4:15 film
+                  </span>
+                </span>
+              </a>
+              <div>
+                <p className="text-[11.5px] font-extrabold uppercase tracking-[0.16em] text-[#FFC531]">
+                  The live run · 4:15 film
+                </p>
+                <h2 className="mt-3 text-[34px] font-semibold leading-[1] tracking-[-0.04em] sm:text-[40px] md:text-[44px]">
+                  See the live two-node Fiber Testnet run.
+                </h2>
+                <p className="mt-4 text-[14.5px] leading-relaxed text-[#C9C1B3]">
+                  The film shows Kivo running locally against two fnn v0.10.1 CKB testnet nodes. A
+                  $1.50 allowance spend settles in 205 ms with a $0.00 measured routing fee and a
+                  real payment hash, and a $12.00 attempt is refused before dispatch. The hosted
+                  demo on this page stays in Interactive Sandbox.
+                </p>
+                <ul className="mt-5 space-y-2 text-[13px] leading-relaxed text-[#E6DFD2]">
+                  <li>Recorded payment hash 0xb3ff…eea3e on a 500 CKB ChannelReady testnet channel</li>
+                  <li>Every live payment settles to the single configured recipient node</li>
+                  <li>Hosted demo: Interactive Sandbox only. Test Dollars, no real money</li>
+                </ul>
+                <div className="mt-6 flex flex-wrap gap-3">
+                  <a
+                    href={FILM_URL}
+                    target="_blank"
+                    rel="noreferrer"
+                    className={cn(PRIMARY_PILL, 'h-[48px] text-[14px]')}
+                  >
+                    Watch the film
+                    <span className="ml-1 flex h-9 w-9 items-center justify-center rounded-full bg-[#1A1408]/10">
+                      <ArrowUpRight className="h-4 w-4" strokeWidth={2.5} />
+                    </span>
+                  </a>
+                  <a
+                    href={FILM_RELEASE_URL}
+                    target="_blank"
+                    rel="noreferrer"
+                    className={cn(SECONDARY_PILL, 'h-[48px] border border-white/15 bg-white/[0.06] px-6 text-[13.5px] text-[#F5F0E6] hover:bg-white/[0.12]')}
+                  >
+                    Film + captions
+                  </a>
+                </div>
+              </div>
             </div>
           </div>
         </section>
@@ -1111,10 +1221,13 @@ export default function LandingPage() {
             </div>
             <div>
               <p className={EYEBROW}>Security</p>
-              <h2 className={H2}>Only you can move your money.</h2>
+              <h2 className={H2}>Your device, your passkey, your rules.</h2>
               <p className={BODY}>
-                Kivo is a passkey wallet. Face ID, Touch ID or Windows Hello opens it, and your
-                passkey stays on your device or password manager.
+                Face ID, Touch ID or Windows Hello unlocks the wallet on your device, and a 12-word
+                phrase with an encrypted backup brings it back on a new phone. Threat model for
+                this build: the hosted demo is sandbox only, policy state lives in an opaque
+                server-side session, and production custody with client-side signing is still
+                roadmap.
               </p>
               <div className="mt-8 grid gap-x-8 gap-y-6 sm:grid-cols-2">
                 {SECURITY_POINTS.map((point) => (
@@ -1152,9 +1265,11 @@ export default function LandingPage() {
                 <h2 className="mt-3 text-[38px] font-semibold leading-[0.98] tracking-[-0.045em] text-[#16130F] sm:text-[48px] md:text-[64px]">
                   Your phone is the till.
                 </h2>
-                <p className="mt-4 max-w-[500px] text-[15px] leading-relaxed text-[#57534B]">
+                <p className="mt-4 max-w-[520px] text-[15px] leading-relaxed text-[#57534B]">
                   Customers pay by Kivo Code or a stall link. Sales land in one shop balance, and
-                  the owner withdraws to their Kivo wallet anytime. A test-mode preview today.
+                  the owner withdraws to their Kivo wallet anytime. A test-mode preview today:
+                  shop, stall and till move Test Dollars in the local ledger and never call the
+                  Fiber pay route.
                 </p>
               </div>
               <div className="flex flex-wrap gap-3">
@@ -1211,9 +1326,11 @@ export default function LandingPage() {
               <p className={EYEBROW}>For developers</p>
               <h2 className={H2}>One POST to pay. A real hash back.</h2>
               <p className={BODY}>
-                Kivo’s payment route runs the Policy Layer first, then opens a Fiber invoice and
-                sends the payment. On live mode it returns the real payment hash, fee and measured
-                latency. API keys, webhooks and machine payments are on the roadmap.
+                Kivo’s payment route runs the server Policy Layer first, then opens a Fiber invoice
+                and sends the payment. The request carries intent only: limits, freeze, allowlist
+                and spent totals come from the sealed wallet session. In live mode it returns the
+                real payment hash, fee and measured latency; the hosted sandbox returns
+                &ldquo;mode&rdquo;: &ldquo;sandbox&rdquo;. API keys, webhooks and machine payments are on the roadmap.
               </p>
               <div className="mt-7 flex flex-wrap gap-3">
                 <a
@@ -1440,11 +1557,15 @@ export default function LandingPage() {
             <p>© 2026 Kivo</p>
             <p>Built on Nervos CKB · Fiber Network testnet{fiberMode === 'live' ? ' · live' : ''}</p>
           </div>
-          <p className="mt-3 max-w-[880px] text-[11px] leading-relaxed text-[#6F695D]">
+          <p className="mt-3 max-w-[920px] text-[11px] leading-relaxed text-[#6F695D]">
             Kivo is a hackathon prototype on Fiber testnet, not a bank. Test Dollars are demo USD
-            units with no real value. Kivo Shop, Savings and the Dollar Card are clearly-labelled
-            test-mode previews; Cash out is a roadmap. Live Fiber settlement runs on the local
-            two-node testnet, and the hosted link runs in Interactive Sandbox.
+            units with no real value. Kivo Shop, the stall, Savings, the Dollar Card, cash out and
+            the cross-border FX/payout preview are clearly-labelled test-mode previews or roadmap,
+            and FX or payout is not live. Live Fiber settlement runs on two local testnet nodes,
+            and every live-mode payment settles to the single configured recipient node: the
+            payee is a policy label, not a routed destination. Multi-payee routing is roadmap. The
+            hosted link runs in Interactive Sandbox. Testnet is the hackathon’s expected
+            environment.
           </p>
         </div>
       </footer>

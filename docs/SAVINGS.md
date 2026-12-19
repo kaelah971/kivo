@@ -80,6 +80,8 @@ interface SavingsState { personal: SavingsBucket; family: SavingsBucket; familyP
 
 ## Verification
 
+> Browser checks recorded in this section were local development runs driven by throwaway Playwright scripts that are not committed to this repository; the committed automated suite is Vitest (`npm test`, 240 tests in 9 files). Screenshots from those runs are not committed either; images used in docs live under `docs/media/`.
+
 Playwright (`savings-test.mjs`), local live-mode app + demo, **all 12 sections passed with zero page/console errors** and **zero `/api/fiber/pay` calls**:
 
 - Savings landing: teal pot card ($0.00 / +$0.00 earned), ~1.2% pill, disclaimer, Personal/Family + Save/Withdraw controls.
@@ -92,5 +94,3 @@ Playwright (`savings-test.mjs`), local live-mode app + demo, **all 12 sections p
 - Activity: savings rows labelled SAVINGS; summary net **+$100.00** and money out **−$0.00** (internal moves excluded, not +$75 / −$70 / $145).
 - Dependent: read-only view (no Personal controls, no Simulate 30 days, no amount input); Family savings card on dependent home; zero Fiber pay calls.
 - Demo: save $25 from $45 → Simulate 30 days (+$0.02) → save $10 Family → plan $5/25th/09:00 → force due time in demo storage & reload → auto tick released **$5 to Kivo** (Kivo $15, Family ≈$5), logged `savings_payout` with `lastRunAt`; demo storage only.
-
-Screenshots: `shots/savings-01-personal-empty.png` … `shots/savings-16-demo-auto-payout.png`, plus production `shots/prod-savings-*.png`.

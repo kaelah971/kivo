@@ -6,7 +6,8 @@
  *   (210,000 iterations, random 16-byte salt) which derives an AES-256-GCM key that encrypts
  *   the whole wallet ledger into a portable backup envelope.
  * - Restoring on a new device needs the phrase AND the encrypted backup file (or backup code).
- *   The phrase decrypts the file locally; Kivo has no servers and never sees either.
+ *   The phrase decrypts the file locally in the browser; neither the phrase nor the backup
+ *   file is sent to Kivo. There is no backend database or account recovery.
  */
 import { BIP39_WORDLIST, BIP39_WORD_INDEX } from './bip39-wordlist';
 

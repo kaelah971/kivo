@@ -1,5 +1,7 @@
 # Kivo, Complete Coding Agent Build Spec (v2: Allowances, Keys & Wallet Rules)
 
+> **Historical note (19 Dec 2026):** this is the early sprint build spec, kept for history. Where it conflicts with the current code or README, the code and README win. In particular, `POST /api/fiber/pay` now accepts intent fields only (`amountUsd`, `payee`, optional `memo`, optional `keyId`); policy state (`key`, `rules`, `ownerBalanceUsd`, spent totals, `kind`, freeze, expiry) is loaded from the sealed `kivo_session` cookie issued by `/api/wallet/session`, live dispatch requires an owner-authorized session (`KIVO_LIVE_API_TOKEN`), and the hosted demo runs in Interactive Sandbox.
+
 > **Instructions for Coding Agent:** Build **Kivo**, a mobile-first Next.js 15 (App Router, TypeScript, Tailwind CSS) consumer allowance wallet powered by Nervos Fiber Network. Render inside a centered `max-w-[430px]` dark fintech shell on desktop (full-bleed on mobile). Ensure **zero broken routes**, real **Policy Layer refusal testing**, and honest **Live Fiber Testnet vs. Interactive Sandbox** disclosure.
 
 ## 1. Exact Folder Structure

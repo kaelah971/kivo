@@ -72,9 +72,9 @@ export default function RecoveryBackup() {
       </button>
 
       <p className="mt-4 px-2 text-[11px] leading-relaxed text-cream-mute">
-        Kivo has no servers: if you lose this device, your recovery phrase and encrypted backup file
-        are the only way to bring the wallet back. Anyone with both can open it, so keep them
-        somewhere safe and apart from this phone.
+        Your recovery phrase and encrypted backup file are the only way to bring the wallet back if
+        you lose this device. There is no account recovery or backend database: anyone with both
+        can open the wallet, so keep them somewhere safe and apart from this phone.
       </p>
     </div>
   );

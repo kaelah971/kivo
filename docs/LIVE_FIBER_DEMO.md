@@ -4,6 +4,16 @@ Kivo's hosted Vercel demo runs in **Interactive Sandbox** mode. This document re
 
 > Everything here is **Testnet** only. "Test Dollars" are demo USD units; in this live configuration **1 Test Dollar maps to 1 CKB base unit** (`FIBER_LIVE_UNITS_PER_USD=100000000`). No real money is involved.
 
+**Film:** [Kivo demo film (4:15), recorded on this two-node setup](https://github.com/kaelah971/kivo/releases/download/demo-v2/kivo-demo.mp4) · [Release with SRT and voiceover](https://github.com/kaelah971/kivo/releases/tag/demo-v2) · [recorded facts summary](../evidence/live-runs.md) · [claim ledger](../evidence/claims.json).
+
+## What this evidence proves and does not prove
+
+- **Proves (recorded local runs):** two real `fnn` v0.10.1 CKB Testnet nodes joined by a funded 500 CKB `ChannelReady` channel can create a real invoice on the recipient (`new_invoice`) and settle real `send_payment` calls from the owner for the $1.50 allowance spend, returning the single-node payment hash `0xb3ff2c7b6aa81761e999c2f9011d0bea895fff2fbb408d469e25397a3b8eea3e` in 205 ms with a $0.00 measured routing fee (`get_payment`). The same Policy Layer refused a $12.00 attempt before dispatch.
+- **Does not prove:** live Fiber on the hosted Vercel URL (hosted is Interactive Sandbox only), multi-payee routing, mainnet operation, production custody, or real fiat FX/payout. Raw `fnn` RPC logs are not committed: this is docs/screenshot and film evidence, and the verification command for claim C5 only checks that the recorded receipts stay consistent with the ledger. The hosted URL cannot re-run these runs.
+- **Single configured recipient node:** in this build every live-mode payment settles to the single configured recipient node (`FIBER_RECIPIENT_RPC_URL`, here `kivo-recipient`). The payee is a policy label and invoice description, not a routed destination. Multi-payee routing is roadmap. Settled API responses state `recipientMode: "single_configured_demo_node"`.
+- **Live authorization (post-audit):** the pay, live invoice and receive routes require an owner-authorized session. `POST /api/wallet/session` sets `liveAuthorized` only when it receives header `x-kivo-live-token` matching `KIVO_LIVE_API_TOKEN`; without it, `/api/fiber/pay` returns 403 `LIVE_AUTH_REQUIRED` before any `new_invoice` or `send_payment` call. A live RPC failure returns 502, never a sandbox receipt. The payment body is intent-only (`amountUsd`, `payee`, `memo`, `keyId`); policy state lives in the sealed `kivo_session` cookie.
+- **Testnet users (owner-reported):** the owner reports a small group of real testnet users (exact count and dates pending; testnet only; no real funds). See [evidence/testnet-pilot.md](../evidence/testnet-pilot.md). Testnet is the hackathon's expected environment; the hosted demo stays in Interactive Sandbox because no public Fiber node or LSP is hosted.
+
 ## Topology
 
 | Role | Node name | RPC | P2P | Testnet address (secp256k1) |
@@ -49,7 +59,7 @@ $env:FIBER_SECRET_KEY_PASSWORD='kivo-demo-pass'; $env:RUST_LOG='info'
 .\fnn.exe -c config.yml -d .
 ```
 
-2. **Check both RPCs answer** `node_info` (ports 8227 and 8237). The channel reconnects automatically (peers reconnect; both nodes still know each other via channel); if it does not, connect and reopen using `C:\dev\kivo-fiber\tools\setup_channel.py`.
+2. **Check both RPCs answer** `node_info` (ports 8227 and 8237). After a restart the peers may not reconnect on their own: on the owner node call `connect_peer` with the recipient pubkey `022c1cd1333b60fb2397540b98bdb21c28b120f654f9976025e0c9021661b2ed52` at `/ip4/127.0.0.1/tcp/8238` (for example with `fnn-cli`, or a small JSON-RPC script). Without the peer connection `/api/fiber/pay` fails with 502 and "max outbound liquidity 0". If the channel itself needs reopening, use `C:\dev\kivo-fiber\tools\setup_channel.py`.
 
 3. **`.env.local`** in `C:\dev\kivo` (gitignored):
 
@@ -58,18 +68,28 @@ FIBER_OWNER_RPC_URL=http://127.0.0.1:8227
 FIBER_RECIPIENT_RPC_URL=http://127.0.0.1:8237
 FIBER_LIVE_UNITS_PER_USD=100000000
 FIBER_LIVE_CURRENCY=Fibt
+# required in production builds (32+ chars); generate with:
+#   node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+KIVO_SESSION_SECRET=<generated-secret>
+# owner live token + the same value exposed to the local browser demo only
+KIVO_LIVE_API_TOKEN=<generated-token>
+NEXT_PUBLIC_KIVO_LIVE_DEMO_TOKEN=<same-value-as-KIVO_LIVE_API_TOKEN>
 ```
 
-4. **Start Kivo** (`npm run build && npm start`, or `npm run dev`). Open http://localhost:3000. The header badge shows **Live Fiber Testnet**; **Me → Fiber Network** shows both nodes reachable with 1/1 channels ready.
+The browser sends `NEXT_PUBLIC_KIVO_LIVE_DEMO_TOKEN` as the `x-kivo-live-token` header when it syncs its session to `POST /api/wallet/session`, which marks that local session `liveAuthorized`. Never set `NEXT_PUBLIC_KIVO_LIVE_DEMO_TOKEN` on a public deployment. `NODE_ENV=production` without `KIVO_SESSION_SECRET` fails closed with 503 `SESSION_SECRET_MISSING`.
+
+4. **Start Kivo** (`npm run build && npm start`, or `npm run dev`). Open http://localhost:3000 on `localhost` (not a raw IP) so WebAuthn works. The header badge shows **Live Fiber Testnet**; **Me → Fiber Network** shows both nodes reachable with 1/1 channels ready. If the nodes were restarted, reconnect the peers first (below); peers do not always auto-reconnect after a restart on Windows, and `/api/fiber/pay` returns 502 "max outbound liquidity 0" until the channel peer is back.
 
 5. Use the **Keys** tab → `Spend $1.50` → real Fiber payment settles; the receipt shows **Live Fiber Testnet**, measured latency (~200 ms), measured routing fee and the node's payment hash.
 
 ## Verification evidence (local live run)
 
+> Recorded local runs from 18 Dec 2026. Raw `fnn` RPC logs, Playwright driver scripts and the original screenshots were local working files and are not committed; the committed record is this document, [evidence/live-runs.md](../evidence/live-runs.md), the claim ledger and the 4:15 film.
+
 - `GET /api/fiber/status` → `"mode": "live"`, owner `kivo-owner` v0.10.1 / recipient `kivo-recipient` v0.10.1, `channelCount: 1`, `readyChannels: 1`.
 - Owner send $1.00 → `{"status":"settled","mode":"live","paymentHash":"0x7fd9a84870ba8ebee6419fca345ae37aa506fc8af41e611bcf8e8dbbd9d5eeee","latencyMs":226,"routingFeeUsd":0}`.
 - Allowance spend $1.50 (Sam → Campus Cafe) → `{"status":"settled","mode":"live","paymentHash":"0x48e56b718226c18d0f190f1608c062e39bb4b271ec5858942f469a4af93d0483","latencyMs":203,"routingFeeUsd":0}`.
-- Browser E2E (Playwright, `shots/live-01-home.png` … `live-06-me.png`): live badge on Home → `Spend $1.50` → receipt shows **Live Fiber Testnet**, 205 ms, hash `0xb3ff2c7b6aa81761e999c2f9011d0bea895fff2fbb408d469e25397a3b8eea3e` → `Try $12.00` refused by Policy Layer with no payment → live Fiber invoice generated for the Receive QR (`fibt1…`, 368 chars) → Me shows both nodes reachable.
+- Browser E2E (local Playwright run; screenshots were local working files and are not committed in this trimmed repo): live badge on Home → `Spend $1.50` → receipt shows **Live Fiber Testnet**, 205 ms, hash `0xb3ff2c7b6aa81761e999c2f9011d0bea895fff2fbb408d469e25397a3b8eea3e` → `Try $12.00` refused by Policy Layer with no payment → live Fiber invoice generated for the Receive QR (`fibt1…`, 368 chars) → Me shows both nodes reachable.
 - Channel balances on CKB Testnet moved from `local 400 / remote 0` to `local 396 / remote 4` CKB after the first four live payments.
 - **Feature verification run (same live channel):** scanned `Campus Cafe · $1.50` from Sam's key (`0xf46ebace53f9223b68c6153e…` settled live), scanned `Sneaker Store · $12.00` (refused by Policy Layer, nothing sent), pasted `Mia's Bakery · $3.50` (settled live), uploaded a QR image for `Bookshop · $2.25` paid from Wallet (settled live), and a `$26.00` Wallet scan confirmed with a real WebAuthn passkey assertion (settled live). After the run the channel read **local 362.75 CKB / remote 37.25 CKB**.
 - **Onboarding + household verification run (same live channel, Playwright + virtual WebAuthn authenticator):** fresh onboarding created "Amara" (NGN) with a real passkey and a **$0.00 wallet with zero keys** (demo storage untouched) → faucet +$25 → created `Sam (Uni Brother)` ($30/week, $10/tap) → opened Sam’s wallet → scanned `Campus Cafe · $1.50` **settled live from Sam’s key** (hash `0x9b2d2abd2a485bf9919970b8…`) → scanned `Sneaker Store · $12.00` refused by max/tap → invited via `/join?i=…` QR/link → second tab opened Sam’s wallet on the shared ledger and paid `Campus Cafe · $1.50` live, syncing the owner tab balance to `$22.00` via `storage` events → fresh browser context accepted the invite and ran dependent onboarding with a passkey into a standalone scoped wallet, which also paid `Campus Cafe · $1.50` live ($30.00 → $28.50 left). A browser with a different wallet (Bola) safely refused the invite. Final channel balances after the household verification runs: **owner local 338.75 CKB / remote 61.25 CKB**.
@@ -86,9 +106,13 @@ FIBER_LIVE_CURRENCY=Fibt
 
 - **Landing page verification run + channel rebalance (18 Dec 2026):** the locked `/` was replaced by the full-width Ren-style landing page in Kivo brand colors (`docs/LANDING_PAGE.md`), and `landing-test.mjs` passed 50 assertions locally (0 console errors) plus all ten live-mode regressions (onboarding-household, ui, fix-ui, address, money, corridor, ckb, dollar-card, savings, shop) and nine prod checks. Before those runs the owner side of the channel had fallen to **69.15 CKB / remote 330.85 CKB**, so `scripts/rebalance_local_channel.py 240` paid a 240 CKB invoice from the recipient node to the owner node on the same channel (payment hash `0x5d38f04fa696dfc69323f795f8c529c73cc93c0fb673da93f542480e6d1aa090`, status `Success`) → **owner local 309.15 CKB / remote 90.85 CKB**. The live regression runs then moved 46 CKB in ordinary owner → recipient payments ($40 corridor + $4.5 household + $1 CKB page + $0.5 receive-invoice payment), leaving the channel at **owner local 263.15 CKB / remote 136.85 CKB**. The hosted Vercel deploy (`kivo-78meuq3eq-kaelah-s-projects.vercel.app`, aliased to https://kivo-ashen.vercel.app) passed `prod-landing-check.mjs` and the other eight prod checks in Interactive Sandbox mode.
 
-## Limits / notes for the demo video
+## Limits and notes
 
-- The hosted Vercel demo (https://kivo-ashen.vercel.app) cannot reach local nodes and stays in **Interactive Sandbox** mode. Live mode is the same app running locally with the two `fnn` nodes above.
-- The owner's side of the channel is **263.15 CKB** after the 18 Dec landing verification runs (recipient side 136.85 CKB, same 400 CKB channel); that is far more than the $1.50–$12 demo spends (Test Dollars are cents-scale in CKB terms under the 1:1 unit mapping). If it ever runs low, `python scripts/rebalance_local_channel.py 150` moves testnet CKB back from the recipient node on the same channel.
-- Amounts sent over the live channel are CKB (native testnet); currency code is `Fibt`. The sandbox/test receipts are labelled; live receipts show the real `payment_hash` returned by `payment.get_payment`.
-- Pudge faucet limits claims to one per IP per 24h (100,000 CKB max per claim option); the recipient was funded by a normal testnet transfer from the owner key instead of a second claim.
+- The hosted Vercel demo (https://kivo-ashen.vercel.app) cannot reach local nodes and stays in **Interactive Sandbox** mode. Live mode is the same app running locally with the two `fnn` nodes above and an owner-authorized session.
+- **Evidence limits:** the live numbers in this document are recorded from local runs and are not re-runnable from the hosted URL. Raw `fnn` RPC logs are not committed; the committed record is this document, [evidence/live-runs.md](../evidence/live-runs.md), the claim ledger and the 4:15 film. The C5 verification command checks consistency of recorded facts only. Playwright driver scripts mentioned below were local working files and are not part of the repository.
+- **Single-recipient routing:** every live-mode payment settles to the single configured recipient node (`FIBER_RECIPIENT_RPC_URL`, here `kivo-recipient`). The payee is a policy label and invoice description, not a routed destination. Multi-payee routing is roadmap. Settled API responses include `recipientMode: "single_configured_demo_node"`.
+- **Live authorization and session state:** `/api/fiber/pay` accepts intent only and reads policy state from the sealed `kivo_session` cookie. Live dispatch requires `liveAuthorized`, set only when `POST /api/wallet/session` receives header `x-kivo-live-token` matching `KIVO_LIVE_API_TOKEN`. Without it, live dispatch returns 403 `LIVE_AUTH_REQUIRED` before `new_invoice`/`send_payment`, and a live failure returns 502 rather than a sandbox receipt. The verification runs recorded in this file happened on 18 Dec 2026, before these guards were added; the same local live flow was re-checked at route level with mocked-fetch RPC tests (240 Vitest tests in 9 files) rather than re-running the funded channel.
+- The owner's side of the channel was **263.15 CKB** after the 18 Dec landing verification runs (recipient side 136.85 CKB, same 400 CKB channel); that is far more than the $1.50-$12 demo spends (Test Dollars are cents-scale in CKB terms under the 1:1 unit mapping). If it ever runs low, `python scripts/rebalance_local_channel.py 150` moves testnet CKB back from the recipient node on the same channel.
+- Amounts sent over the live channel are CKB (native testnet); currency code is `Fibt`. Sandbox/test receipts are labelled; live receipts show the real `payment_hash` returned by `payment.get_payment`.
+- Faucet limits claims to one per IP per 24h (100,000 CKB max per claim option); the recipient was funded by a normal testnet transfer from the owner key instead of a second claim.
+- **Testnet users (owner-reported):** the owner reports a small group of real testnet users; exact count, dates and corridors are pending. Testnet only, no real funds, no personal data. See [evidence/testnet-pilot.md](../evidence/testnet-pilot.md).

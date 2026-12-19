@@ -52,10 +52,10 @@ interface RecoveryInfo {
 
 ## Honest limits
 
-- **The phrase and backup file are both required** to move a wallet to a new device. The phrase alone does not contain the ledger and cannot fetch it; Kivo has no servers and cannot recover wallets for users.
+- **The phrase and backup file are both required** to move a wallet to a new device. The phrase alone does not contain the ledger and cannot fetch it. There is no account recovery, no backend database and no server-side copy of the phrase; Kivo cannot recover wallets for users. (The app's API routes handle policy checks and local Fiber RPC only, and the hosted demo runs in Interactive Sandbox.)
 - **The backup is a snapshot.** Changes made after the backup (new keys, spends, savings, shop sales) are only included in a new backup file. `/recovery` says “Download a fresh one after big changes” and Home nudges until a first backup exists. Live cross-device sync of changes is still on the roadmap.
 - **Phrase storage:** the phrase is stored in this device’s wallet ledger (`kivo.wallet.v3`) so the owner can reveal it again in Me. Anyone using the already-unlocked browser can open `/recovery` and reveal it; **Lock Kivo** when stepping away. This is a local-first hackathon build, not a hardware-backed keystore.
-- **Restore replaces the wallet on this browser.** The restore preview warns when this browser already has a Kivo wallet; the old wallet’s own phrase + backup still open it elsewhere. A new passkey is always created for the restoring device; old passkeys stay on the old device and are not revoked (no server).
+- **Restore replaces the wallet on this browser.** The restore preview warns when this browser already has a Kivo wallet; the old wallet’s own phrase + backup still open it elsewhere. A new passkey is always created for the restoring device; old passkeys stay on the old device and are not revoked (there are no accounts or server-side passkey registry in this build).
 - **Passkey sync vs. recovery:** passkeys can still sync through iCloud Keychain / Google Password Manager and a backup passkey can be added in Me for the same device family. The recovery phrase covers the “lost phone / new device” case.
 - **Web Crypto** (AES-GCM, PBKDF2) is required; it is available on `https://` (Vercel) and `localhost`, matching the WebAuthn requirement.
 - **Not on-chain social recovery:** guardian recovery, multi-party approval and on-chain recovery contracts are roadmap; nothing here is claimed to be audited.
@@ -72,18 +72,15 @@ interface RecoveryInfo {
 | `/recovery` (in-app) | Owner (or standalone wallet): create / reveal / copy / download / copy backup code, timestamps, how-it-works. Dependent profiles get an owner-only guard; demo gets an explanatory card |
 | `/me` | New **Recovery phrase** row with status chip (**Backed up**, **Backup pending**, **Not set**) → `/recovery`; passkey copy updated (no more “no seed phrase”) |
 
-## Verification (local live server, 18 Dec 2026)
+## Verification
 
-`recovery-test.mjs` (49 assertions, 0 console errors):
+**Committed automated coverage** (`npm test`, 240 tests in 9 files) includes `src/lib/__tests__/recovery.test.ts`: BIP39 vectors, phrase normalization and validation (wrong checksum, unknown word, wrong length), encrypt/decrypt round-trip, rejection of a different valid phrase, rejection of tampered ciphertext and tampered salt, invalid phrase rejection before decryption, backup file/code parsing, filename and summary helpers. `src/lib/__tests__/policy-snapshot.test.ts` and the API route tests cover the server-side session that a restored wallet opens.
 
-- New wallet onboarding shows exactly 12 lowercase words; phrase stored in the real wallet ledger; demo storage untouched; Home is gated until confirm/skip.
-- Copy phrase matches the grid; **Download backup** saves `kivo-backup-amara.kivo.txt` with a `kivo-backup` v1 envelope (PBKDF2-SHA256 + AES-256-GCM), name/address hint, no plaintext phrase or wallet fields.
-- Confirm stores `confirmedAt` + `backupAt`, closes the gate, and Home shows no banner once both exist.
-- After a real faucet top-up ($25) and Sam (Uni Brother) key, **Me → Recovery phrase** masks the words until **Reveal recovery phrase**, shows the same phrase, downloads a fresh encrypted backup with the new state, and **Copy backup code instead** copies a `KIVO-BACKUP-1.` code.
-- New device `/restore`: Unlock disabled until valid; official BIP39 vector passes; non-wordlist word rejected; bad checksum rejected; partial phrase shows “n of 12 words”; a different valid phrase cannot decrypt the backup; a non-backup file is rejected as “not a Kivo backup file”; real phrase + real file decrypts to a preview (Amara, same address, $25.00, 1 key, 1 receipt); **Create my passkey & restore wallet** opens Home with $25.00, **same address**, Sam’s key, phrase, a **different passkey credential**, and an unlocked webauthn session.
-- Backup code alone (no file) unlocks the same preview on a third fresh device.
-- **Do this later in Me** → Home banner **Save your recovery phrase**; reload keeps the per-tab skip; `/recovery` reveal + confirm → Home banner switches to **Back up your wallet** until a file is downloaded; dependent profile gets the owner-only guard; demo wallet gets the demo card and no banner; compact gate on locked `/pay` links to `/restore`.
-- Every older regression suite still passes after the onboarding gate (`ui`, `fix-ui`, `address`, `money`, `corridor`, `ckb`, `dollar-card`, `savings`, `shop`, `onboarding-household`, `landing`), with wallets walking through the backup gate on the way to Home.
-- No em dashes anywhere in the new copy or pages.
+**Manual browser check (19 December 2026, local production build, headless Chromium with a throwaway script not committed):**
 
-Screenshots: [recovery-01-onboarding.png](../shots/recovery-01-onboarding.png), [recovery-01b-downloaded.png](../shots/recovery-01b-backup-downloaded.png), [recovery-02-home-confirmed.png](../shots/recovery-02-home-confirmed.png), [recovery-03-me-row.png](../shots/recovery-03-me-row.png), [recovery-05-page-revealed.png](../shots/recovery-05-page-revealed.png), [recovery-06-restore-empty.png](../shots/recovery-06-restore-empty.png), [recovery-07-restore-wrong-phrase.png](../shots/recovery-07-restore-wrong-phrase.png), [recovery-08-restore-preview.png](../shots/recovery-08-restore-preview.png), [recovery-09-restored-home.png](../shots/recovery-09-restored-home.png), [recovery-10-home-banner.png](../shots/recovery-10-home-banner.png).
+- Fresh onboarding showed 12 words; **Download backup** saved an encrypted `kivo-backup` file. After confirming, Home opened in Interactive Sandbox.
+- After a faucet top-up ($25) and creating the Sam (Uni Brother) key, `/recovery` exported a fresh encrypted backup with the new state.
+- `/restore` on a fresh browser: a different valid phrase could not decrypt the backup; the real phrase + file showed **Backup unlocked** with the preview (Amara, $25.00, Ready to restore); **Create my passkey & restore wallet** opened Home with the same address, $25.00 balance and Sam key, and the restored wallet opened its own server session at the same address.
+- Earlier development runs also exercised backup codes, the "Do this later in Me" banner, the owner-only guard on dependent profiles and the demo explanatory card. Those Playwright scripts and screenshots were local working files and are not committed in this repository.
+
+**Not claimed:** a committed Playwright suite, or remote revocation of old passkeys.

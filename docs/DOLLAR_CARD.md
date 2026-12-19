@@ -92,6 +92,8 @@ interface CardSubscription {
 
 ## Verification
 
+> Browser checks recorded in this section were local development runs driven by throwaway Playwright scripts that are not committed to this repository; the committed automated suite is Vitest (`npm test`, 240 tests in 9 files). Screenshots from those runs are not committed either; images used in docs live under `docs/media/`.
+
 Playwright script (local live-mode app + demo): all 14 steps passed with zero page/console errors:
 
 - Live-mode onboarding → Home card promo → landing feature pills + coming-soon disclaimers → simulated ID check issues test card.
@@ -103,5 +105,3 @@ Playwright script (local live-mode app + demo): all 14 steps passed with zero pa
 - Reload persistence; live Fiber badge still shown; **zero `/api/fiber/pay` requests**.
 - Dependent `/card` guard verified.
 - Demo mode: same card flow works in `kivo.wallet.demo.v3` only; $150/day limit enforced (after $24.99 + 2 × $44.99 = $114.97 settled today, the next $44.99 is refused over the daily limit).
-
-Screenshots: `shots/card-01-landing.png` … `shots/card-17-daily-limit-refused.png` (plus production verification shots `shots/prod-card-*.png`).

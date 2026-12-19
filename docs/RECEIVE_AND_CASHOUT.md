@@ -61,7 +61,7 @@ Inspired by the Ren “Add money, send USD to your address” screen and the Kov
 
 ### `POST /api/fiber/receive`
 
-Body `{ amountUsd, description? }` → validates `0 < amountUsd ≤ 10000`; probes `node_info` on the recipient node; calls `new_invoice` (15-minute expiry, currency/UDT from config, description `Kivo receive · Fiber wallet` by default); returns:
+Body `{ amountUsd, description? }` → rate limit 20 requests/min per IP; validates `0 < amountUsd ≤ 10000`; requires an owner-authorized wallet session (`kivo_session` with `liveAuthorized: true`, set only when `/api/wallet/session` received the owner live token); then probes `node_info` on the recipient node and calls `new_invoice` (15-minute expiry, currency/UDT from config, description `Kivo receive · Fiber wallet` by default); returns:
 
 ```json
 {
@@ -75,11 +75,11 @@ Body `{ amountUsd, description? }` → validates `0 < amountUsd ≤ 10000`; prob
 }
 ```
 
-If the recipient node is unreachable → `503 { error: "Live Fiber receive needs the connected recipient node (…). Use Add Test Dollars in demo mode meanwhile." }`. There is no sandbox invoice in this route, the hosted demo never fabricates a payable Fiber invoice.
+Guards (post-audit): without a session cookie the route returns **401 `SESSION_REQUIRED`**; with a session that is not live-authorized it returns **403 `LIVE_AUTH_REQUIRED`**; neither makes any RPC call. In production, a missing `KIVO_SESSION_SECRET` returns **503 `SESSION_SECRET_MISSING`**. If the recipient node is unreachable for a live-authorized session → `503 { error: "Live Fiber receive needs the connected recipient node (…). Use Add Test Dollars in demo mode meanwhile." }`. There is no sandbox invoice in this route, the hosted demo never fabricates a payable Fiber invoice.
 
 ### `GET /api/fiber/receive?paymentHash=0x…`
 
-Calls `get_invoice` on the recipient node → `{ mode: "live", status, paid }`, where `paid` is true only when the node status is **`Paid`** (observed status flow: `Open` → `Received` → `Paid`). Invalid hash → 400; node error → 502.
+Rate limit 120 requests/min per IP. Invalid hash → 400 before any auth or RPC. Then requires a live-authorized session (401 `SESSION_REQUIRED` / 403 `LIVE_AUTH_REQUIRED`, no RPC) and calls `get_invoice` on the recipient node → `{ mode: "live", status, paid }`, where `paid` is true only when the node status is **`Paid`** (observed status flow: `Open` → `Received` → `Paid`). Node error → 502.
 
 ### Wallet ledger
 
@@ -123,6 +123,8 @@ Calls `get_invoice` on the recipient node → `{ mode: "live", status, paid }`, 
 
 ## Verification
 
+> Browser checks recorded in this section were local development runs driven by throwaway Playwright scripts that are not committed to this repository; the committed automated suite is Vitest (`npm test`, 240 tests in 9 files). Screenshots from those runs are not committed either; images used in docs live under `docs/media/`.
+
 Playwright (`money-test.mjs`, local live-mode app with both `fnn` nodes running), **all 9 sections passed, zero page/console errors, zero `/api/fiber/pay` calls**:
 
 1. Fresh signup gets a unique Fiber-style address; Home shows **Add money** + **Cash out** tiles; starting channel **owner local 315.65 / remote 84.35 CKB**.
@@ -136,7 +138,5 @@ Playwright (`money-test.mjs`, local live-mode app with both `fnn` nodes running)
 9. Reopening Add money starts fresh (no stale invoice); zero `/api/fiber/pay` calls throughout.
 
 Regressions after the change: `address-test.mjs`, `shop-test.mjs`, `dollar-card-test.mjs`, `savings-test.mjs`, `onboarding-household-test.mjs` (17 steps) all pass. After the receive runs (2 × 0.5 CKB) and the household regression, the live channel reads **owner local 310.65 CKB / remote 89.35 CKB** (see `docs/LIVE_FIBER_DEMO.md`).
-
-Screenshots: `shots/money-01-home-tiles.png`, `money-02-add-money-live.png`, `money-03-add-money-validation.png`, `money-04-invoice-waiting.png`, `money-05-received.png`, `money-06-activity.png`, `money-07-receive-receipt.png`, `money-08-cashout-demo.png`, `money-09-cashout-country.png`, `money-10-add-money-reopened.png`.
 
 Production (`prod-money-check.mjs`, hosted Vercel = Interactive Sandbox): Add money sheet shows the **Demo mode** banner at the top (no live invoice form), copies the wallet address, **Add Test Dollars** CTA; Cash out shows the Demo mode banner, balance, 12 roadmap countries and the Nigeria roadmap detail with no transaction created; zero page errors, zero Fiber calls.

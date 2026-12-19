@@ -36,7 +36,7 @@ Feed `docs/BUILD_SPEC.md` and `docs/PRD_AND_TRD.md` to your coding agent and shi
 - [ ] Capture 3–5 authentic quotes + 1–2 UX tweaks you made based on their feedback for **Quest 2 Subtask 10**.
 
 ## Step 5: Record Demo Video (Hours 10.5–12.5)
-- [ ] Follow the exact **2.5-minute script** in `docs/POSITIONING.md`.
+- [x] Film delivered as the **4:15 demo film v2** (GitHub Release `demo-v2`; script and honesty notes in `docs/DEMO_VIDEO.md`). Positioning and corrected copy rules are in `docs/POSITIONING.md` (the old 2.5-minute script is retired).
 - [ ] Show: Passkey unlock -> Wallet Rules -> Issue `$30/week, $10 max/tap` key -> `$1.50` live Fiber payment + real receipt/hash -> `$12.00` refused -> Freeze -> `$1.00` refused -> brief P2P send & Agent Key -> local `fnn` logs.
 - [ ] Upload to YouTube (Unlisted) or Loom; verify it plays cleanly in an incognito browser.
 

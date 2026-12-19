@@ -293,7 +293,7 @@ export function ActivityMock() {
           </span>
           <div className="min-w-0 flex-1">
             <p className="text-[7.5px] font-extrabold leading-tight">Sam → Campus Cafe</p>
-            <p className="text-[6px] text-[#8C867C]">just now · Live</p>
+            <p className="text-[6px] text-[#8C867C]">just now · Sandbox</p>
           </div>
           <p className="text-[7.5px] font-extrabold">-$1.50</p>
         </div>
@@ -303,7 +303,7 @@ export function ActivityMock() {
           </span>
           <div className="min-w-0 flex-1">
             <p className="text-[7.5px] font-extrabold leading-tight">Test Dollars faucet</p>
-            <p className="text-[6px] text-[#8C867C]">just now · Live</p>
+            <p className="text-[6px] text-[#8C867C]">just now · Sandbox</p>
           </div>
           <p className="text-[7.5px] font-extrabold text-[#16A34A]">+$50.00</p>
         </div>
@@ -366,9 +366,9 @@ export function PaidReceiptMock() {
         <Check className="h-3 w-3" strokeWidth={3} />
       </div>
       <p className="mt-2 inline-flex items-center gap-1 rounded-full border border-[#16A34A]/30 bg-[#16A34A]/10 px-2 py-0.5 text-[6.5px] font-extrabold text-[#15803D]">
-        <span className="h-1 w-1 rounded-full bg-[#16A34A]" /> Live Fiber Testnet
+        <span className="h-1 w-1 rounded-full bg-[#16A34A]" /> Live Fiber Testnet · film
       </p>
-      <p className="mt-1 font-mono text-[6px] text-[#8C867C]">0x3f7a…e1d · measured by the node</p>
+      <p className="mt-1 font-mono text-[6px] text-[#8C867C]">0xb3ff…eea3e · measured by the node</p>
     </div>
   );
 }

@@ -1,76 +1,56 @@
-# Landing page: Ren-style, in Kivo brand colors
+# Landing page: structure, copy rules and verification
 
-The locked `/` route used to show the compact mobile welcome gate. It is now a full-width, responsive landing page laid out **screen by screen after [renpay.app](https://renpay.app/)** and dressed entirely in Kivo's own brand: warm paper, ink text, white cards and the butter / orange / lime / sky / teal sticker palette from the app. No Ren assets, copy, pink or dark theme were copied, only the page pattern, section order and type scale.
+`/` is the locked landing page (`src/components/landing/LandingPage.tsx`). When a wallet is unlocked, `/` is the app Home; the landing only shows while locked or when no session is open. Mock phone screens live in `src/components/landing/PhoneMocks.tsx`. Page metadata (`title`, description, Open Graph, Twitter) is in `src/app/layout.tsx`.
 
-- **Kivo palette used:** paper `#F3EFE8`, ink `#16130F`, white cards, butter `#FFC531` primary, burnt orange `#C2410C` accent text, orange `#FF6A1A`, lime `#BFE84E`, sky `#A9DBFF`, teal `#7CC7BA`, ink code panel and ink rounded footer.
-- **Type:** Manrope, with a 104px desktop / 44px mobile hero, 62px section headings and 64px carousel heading to match Ren's scale.
-- **Scope:** the landing only replaces the locked gate on `/`. The compact `PasskeyGate` welcome screen (Open my wallet / Create my wallet / Try the demo) still renders on every other locked route (`/me`, `/pay`, `/keys`, `/shop`, `/ckb`, ... after **Lock Kivo**), and `/join` and `/stall` are untouched.
+_Last updated: 19 December 2026 (post-audit copy pass)._
 
-## Screen by screen
+## What is on the page
 
-| # | Ren screen | Kivo screen (brand colors) | What it does |
-|---|---|---|---|
-| 1 | Pill nav with dropdowns, Log in, Open Ren | Header: KivoMark + `kivo`, white pill nav (**Personal** → Keys with limits, Pay a shop, Every way to move money, Security; **Shops** → Your phone is the till, How the till works, Open a shop; **Developers** → One POST to pay, Receive on Fiber, GitHub) + **Help**, then **Log in** (only when a passkey exists) and the butter **Open Kivo** pill. Mobile: logo + Open Kivo + hamburger sheet with the same three groups and Help | Dropdowns close on Escape, hover-out or after choosing a link; header turns frosted paper on scroll |
-| 2 | Hero: live pill, huge headline, sub, two buttons, floating coins / plane / card / characters | Live pill **“Kivo settles on Fiber Testnet”**, H1 **“Give out a key, not your wallet.”** (second line in burnt orange), sub-line, primary **Create my wallet** / **Open my wallet**, ink **Open a shop** (`/shop`), **Try the demo**, floating `$`, `₦`, `€`, `🪙` coins, foxy chip, paper plane, tilted orange **Family key** card. On phones the foxy, card and coins sit above the fold like Ren's mobile hero | Every button wires into the existing wallet flows (see below) |
-| 3 | Rounded phone showcase panel with three app screens and floating chips | Ink stage with three handcrafted HTML previews of the real light Kivo app (Home `$65.00`, Keys with Sam & Claude, Activity `+$44.50`) plus chips **Sam's allowance** and **4 sales at Blos shop · test-mode preview** | Decorative (`aria-hidden`), no fake buttons or form fields in the accessibility tree |
-| 4 | Keys with limits: text left, phone panel right | **Keys with limits**, **“Give out a key, not your wallet.”**, 3 butter check lines, white panel with the Keys phone, floating butter Family key card, sparkles | Matches the real allowance / agent / terminal key model |
-| 5 | Pay: phone panel left, text right | White panel with the **Paid!** receipt phone (`0.4s`, `$0.00`, `Sam`, Live Fiber Testnet) and floating `$` / `₦` coins; **Pay**, **“Pay a shop in about a second.”**, 3 check lines | Copy is accurate for live Fiber Testnet and Sandbox |
-| 6 | “Get to know” horizontal carousel with colored cards, progress bar, arrows | **Get to know Kivo**, **“One wallet. Every way you move money.”**, five brand-color cards: Allowances (butter), AI agents (lime), Cross-border (orange), Get paid (teal), Family shop (sky, **Test-mode preview**), each with a phone preview; progress bar + **Previous / Next features** buttons | Snap scroll on touch/trackpad, arrows scroll one card, edge states disable arrows |
-| 7 | “Yours to read”: centered heading, two-tab pill, 3-column tiles | **Yours to read**, **“Dollars, shown in your own money.”**, tabs **Show it in** (US dollars, Euros, British pounds, Naira, Kenyan shillings, Indonesian rupiah, Singapore dollars, Reference rates, Shown, not exchanged) and **How it settles** (Test Dollars, Fiber channel, Policy Layer, One-time invoices, Real payment hash, Live / Sandbox) | Tabs swap the tile set (`role="tablist"`), footnote: “Shown at Kivo's reference rates. Payments always settle in Test Dollars.” |
-| 8 | Security: mascot in dashed rings left, 2×2 checklist right | White panel with 🦊 in butter circle inside dashed rings, floating 🔑 / 🪙 chips; **Security**, **“Only you can move your money.”**, 4 points: Face ID, no seed phrase · Limits that hold · Checked before every tap · Straight to the recipient | Honest wording: Policy Layer checks first, live sends settle to the recipient node |
-| 9 | Shops panel: heading + buttons, 3 step cards, 4 feature columns | **Kivo for shops**, **“Your phone is the till.”**, **Open a shop** + **See how the till works**, step cards **01 Ring it up**, **02 Paid in a second**, **03 See your day at a glance** with till / shop sale / shop today phones, then **Staff phones**, **Your stall online**, **Every sale, listed**, **Straight to your Kivo** | Labelled as a test-mode preview; sale receipt shows `Shop · test (simulated)` |
-| 10 | Developers: copy left, code panel with tabs right | **For developers**, **“One POST to pay. A real hash back.”**, **Read the docs** (GitHub API section) + **View on GitHub**; ink code panel with **Charge / Receive / Status** tabs showing real `/api/fiber/pay`, `/api/fiber/receive` requests and responses (`paymentHash`, `latencyMs`, `routingFeeUsd`, `expirySeconds`) | Copy states API keys, webhooks and machine payments are on the roadmap |
-| 11 | Help: heading + quickest-answer card left, FAQ accordion right | **Help**, **“Questions, answered.”**, quickest-answer card (runs the primary CTA), seven FAQs: What is Kivo? · What is a key? · Where does my money sit? · What is real and what is a preview? · What does it cost? · What if I get a new phone? · Is Kivo a bank? | First FAQ open by default; one open at a time (`aria-expanded`, `aria-controls`) |
-| 12 | Giant “Get started. Open ___.” CTA with two stacked pills | **Get started.** (stone) / **Open 🦊 Kivo.** with butter highlight, **No download · Open Kivo on the web** (butter, primary) and **Free to start · Open a shop** (ink) | Buttons stack on mobile like Ren |
-| 13 | Dark rounded footer with 4 link columns + legal line | Ink rounded footer: logo + tagline, **Personal / Shops / Developers / Kivo** columns, `© 2026 Kivo`, `Built on Nervos CKB · Fiber Network testnet` (+ `· live` when `fiberMode === 'live'`), and the honesty paragraph (hackathon prototype, not a bank, Test Dollars are demo USD units, Shop/Savings/Card are test-mode previews, Cash out is a roadmap, hosted link = Interactive Sandbox) | Same honesty rules as the rest of the app |
+| # | Section | Current content |
+| --- | --- | --- |
+| 1 | Header | Kivo mark, nav dropdowns (Personal, Shops, Developers, Help), **Open Kivo** CTA, Log in when a passkey exists; hamburger menu on mobile |
+| 2 | Hero | Pill: **Testnet build** · "Hosted demo runs in Interactive Sandbox" (links to `#film`), second link "See the live two-node Fiber Testnet run". H1 "Give out a key, not your wallet." Subhead: passkey family wallet built for Fiber Network testnet; 4:15 film shows a live run on two local testnet nodes; hosted demo runs in Interactive Sandbox; "Test Dollars only, no real money." Buttons: Create my wallet / Open my wallet, Open a shop, Try the demo, Restore a wallet with your recovery phrase |
+| 3 | Hero phone showcase | Three phone mock-ups: Home, Keys and Activity; Activity items are labelled `Sandbox`; the paid receipt mock is labelled `Live Fiber Testnet · film` with `0xb3ff…eea3e · measured by the node` |
+| 4 | Keys section | Key cards, rules chips, freeze control |
+| 5 | Pay section | "Pay a shop in about a second." Copy explains the film's live two-node run vs hosted Interactive Sandbox ledger; bullets cover Kivo Codes, server policy checks before any payment, live receipts with real hash/latency (see the film), and single configured recipient node (payee is a policy label) |
+| 6 | Film section (`#film`) | Dark card with the film poster (`public/demo-poster.webp`, copied from `docs/media/demo-poster.webp`) linking to the GitHub Release MP4; heading "See the live two-node Fiber Testnet run."; 205 ms / $0.00 measured fee / real payment hash; recorded hash `0xb3ff…eea3e`; single configured recipient node; hosted demo Interactive Sandbox only; buttons Watch the film (MP4) and Film + captions (Release) |
+| 7 | Carousel ("Get to know Kivo") | Allowances, AI agents, Cross-border (note: "Preview · FX shown, not paid out"), Get paid, Family shop ("Test-mode preview") |
+| 8 | Details / currency | Show it in / How it settles tabs; currency tiles are display only, payments settle in Test Dollars; settlement tiles label the hosted link Interactive Sandbox |
+| 9 | Security | Heading **"Your device, your passkey, your rules."** Body covers passkey unlock, 12-word phrase + encrypted backup, and the threat model: hosted demo is sandbox only, policy state lives in an opaque server-side session, production custody with client-side signing is roadmap. Four points: passkey + recovery phrase; Rules checked before dispatch (server Policy Layer, moves $0.00, state from sealed session not request); Checked before every tap (no Fiber RPC on refusal); One configured recipient in this build (live settles to the single configured recipient node; multi-payee routing roadmap) |
+| 10 | Kivo for shops | "Your phone is the till." Copy states shop, stall and till move Test Dollars in the local ledger and never call the Fiber pay route; test-mode preview today |
+| 11 | Developers | "One POST to pay. A real hash back." Copy explains intent-only request, sealed session policy state, live hash/fee/latency, hosted sandbox returns `"mode": "sandbox"`. Tabs: Charge (intent-only curl with cookie, example from a local two-node Fiber Testnet run with the real full hash `0xb3ff2c7b6aa81761e999c2f9011d0bea895fff2fbb408d469e25397a3b8eea3e`, `latencyMs: 205`, `routingFeeUsd: 0`, `recipientMode: "single_configured_demo_node"`), Receive (live-only, no fake hash), Status (live-only, reads the recipient node) |
+| 12 | FAQ | What is Kivo; Does the hosted demo send real payments (Interactive Sandbox; server Policy Layer; 401/403 on live without owner session); Is testnet a limitation (expected environment; small group of real testnet users, owner-reported; exact count and dates to be added); What is a key; Where does my money sit; What is real and what is a preview (single configured recipient node, multi-payee routing roadmap); What does it cost; What if I get a new phone; Is Kivo a bank |
+| 13 | Get started | Create my wallet / Open Kivo on the web, Open a shop |
+| 14 | Footer | Link columns; `Built on Nervos CKB · Fiber Network testnet` (adds `· live` only when a local node answers); disclaimer naming prototype, no real value, test-mode previews and roadmap, FX/payout not live, single configured recipient node, multi-payee routing roadmap, hosted Interactive Sandbox, testnet expected environment |
 
-## How the CTAs wire into the wallet
+## Copy rules
 
-| Control | Fresh browser | Passkey exists (locked) |
-|---|---|---|
-| Hero primary (also header **Open Kivo**, **Log in**, FAQ quickest answer, **Open Kivo on the web**) | **Create my wallet** → opens the existing `PasskeyGate` directly on its **onboard** step: `#onboard-name`, currency radios, **Create with my passkey**. **Back** returns to the landing | **Open my wallet** → `unlockWithWebAuthn()` (primary or backup passkey). If a legacy passkey exists without wallet data, it opens the onboard step in legacy mode |
-| **Try the demo** | `unlockWithDemo()` → demo wallet in `kivo.wallet.demo.v3`, no passkey, zero `/api/fiber/pay` calls | Same; demo never touches real wallet storage |
-| **Open a shop**, **Free to start · Open a shop** | `Link` to `/shop` (locked `/shop` shows the compact gate) | Same |
-| Nav / footer links | In-page anchors (`#keys`, `#pay`, `#more`, `#details`, `#security`, `#business`, `#developers`, `#faq`, `#start`) or GitHub | Same |
+- Never describe the hosted link (`kivo-ashen.vercel.app`) as live Fiber. It runs in Interactive Sandbox; live mode is the local two-node testnet shown in the film.
+- Keep "Test Dollars only, no real money" above the fold.
+- Do not claim "Only you can move your money" or "Limits that hold". Say what the code does: rules are checked before dispatch, refused spends move $0.00, and the threat-model line names what is still roadmap.
+- Live routing honesty: every live payment settles to the single configured recipient node; the payee is a policy label, not a routed destination. Multi-payee routing is roadmap.
+- Developer samples must match the real API: intent-only pay body (no `rules`, `key` or `ownerBalanceUsd`), real recorded hashes only, context caption for any live example.
+- Previews (card, savings, shop, stall, cash out, FX/payout) stay labelled test-mode, simulated, demo or roadmap. Do not imply real FX, real card issuing, real yield or real payee routing.
+- Plain English, no em dashes, no hype. Do not invent user counts, testimonials, logos or partners.
 
-### Code changes
+## Verification (19 December 2026)
 
-- `src/components/landing/LandingPage.tsx`: the landing page (header, hero, 13 sections, state for views, tabs, FAQ, carousel and dropdowns).
-- `src/components/landing/PhoneMocks.tsx`: decorative HTML phone previews used by the hero stage, section panels, carousel and shop steps (no screenshots, no external images).
-- `src/components/MobileShell.tsx`: when `hydrated && !unlocked && pathname === '/'`, renders `<LandingPage />` full-width (outside the 430px phone column). Everything else is unchanged.
-- `src/components/PasskeyGate.tsx`: new optional props `startStep` (`'welcome' | 'onboard'`), `startIntent` (`'create' | 'legacy'`) and `onBackToWelcome`. Defaults keep the previous behaviour, so the compact gate on other locked routes is unchanged. `onBackToWelcome` makes the onboard **Back** button return to the landing.
-- `src/app/globals.css`: `landing-float`, `landing-float-slow`, `landing-twinkle` keyframes (all disabled under `prefers-reduced-motion`).
+Local production build (`npm run build`, `next start`) checked in headless Chromium at desktop 1440x900 and mobile 390x844 with a throwaway local script (not committed): 62 assertions passed across landing copy, film section, FAQ, developer tabs, the Try the demo flow, recovery restore and mobile layout. Highlights:
 
-## Honesty rules kept
+- Hero pill says "Testnet build" / "Hosted demo runs in Interactive Sandbox"; the old "Kivo settles on Fiber Testnet" string is gone; film link and poster load (poster 1920px wide).
+- Headings: "Your device, your passkey, your rules." present; "Only you can move your money." and "Limits that hold" absent; "Rules checked before dispatch" present.
+- Developer Charge tab contains the real full hash, `latencyMs: 205`, `recipientMode`, and no `"rules"` in the request; Receive and Status tabs no longer show the old fake hash.
+- Demo flow with no passkey: Try the demo opens the seeded wallet; server session is `liveAuthorized: false`; Spend $1.50 settles in Interactive Sandbox and receipt modal says Interactive Sandbox (not Live); server session moves spent 1.50 -> 3.00 and balance 45 -> 43.5; $12.00 is refused with the $10.00 per-tap rule and the session is unchanged; Freeze key syncs `frozen: true` to the session and blocks the next spend with $0.00 moved.
+- Recovery: fresh onboarding shows 12 words, downloads an encrypted backup; `/restore` rejects a different valid phrase, previews Amara + $25.00 + "Ready to restore" for the right phrase and file; restoring keeps the same address, balance and Sam key, and the restored wallet opens its own server session.
+- Mobile 390px: no horizontal overflow, H1 44px, pill and film link visible, film poster loads, menu jumps to `#keys`, Try the demo opens Home.
+- Zero console or page errors after filtering expected 403 refusal resource logs; zero em dashes in rendered copy.
 
-- No claim that unbuilt features are live: API keys, webhooks, machine payments, cross-device sync, cash out, real card issuing and licensed payouts are explicitly roadmap or coming soon.
-- Live Fiber wording is tied to the local two-node testnet; the hosted Vercel link is described as **Interactive Sandbox** in the settlement tile, FAQ and footer.
-- Test Dollars are always named as demo USD units with no real value; the footer repeats “not a bank”.
-- **No em dashes** in any landing copy, source, docs or tests (checked by `landing-test.mjs` and the repo sweep).
+The committed automated suite is Vitest (`npm test`: 240 tests in 9 files; see `src/lib/__tests__/` and `src/app/api/__tests__/`). The browser script used for this audit lived outside the repo and is not a committed Playwright suite.
 
-## Accessibility & mobile
+## Files
 
-- Semantic `header`, `nav[aria-label="Landing sections"]`, `main`, `section[id]`, `footer`; one `h1`, `h2` per section, `h3` for cards/steps/FAQ questions are buttons with `aria-expanded`.
-- Tabs use `role="tablist"` / `role="tab"` / `aria-selected`; the nav dropdown buttons expose `aria-expanded` / `aria-haspopup` and close on Escape; the mobile menu button exposes `aria-expanded` and `aria-label`.
-- Every decorative coin, card, mascot and phone preview is `aria-hidden`; all real controls are native buttons, links or tabs with visible `focus-visible` rings.
-- Contrast on the paper background: ink `#16130F` on `#F3EFE8`, burnt orange `#C2410C` for accent text, ink on butter `#FFC531` pills, cream on ink pills.
-- Mobile (390×844): no horizontal overflow (`scrollWidth === clientWidth`), 44px hero headline, hamburger sheet, art cluster above the fold, carousel snap scroll, stacked final CTA buttons.
-
-## Verification
-
-**Local live run (18 Dec 2026, `npm start` on port 3000, Fiber `mode: live`, `ChannelReady`):**
-
-- `landing-test.mjs` (50 assertions, 0 console errors): fresh desktop landing structure and brand colors, heading checks, live pill, honesty footer, no em dashes, no horizontal overflow; details tabs, developer code tabs, FAQ accordion, carousel arrows, nav dropdown + Escape + anchor jump; **Create my wallet → `#onboard-name` → Create with my passkey → Home**; **Back** returns to landing; lock on `/me` keeps the compact gate and unlocks with the passkey; locked `/` shows **Open my wallet** + **Log in** and unlocks with the passkey; unlocked `/` is the app Home; mobile 390×844 layout, menu open/jump/close, and **Try the demo** opening the seeded demo wallet in demo storage only.
-- Regression suites (all passed, 0 page errors): `onboarding-household-test`, `ui-test`, `fix-ui-test`, `address-test`, `money-test`, `corridor-test` (2 live Fiber sends), `ckb-test` (1 live Fiber send), `dollar-card-test`, `savings-test`, `shop-test`.
-- Production (Vercel, commit `6c72ea2`, deployment `kivo-78meuq3eq-kaelah-s-projects.vercel.app` aliased to https://kivo-ashen.vercel.app, Interactive Sandbox): `prod-landing-check.mjs` passed with 0 console errors (fresh landing copy and brand colors, tabs, code tabs, FAQ, carousel, nav dropdown + Escape, **Create my wallet** → onboard → **Back** → onboard → fresh `$0.00` wallet labelled **Interactive Sandbox**, lock on `/me` keeps the compact gate, locked `/` shows **Open my wallet** + **Log in** and unlocks with the passkey, mobile 390×844 landing + menu + **Try the demo** into demo-only storage). All other prod checks passed on the same deployment: `prod-onboarding-check`, `prod-money-check`, `prod-fix-check`, `prod-corridor-check`, `prod-ckb-check`, `prod-savings-check`, `prod-card-check`, `prod-shop-check`.
-- Prod evidence: [prod-landing-01-fresh-desktop.png](../shots/prod-landing-01-fresh-desktop.png), [prod-landing-02-onboard.png](../shots/prod-landing-02-onboard.png), [prod-landing-03-home-sandbox.png](../shots/prod-landing-03-home-sandbox.png), [prod-landing-04-locked-with-wallet.png](../shots/prod-landing-04-locked-with-wallet.png), [prod-landing-05-mobile-hero.png](../shots/prod-landing-05-mobile-hero.png), [prod-landing-06-mobile-menu.png](../shots/prod-landing-06-mobile-menu.png), [prod-landing-07-mobile-demo-home.png](../shots/prod-landing-07-mobile-demo-home.png).
-
-**Screenshots:**
-
-- Desktop: [desktop-hero.png](../shots/landing/desktop-hero.png), [desktop-full.png](../shots/landing/desktop-full.png), [desktop-keys.png](../shots/landing/desktop-keys.png), [desktop-pay.png](../shots/landing/desktop-pay.png), [desktop-more.png](../shots/landing/desktop-more.png), [desktop-details.png](../shots/landing/desktop-details.png), [desktop-security.png](../shots/landing/desktop-security.png), [desktop-business.png](../shots/landing/desktop-business.png), [desktop-developers.png](../shots/landing/desktop-developers.png), [desktop-faq.png](../shots/landing/desktop-faq.png), [desktop-start.png](../shots/landing/desktop-start.png), [desktop-footer.png](../shots/landing/desktop-footer.png)
-- Mobile 390×844: [mobile-hero.png](../shots/landing/mobile-hero.png), [mobile-full.png](../shots/landing/mobile-full.png), [mobile-menu.png](../shots/landing/mobile-menu.png), [mobile-keys.png](../shots/landing/mobile-keys.png), [mobile-more.png](../shots/landing/mobile-more.png), [mobile-details.png](../shots/landing/mobile-details.png), [mobile-business.png](../shots/landing/mobile-business.png), [mobile-developers.png](../shots/landing/mobile-developers.png), [mobile-start.png](../shots/landing/mobile-start.png)
-- Flows: [landing-test-01-fresh-desktop.png](../shots/landing-test-01-fresh-desktop.png), [landing-test-02-onboard.png](../shots/landing-test-02-onboard.png), [landing-test-04-locked-with-wallet.png](../shots/landing-test-04-locked-with-wallet.png), [landing-test-06-mobile-demo-home.png](../shots/landing-test-06-mobile-demo-home.png), plus the refreshed 430×932 welcome captures [ui-00-landing.png](../shots/ui-00-landing.png) and [household-01-welcome.png](../shots/household-01-welcome.png).
-
-## Reference captures
-
-Ren's page was captured on 18 Dec 2026 for layout reference only (`shots/ren/`, local and gitignored: not copied into the app or published).
+- `src/components/landing/LandingPage.tsx`: content arrays (`CODE_TABS`, `FAQS`, `SECURITY_POINTS`, `FILM_URL`, `FILM_RELEASE_URL`), hero, film section, sections, footer.
+- `src/components/landing/PhoneMocks.tsx`: phone mock-ups (hero activity labelled Sandbox; paid receipt mock labelled "Live Fiber Testnet · film").
+- `src/app/layout.tsx`: title, description, Open Graph and Twitter metadata (names Interactive Sandbox and Test Dollars only).
+- `public/demo-poster.webp`: poster shown in the film section (copied from `docs/media/demo-poster.webp`).
+- Evidence for the numbers: `evidence/claims.json`, `evidence/receipts/`, `evidence/live-runs.md`.

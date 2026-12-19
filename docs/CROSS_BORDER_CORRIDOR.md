@@ -12,6 +12,7 @@ Inspired by a remittance-style flow (sender thinks in USD/GBP/EUR/SGD, recipient
 > - **Reference rates (demo, indicative only):** 1 USD = ₦1,600 NGN · KSh 129.50 KES · Rp 16,200 IDR · €0.92 EUR · £0.79 GBP · S$1.34 SGD. They are fixed illustrative rates, not live market quotes.
 > - **The traditional-remittance comparison is illustrative**, not a live quote: it assumes a ~6% fee and 1–3 day delivery, and says so in the strip. Fiber’s actual routing fee is returned by the node on settlement and shown on the receipt (`$0.00 (measured)` on the test channel).
 > - **Not built:** real fiat on/off-ramps, FX conversion, cash-out to local banks/mobile money (see [RECEIVE_AND_CASHOUT.md](RECEIVE_AND_CASHOUT.md) for the Demo-mode roadmap), or sending to an external exchange. Saved bank / mobile money numbers are kept on the contact for the coming payout rail, **no bank or mobile money transfer is dispatched**; receipts only keep the last 4 digits and say “payout rail coming soon”.
+> - **Single configured recipient node in live mode:** every live-mode payment settles to the single configured recipient node (`FIBER_RECIPIENT_RPC_URL`, here `kivo-recipient`). The saved contact or typed payee is a policy label and invoice description, not a routed destination. Multi-payee routing is roadmap. Settled API responses state `recipientMode: "single_configured_demo_node"`.
 
 ## Flow 1, Sending money cross-border (sender → recipient abroad)
 
@@ -31,7 +32,7 @@ Inspired by a remittance-style flow (sender thinks in USD/GBP/EUR/SGD, recipient
      - **Fiber Network**, `$0.00 fee · instant` · “Est. fee $0.00, the actual routing fee is returned by the node on settlement (shown on the receipt) · Est. arrival: instant off-chain channel.”
      - **Traditional remittance (~6%, illustrative)**, `~6% · 1–3 days` · e.g. `Would lose ≈ $1.50 and take 1–3 days, your contact would get ≈ ₦37,600 instead of ≈ ₦40,000.`
      - Footnote: “Traditional remittance is an illustrative estimate (~6% fee, 1–3 days), not a live quote. Rates shown are Kivo reference rates for display; nothing is converted.”
-4. **Confirm & rule check**, the passkey threshold (`rules.requirePasskeyAboveUsd`, default $25) is compared against the **USD settlement amount**, so `£20` (≈ $25.32) also triggers it. Above the threshold a passkey sheet opens: **“Confirm $30.00 to Ada”** + **“Ada receives ≈ ₦48,000 ($30.00 Test Dollars) at the Kivo reference rate.”** → **Confirm with Passkey** (WebAuthn virtual authenticator / real passkey) → `POST /api/fiber/pay` → live `new_invoice` + `send_payment` + `get_payment`, or the labelled sandbox.
+4. **Confirm & rule check**, the passkey threshold (`rules.requirePasskeyAboveUsd`, default $25) is compared against the **USD settlement amount**, so `£20` (≈ $25.32) also triggers it. Above the threshold a passkey sheet opens: **“Confirm $30.00 to Ada”** + **“Ada receives ≈ ₦48,000 ($30.00 Test Dollars) at the Kivo reference rate.”** → **Confirm with Passkey** (WebAuthn virtual authenticator / real passkey) → owner snapshot synced to `POST /api/wallet/session`, then intent-only `POST /api/fiber/pay` (`amountUsd`, `payee`, `memo`) → live `new_invoice` on the single configured recipient node + `send_payment` + `get_payment`, or the labelled sandbox when no node answers. Policy fields are never sent in the pay body; the server enforces them from the sealed session.
 5. **Dual-currency receipt**, on the settled receipt, right under the amount/title:
    - **Cross-border corridor** band with chip `USD → NGN`, **You send** `$30.00` → **Ada receives** `₦48,000`, then `≈ $30.00 Test Dollars · 1 USD = ₦1,600 · Shown at Kivo reference rate · Settles in Test Dollars over Fiber Testnet`.
    - Type **Cross-border send**; Payee `Ada`; Mode **Live Fiber Testnet** (or **Interactive Sandbox**); Settlement = measured latency; Routing fee `$0.00 (measured)`; real Fiber payment hash + Copy; **Done**.
@@ -145,6 +146,8 @@ export interface CorridorTransfer {
 
 ## Verification
 
+> Browser checks recorded in this section were local development runs driven by throwaway Playwright scripts that are not committed to this repository; the committed automated suite is Vitest (`npm test`, 240 tests in 9 files). Screenshots from those runs are not committed either; images used in docs live under `docs/media/`.
+
 Playwright (`corridor-test.mjs`, local live-mode app with both `fnn` nodes; fresh owner wallet, USD display), **all 11 sections passed, zero page/console errors, exactly 2 live `/api/fiber/pay` calls**:
 
 1. Fresh owner wallet funded with **$100** Test Dollars; ledger asserts **zero saved contacts** (no demo seed in real wallets).
@@ -160,7 +163,5 @@ Playwright (`corridor-test.mjs`, local live-mode app with both `fnn` nodes; fres
 11. Demo wallet (`Try the demo`): Pay → Send shows the **4 seeded demo contacts** (Sam, Ada, Budi, Wanjiku) with masked payout details for Ada; Manage says “Demo wallet · sample contacts seeded for the tour”; real storage stays untouched (`kivo.wallet.v3` null) and the demo ledger holds 4 contacts.
 
 In the passing run the live channel moved **40 CKB**: owner local **205.65 → 165.65 CKB**, remote **194.35 → 234.35 CKB**. After later regression runs (light UI redesign pass, then the CKB & Fiber channel pass: corridor 40 CKB + money 0.5 CKB + household 4.5 CKB + a $1 CKB send) the channel reads **owner local 69.65 CKB / remote 330.35 CKB**.
-
-Screenshots: `shots/corridor-00-home-no-contacts.png`, `corridor-01-contact-form.png`, `corridor-01b-send-contact-saved.png`, `corridor-01c-send-budi-idr.png`, `corridor-01d-contacts-manage.png`, `corridor-02-send-quote-25.png`, `corridor-03-send-uk-kenya.png`, `corridor-04-send-sg-indonesia.png`, `corridor-06-passkey-confirm.png`, `corridor-07-receipt.png`, `corridor-08-activity-receipt.png`, `corridor-10-receive-code-local.png`, `corridor-11-request-sheet.png`, `corridor-12-request-receipt.png`, `corridor-13-demo-seeded-contacts.png`.
 
 Production (`prod-corridor-check.mjs`, hosted Vercel = Interactive Sandbox): fresh real wallet shows the empty saved-contacts state; saves **Ada** (GTBank `0123456789`, NGN, Lagos) via the Add contact sheet → contact + payout details on file → `$25 ≈ ₦40,000` with the footnote ending “Simulated in Interactive Sandbox”; chips flip live (`KSh4,099`, `Rp302,292`); passkey-confirmed `$30 → ₦48,000` sandbox send → corridor receipt with **Payout details** row, **Interactive Sandbox** mode + simulated footnote; local-currency request `₦16,000` → `≈ $10.00` link → sender sheet → `$10.00` sandbox receipt; no page errors, zero live Fiber calls.

@@ -4,11 +4,13 @@ A four-minute product film for the CKBoost Fiber Network hackathon: part spec ad
 
 | File | What it is |
 |---|---|
-| [demo/kivo-demo.mp4](../demo/kivo-demo.mp4) | The final film: 4:15 (255.5 s), 1920×1080, 25 fps, H.264 + AAC stereo, 60 MiB |
-| [demo/kivo-demo.srt](../demo/kivo-demo.srt) | Sidecar captions (also burned into the film on a soft pill) |
-| [demo/kivo-demo-poster.png](../demo/kivo-demo-poster.png) | End-card poster: “Give out a key, not your wallet. · kivo-ashen.vercel.app” |
-| [demo/kivo-demo-storyboard.jpg](../demo/kivo-demo-storyboard.jpg) | One-sheet storyboard (every 6 seconds) |
-| [demo/kivo-demo-voiceover.mp3](../demo/kivo-demo-voiceover.mp3) | Voiceover-only track for reuse or re-edits |
+| [kivo-demo.mp4](https://github.com/kaelah971/kivo/releases/download/demo-v2/kivo-demo.mp4) | The final film (GitHub Release asset): 4:15 (255.5 s), 1920×1080, 25 fps, H.264 + AAC stereo, 60 MiB |
+| [kivo-demo.srt](https://github.com/kaelah971/kivo/releases/download/demo-v2/kivo-demo.srt) (also [local copy](../demo/kivo-demo.srt)) | Sidecar captions (also burned into the film on a soft pill) |
+| [kivo-demo-poster.png](../demo/kivo-demo-poster.png) | End-card poster: “Give out a key, not your wallet. · kivo-ashen.vercel.app” |
+| [kivo-demo-storyboard.jpg](../demo/kivo-demo-storyboard.jpg) | One-sheet storyboard (every 6 seconds) |
+| [kivo-demo-voiceover.mp3](https://github.com/kaelah971/kivo/releases/download/demo-v2/kivo-demo-voiceover.mp3) | Voiceover-only track for reuse or re-edits (Release asset) |
+
+> **Audit note (19 December 2026).** The film was recorded before the post-audit copy and security pass and is kept as recorded. What changed after it: the landing hero no longer says "Live · Kivo settles on Fiber Testnet" (it says "Testnet build · Hosted demo runs in Interactive Sandbox" with a link to the film); the landing security heading is now "Your device, your passkey, your rules." with an explicit threat-model line; the developer sample is intent-only with a real full live-run hash and `recipientMode`; and the live payment path now requires an owner-authorized session, with every live-mode payment settling to the single configured recipient node (the payee is a policy label, not a routed destination). The film's Trust line ("Only you can move your money") is a statement of product intent, not a claim about the hosted sandbox. Use the corrected wording from [POSITIONING.md](POSITIONING.md) in new copy.
 
 - **Voice:** calm American female narrator (ElevenLabs `eleven_multilingual_v2`, voice **Sarah**: mature, reassuring, confident), 39 beats, 587 words, 197.8 seconds of speech placed on a 255.5 second timeline.
 - **Music:** warm original bed synthesized for the film (86 BPM, felt-piano arpeggio, soft pad, light shaker and kick, sparse bells, sub drone under the Fiber scene), mixed 15.5 dB under the voice. No licensed music.
@@ -115,7 +117,7 @@ A four-minute product film for the CKBoost Fiber Network hackathon: part spec ad
 - **Recovery phrase & backup.** The onboarding screen shows the real generated 12-word BIP39 phrase and downloads the real AES-256-GCM encrypted backup file (`kivo-backup-amara.kivo.txt`, PBKDF2-SHA256 210,000 iterations). The Recovery chapter is a **real restore on a fresh browser** using that phrase and a backup file from a wallet holding $100.00, Sam’s allowance key and Claude’s agent key; the restored Home shows the same address and balance with a newly registered passkey. Honest limits are in [RECOVERY.md](RECOVERY.md): the phrase and file are both required, the backup is a snapshot, and the phrase lives in the device’s local wallet ledger so it can be re-opened in Me.
 - **Kivo Shop is a test shop.** Sales, terminal limits, stall link and the $12.50 withdrawal are simulated Test Dollar ledger movements labelled **Shop · test (simulated)** on the receipt; there is no merchant acquiring partner yet. Phone pairing binds a Family Allowance profile on this browser’s shared ledger (cross-device pairing is coming soon, as noted in the app). The film says “test shop” in the receipt and the rail card.
 - **Savings, Dollar Card and Shop** are shown as test-mode previews in the carousel; real card issuing, cash out and cross-device sync appear only as Roadmap / coming soon in the Trust scene.
-- **What was real in the recording:** every live receipt came from the local Fiber nodes. Hashes include `0xc4794581…0d9c72e` ($1.50, Sam’s key → Campus Cafe, 391 ms) and `0xddc61cda…f94fd3` ($30.00, Wallet → Ada, 346 ms). The Fiber scene re-read `/api/fiber/status` at render time: `Your side 179.65 CKB · Other side 220.35 CKB · In channel 400.00 CKB`, and the receipt card used the first recorded live receipt ($1.50, 391 ms).
+- **What was real in the recording:** every live receipt came from the local Fiber nodes, and every live payment settled to the single configured recipient node (`kivo-recipient`); payees are policy labels, not routed destinations. Hashes quoted in the film include `0xc4794581…0d9c72e` ($1.50, Sam’s key → Campus Cafe, 391 ms) and `0xddc61cda…f94fd3` ($30.00, Wallet → Ada, 346 ms). The Fiber scene re-read `/api/fiber/status` at render time: `Your side 179.65 CKB · Other side 220.35 CKB · In channel 400.00 CKB`, and the receipt card used the first recorded live receipt ($1.50, 391 ms). Full 64-hex hashes for the audit-quoted runs (including the $1.50 spend in 205 ms, `0xb3ff2c7b6aa81761e999c2f9011d0bea895fff2fbb408d469e25397a3b8eea3e`) are in [evidence/live-runs.md](../evidence/live-runs.md).
 
 ---
 
@@ -141,4 +143,4 @@ A four-minute product film for the CKBoost Fiber Network hackathon: part spec ad
 >
 > Kivo is the rules. Fiber is the settlement.
 >
-> 4-minute walkthrough: kivo-ashen.vercel.app (hosted demo runs in Interactive Sandbox; the film was recorded live on Kivo’s local two-node Fiber testnet; Shop is a test shop and Test Dollars are demo units with no real value).
+> 4-minute walkthrough: kivo-ashen.vercel.app (hosted demo runs in Interactive Sandbox; the film was recorded live on Kivo’s local two-node Fiber testnet; every live payment settles to the single configured recipient node; Shop is a test shop and Test Dollars are demo units with no real value).

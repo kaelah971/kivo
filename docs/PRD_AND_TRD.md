@@ -1,5 +1,7 @@
 # Kivo, Product & Technical Requirements Document (PRD + TRD)
 
+> **Status note (19 Dec 2026):** requirements document from the build sprint, kept for history. Current implementation notes that supersede anything below: the hosted demo runs in Interactive Sandbox; live Fiber runs on two local `fnn` v0.10.1 testnet nodes; `/api/fiber/pay` accepts intent only and reads policy state from the sealed `kivo_session` cookie; live dispatch requires an owner-authorized session; every live payment settles to the single configured recipient node (multi-payee routing is roadmap). See the README and `evidence/README.md` for verified claims.
+
 ## 1. Product Requirements (PRD)
 
 ### 1.1 Core User Flows & Acceptance Criteria
