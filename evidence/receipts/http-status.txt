@@ -1,0 +1,26 @@
+Kivo HTTP evidence: status
+Recorded (UTC): 2026-12-19T21:56:54.931Z
+Command: node scripts/http-evidence.mjs --check status
+Target: local production build (next start on a free local port; per-run secrets in memory); Fiber node URLs pointed at a closed local port
+Mode: Interactive Sandbox (local fnn nodes not reachable from this process)
+Runtime: Node v24.15.0 on win32
+
+GET /api/fiber/status -> HTTP 200
+{
+  "mode": "sandbox",
+  "checkedAt": "2026-12-19T21:56:54.927Z",
+  "owner": {
+    "reachable": false,
+    "error": "node_info could not reach http://127.0.0.1:9"
+  },
+  "recipient": {
+    "reachable": false,
+    "error": "node_info could not reach http://127.0.0.1:9"
+  },
+  "reason": "node_info could not reach http://127.0.0.1:9",
+  "endpoints": {
+    "owner": "http://127.0.0.1:9",
+    "recipient": "http://127.0.0.1:9"
+  }
+}
+PASS: status is clearly labelled Interactive Sandbox (mode=sandbox, nodes unreachable).

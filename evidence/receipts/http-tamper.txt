@@ -1,0 +1,18 @@
+Kivo HTTP evidence: tamper
+Recorded (UTC): 2026-12-19T21:56:55.836Z
+Command: node scripts/http-evidence.mjs --check tamper
+Target: local production build (next start on a free local port; per-run secrets in memory); Fiber node URLs pointed at a closed local port
+Mode: Interactive Sandbox (local fnn nodes not reachable from this process)
+Runtime: Node v24.15.0 on win32
+
+Step 1: honest over-cap request -> HTTP 403 {"status":"refused","reason":"Blocked: Exceeds Sam (Uni Brother)'s $10.00 max per tap.","ruleTriggered":"KEY_TAP_LIMIT"}
+Step 2: tampered body (adds key.maxPerTapUsd=1000, rules.globalMaxPerTapUsd=1000, ownerBalanceUsd=100000) -> HTTP 400
+{
+  "error": "Policy state is server-side. Send only intent fields: amountUsd, payee, memo and optional keyId.",
+  "code": "POLICY_STATE_NOT_ACCEPTED",
+  "field": "key"
+}
+Step 3: same honest over-cap request again -> HTTP 403 {"status":"refused","reason":"Blocked: Exceeds Sam (Uni Brother)'s $10.00 max per tap.","ruleTriggered":"KEY_TAP_LIMIT"}
+Session after attempts: {"balanceUsd":45,"spent":1.5}
+Step 4: body with expiresAt "not-a-date" -> HTTP 400 {"error":"Policy state is server-side. Send only intent fields: amountUsd, payee, memo and optional keyId.","code":"POLICY_STATE_NOT_ACCEPTED","field":"expiresAt"}
+PASS: tampered policy snapshot is rejected with 400 POLICY_STATE_NOT_ACCEPTED; the refusal still holds; $0.00 moved.

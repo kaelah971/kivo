@@ -1,0 +1,21 @@
+Kivo HTTP evidence: in-cap
+Recorded (UTC): 2026-12-19T21:56:55.797Z
+Command: node scripts/http-evidence.mjs --check in-cap
+Target: local production build (next start on a free local port; per-run secrets in memory); Fiber node URLs pointed at a closed local port
+Mode: Interactive Sandbox (local fnn nodes not reachable from this process)
+Runtime: Node v24.15.0 on win32
+
+Session before: {"balanceUsd":45,"spent":1.5}
+POST /api/fiber/pay body: {"amountUsd":1.5,"payee":"Campus Cafe","memo":"Lunch","keyId":"key_sam"}
+-> HTTP 200
+{
+  "status": "settled",
+  "mode": "sandbox",
+  "paymentHash": "0xd99599c9ed98d6aaec0a274dcba31241a6ba26f1c5475b70b6e61f45c67e2aaf",
+  "latencyMs": 809,
+  "routingFeeUsd": 0,
+  "recipientMode": "single_configured_demo_node"
+}
+Response Set-Cookie re-seals the session: HttpOnly; SameSite=Lax; Path=/; Secure; Max-Age=43200
+Session after: {"balanceUsd":43.5,"spent":3}
+PASS: $1.50 in-cap spend settles in labelled Interactive Sandbox and server-side spent total (1.50 -> 3.00) and balance (45.00 -> 43.50) update.

@@ -1,0 +1,48 @@
+Kivo HTTP evidence: session
+Recorded (UTC): 2026-12-19T21:56:54.946Z
+Command: node scripts/http-evidence.mjs --check session
+Target: local production build (next start on a free local port; per-run secrets in memory); Fiber node URLs pointed at a closed local port
+Mode: Interactive Sandbox (local fnn nodes not reachable from this process)
+Runtime: Node v24.15.0 on win32
+
+POST /api/wallet/session -> HTTP 200
+{
+  "ok": true,
+  "session": {
+    "walletId": "wallet_audit_evidence_0001",
+    "ownerName": "Kivo evidence wallet",
+    "balanceUsd": 45,
+    "rules": {
+      "globalMaxPerTapUsd": 50,
+      "defaultWeeklyAllowanceUsd": 30,
+      "requirePasskeyAboveUsd": 25,
+      "panicFreezeAll": false,
+      "restrictToAllowlist": true,
+      "allowedPayees": [
+        "Campus Cafe",
+        "Mia's Bakery",
+        "Transit",
+        "Bookshop"
+      ]
+    },
+    "keys": [
+      {
+        "id": "key_sam",
+        "kind": "allowance",
+        "label": "Sam (Uni Brother)",
+        "period": "weekly",
+        "periodLimitUsd": 30,
+        "spentInPeriodUsd": 1.5,
+        "maxPerTapUsd": 10,
+        "expiresAt": "2027-12-31T23:59:59.000Z",
+        "frozen": false,
+        "keyFingerprint": "kivo_key_evidence01",
+        "createdAt": "2026-12-15T00:00:00.000Z"
+      }
+    ],
+    "liveAuthorized": false,
+    "expiresAt": "2026-12-20T09:56:54.000Z"
+  }
+}
+Set-Cookie: kivo_session=<sealed>; flags: HttpOnly; SameSite=Lax; Path=/; Secure; Max-Age=43200
+PASS: opaque HttpOnly session issued; sandbox-only (liveAuthorized=false).

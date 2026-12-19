@@ -1,0 +1,13 @@
+﻿
+> kivo@0.1.0 test
+> vitest run
+
+
+ RUN  v5.1.2 C:/dev/kivo
+
+
+ Test Files  9 passed (9)
+      Tests  240 passed (240)
+   Start at  22:56:10
+   Duration  1.59s (tests 37%, import 36%, transform 25%, worker 2%)
+

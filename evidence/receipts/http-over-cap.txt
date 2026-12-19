@@ -1,0 +1,16 @@
+Kivo HTTP evidence: over-cap
+Recorded (UTC): 2026-12-19T21:56:55.814Z
+Command: node scripts/http-evidence.mjs --check over-cap
+Target: local production build (next start on a free local port; per-run secrets in memory); Fiber node URLs pointed at a closed local port
+Mode: Interactive Sandbox (local fnn nodes not reachable from this process)
+Runtime: Node v24.15.0 on win32
+
+POST /api/fiber/pay body: {"amountUsd":12,"payee":"Sneaker Store","keyId":"key_sam"} (key cap $10.00 per tap)
+-> HTTP 403
+{
+  "status": "refused",
+  "reason": "Blocked: Exceeds Sam (Uni Brother)'s $10.00 max per tap.",
+  "ruleTriggered": "KEY_TAP_LIMIT"
+}
+Session after refusal: {"balanceUsd":45,"spent":1.5}
+PASS: $12.00 spend on a $10.00 per-tap key is refused with 403 KEY_TAP_LIMIT; $0.00 moved and the session is unchanged.

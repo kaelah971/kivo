@@ -1,0 +1,52 @@
+{
+  "claims": [
+    {
+      "id": "C1",
+      "claim": "Kivo's payment API refuses a $12.00 spend on a $10.00 per-tap key with HTTP 403 KEY_TAP_LIMIT and moves $0.00 (local production build, Interactive Sandbox).",
+      "value": "403 KEY_TAP_LIMIT on $12.00 vs $10.00 cap",
+      "kind": "measured",
+      "receipt": "evidence/receipts/http-over-cap.txt",
+      "command": "node scripts/http-evidence.mjs --check over-cap"
+    },
+    {
+      "id": "C2",
+      "claim": "Kivo's payment API settles the in-cap $1.50 spend in labelled Interactive Sandbox mode and updates the server-side spent total ($1.50 to $3.00) and balance ($45.00 to $43.50).",
+      "value": "$1.50 settled; spent $1.50 -> $3.00",
+      "kind": "measured",
+      "receipt": "evidence/receipts/http-in-cap.txt",
+      "command": "node scripts/http-evidence.mjs --check in-cap"
+    },
+    {
+      "id": "C3",
+      "claim": "Tampered policy fields in a payment body (key, rules, ownerBalanceUsd) are rejected with HTTP 400 POLICY_STATE_NOT_ACCEPTED and cannot turn a refusal into a settlement.",
+      "value": "400 POLICY_STATE_NOT_ACCEPTED",
+      "kind": "measured",
+      "receipt": "evidence/receipts/http-tamper.txt",
+      "command": "node scripts/http-evidence.mjs --check tamper"
+    },
+    {
+      "id": "C4",
+      "claim": "Committed Vitest suite passes: policy, session crypto, snapshot validation, rate limiter, recovery backup crypto and API route tests (including mocked-fetch Fiber RPC).",
+      "value": "240 tests in 9 files",
+      "kind": "measured",
+      "receipt": "evidence/receipts/npm-test.txt",
+      "command": "npm test"
+    },
+    {
+      "id": "C5",
+      "claim": "Recorded local two-node Fiber Testnet run: $1.50 allowance spend settled in 205 ms with $0.00 measured routing fee and payment hash 0xb3ff2c7b6aa81761e999c2f9011d0bea895fff2fbb408d469e25397a3b8eea3e (not hosted; the hosted demo is Interactive Sandbox).",
+      "value": "205 ms, $0.00 measured fee, hash 0xb3ff2c7b6aa81761e999c2f9011d0bea895fff2fbb408d469e25397a3b8eea3e",
+      "kind": "testnet",
+      "receipt": "evidence/live-runs.md",
+      "command": "python scripts/check_recorded_evidence.py --live-runs"
+    },
+    {
+      "id": "C6",
+      "claim": "Owner reports a small group of real testnet users (exact count and dates pending; testnet only, no real funds).",
+      "value": "A small group of real testnet users (owner-reported; exact count pending)",
+      "kind": "testnet",
+      "receipt": "evidence/testnet-pilot.md",
+      "command": "python scripts/check_recorded_evidence.py --testnet-pilot"
+    }
+  ]
+}
