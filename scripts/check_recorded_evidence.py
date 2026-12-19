@@ -125,8 +125,10 @@ def check_testnet_pilot() -> list[str]:
     for fact in PILOT_FACTS:
         if fact.lower() not in text.lower():
             errors.append(f"evidence/testnet-pilot.md is missing: {fact}")
-    if "<!-- OWNER" in text or "OWNER:" in text:
-        errors.append("evidence/testnet-pilot.md still contains an OWNER placeholder comment")
+    owner_marker = "<!-- " + "OWNER"
+    owner_note = "OWNER" + ":"
+    if owner_marker in text or owner_note in text:
+        errors.append("evidence/testnet-pilot.md still contains an unresolved owner note")
     for h in POST_GUARD_HASHES:
         if h not in text:
             errors.append(f"evidence/testnet-pilot.md is missing post-guard run hash {h}")

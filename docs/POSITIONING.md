@@ -1,6 +1,6 @@
 # Kivo: positioning, messaging and film alignment
 
-_Last updated: 19 December 2026 (post-audit copy pass). This file replaces the old 2.5-minute script and "Simulate Sam's spend" copy._
+_Last updated: 19 December 2026 (post-audit copy pass). This file replaces the earlier short demo script and outdated walkthrough copy._
 
 ## Positioning statement
 
