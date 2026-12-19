@@ -18,12 +18,19 @@ next-env.d.ts
 # local reference captures of renpay.app (layout reference only, not published)
 /shots/ren/
 
-# misc
-.DS_Store
-*.pem
+# test outputs and local logs
+/coverage/
+/test-results/
+/playwright-report/
+/.vitest/
+cookies.txt
 *.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+
+# misc
+.DS_Store
+*.pem
 .vercel
 *.tsbuildinfo
