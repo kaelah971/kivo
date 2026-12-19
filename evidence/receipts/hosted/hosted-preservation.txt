@@ -1,10 +1,10 @@
 Kivo hosted production evidence: preservation
-Recorded (UTC): 2026-12-19T22:52:08.235Z
+Recorded (UTC): 2026-12-19T23:08:30.976Z
 Command: node scripts/hosted-evidence.mjs --check preservation
 Target: https://kivo-ashen.vercel.app (deployed Vercel production alias; real HTTP from this machine)
 Runtime: Node v24.15.0 on win32
 
-Settled $1.50: HTTP 200 {"status":"settled","mode":"sandbox","paymentHash":"0xa63b5d2c13ae3976b2153a000f068359035ac401695282d8848fd0c613d0ae1b","latencyMs":577,"routingFeeUsd":0,"recipientMode":"single_configured_demo_node"}
+Settled $1.50: HTTP 200 {"status":"settled","mode":"sandbox","paymentHash":"0xb2f1a6b3792d4567bd4e49d6c81601687954953cbb90120dff049ddf5b6786ae","latencyMs":793,"routingFeeUsd":0,"recipientMode":"single_configured_demo_node"}
 Session after spend: {"walletId":"wallet_hosted_evidence_0001","spentInPeriodUsd":3,"balanceUsd":43.5}
 POST https://kivo-ashen.vercel.app/api/wallet/session for same wallet with client spentInPeriodUsd 0 and balanceUsd 45 -> HTTP 200
 {
@@ -14,7 +14,7 @@ POST https://kivo-ashen.vercel.app/api/wallet/session for same wallet with clien
     "ownerName": "Hosted evidence wallet",
     "balanceUsd": 45,
     "liveAuthorized": false,
-    "expiresAt": "2026-12-20T10:52:08.000Z",
+    "expiresAt": "2026-12-20T11:08:30.000Z",
     "rules": {
       "globalMaxPerTapUsd": 50,
       "defaultWeeklyAllowanceUsd": 30,

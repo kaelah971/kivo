@@ -1,7 +1,7 @@
 Kivo hosted browser check
-Recorded (UTC): 2026-12-19T22:52:58.232Z
+Recorded (UTC): 2026-12-19T23:11:07.688Z
 Target: https://kivo-ashen.vercel.app
-Playwright Chromium: 159.0.8154.6
+Playwright Chromium: 159.0.8154.59
 
 ok - hosted H1 is Give out a key, not your wallet.
 ok - desktop H1 is 104px
@@ -33,10 +33,10 @@ release probe: [{"url":"https://github.com/kaelah971/kivo/releases/download/demo
 ok - Try the demo needs no passkey and stays in demo storage only
 ok - Try the demo leaves the landing and opens the demo wallet Home
 shot screenshots/hosted-desktop-demo-home.jpg
-session before: {"status":200,"walletId":"0x030c241acd556241b0bde3387e418d785b8ed70159c2ad95033ca0aa2a86d5ac44","balanceUsd":45,"liveAuthorized":false,"spentInPeriodUsd":1.5,"frozen":false}
+session before: {"status":200,"walletId":"0x03642711bb9ae7f1c3af5591f7878c90f9b81975aa9664cb37a226d2902d3cd8c8","balanceUsd":45,"liveAuthorized":false,"spentInPeriodUsd":1.5,"frozen":false}
 ok - hosted demo opens a sandbox-only server session (liveAuthorized=false)
 ok - hosted server session holds the snapshot (balance $45.00, Sam key spent $1.50)
-pay $1.50 response: {"url":"https://kivo-ashen.vercel.app/api/fiber/pay","status":200,"requestMethod":"POST","body":{"status":"settled","mode":"sandbox","paymentHash":"0x99b6f899ace93dad971292ecbec0137bfe2dc332e322dd03296d13f92c5a0a0c","latencyMs":782,"routingFeeUsd":0,"recipientMode":"single_configured_demo_node"}}
+pay $1.50 response: {"url":"https://kivo-ashen.vercel.app/api/fiber/pay","status":200,"requestMethod":"POST","body":{"status":"settled","mode":"sandbox","paymentHash":"0x391911f572c18eb59cc87d27570a3601ff658b4cac569d46b813e324aac2e8b9","latencyMs":860,"routingFeeUsd":0,"recipientMode":"single_configured_demo_node"}}
 ok - hosted $1.50 pay returns 200 settled in sandbox mode
 ok - hosted $1.50 response includes recipientMode single_configured_demo_node
 ok - hosted $1.50 response has a 64-hex sandbox payment hash
@@ -44,18 +44,18 @@ ok - hosted $1.50 response has measured latency and zero fee
 ok - receipt modal labels the hosted settlement Interactive Sandbox
 ok - receipt modal does not claim Live Fiber Testnet
 shot screenshots/hosted-desktop-demo-receipt.jpg
-session after $1.50: {"status":200,"walletId":"0x030c241acd556241b0bde3387e418d785b8ed70159c2ad95033ca0aa2a86d5ac44","balanceUsd":43.5,"liveAuthorized":false,"spentInPeriodUsd":3,"frozen":false}
+session after $1.50: {"status":200,"walletId":"0x03642711bb9ae7f1c3af5591f7878c90f9b81975aa9664cb37a226d2902d3cd8c8","balanceUsd":43.5,"liveAuthorized":false,"spentInPeriodUsd":3,"frozen":false}
 ok - server session spent moves 1.50 -> 3.00 and balance 45.00 -> 43.50
 pay $12.00 response: {"url":"https://kivo-ashen.vercel.app/api/fiber/pay","status":403,"requestMethod":"POST","body":{"status":"refused","reason":"Blocked: Exceeds Sam (Uni Brother)'s $10.00 max per tap.","ruleTriggered":"KEY_TAP_LIMIT"}}
 ok - hosted $12.00 spend on a $10.00 per-tap key is refused with 403 KEY_TAP_LIMIT
-session after $12 refusal: {"status":200,"walletId":"0x030c241acd556241b0bde3387e418d785b8ed70159c2ad95033ca0aa2a86d5ac44","balanceUsd":43.5,"liveAuthorized":false,"spentInPeriodUsd":3,"frozen":false}
+session after $12 refusal: {"status":200,"walletId":"0x03642711bb9ae7f1c3af5591f7878c90f9b81975aa9664cb37a226d2902d3cd8c8","balanceUsd":43.5,"liveAuthorized":false,"spentInPeriodUsd":3,"frozen":false}
 ok - $12.00 refusal leaves spent 3.00 and balance 43.50 unchanged
 shot screenshots/hosted-desktop-demo-refused.jpg
-session after freeze toggle: {"status":200,"walletId":"0x030c241acd556241b0bde3387e418d785b8ed70159c2ad95033ca0aa2a86d5ac44","balanceUsd":43.5,"liveAuthorized":false,"spentInPeriodUsd":3,"frozen":true}
+session after freeze toggle: {"status":200,"walletId":"0x03642711bb9ae7f1c3af5591f7878c90f9b81975aa9664cb37a226d2902d3cd8c8","balanceUsd":43.5,"liveAuthorized":false,"spentInPeriodUsd":3,"frozen":true}
 ok - Freeze switch syncs frozen=true to the sealed hosted server session
 frozen pay response: {"url":"https://kivo-ashen.vercel.app/api/fiber/pay","status":403,"requestMethod":"POST","body":{"status":"refused","reason":"Blocked: Sam (Uni Brother)'s key is frozen.","ruleTriggered":"KEY_FROZEN"}}
 ok - frozen key spend is refused with 403 KEY_FROZEN
-session after frozen refusal: {"status":200,"walletId":"0x030c241acd556241b0bde3387e418d785b8ed70159c2ad95033ca0aa2a86d5ac44","balanceUsd":43.5,"liveAuthorized":false,"spentInPeriodUsd":3,"frozen":true}
+session after frozen refusal: {"status":200,"walletId":"0x03642711bb9ae7f1c3af5591f7878c90f9b81975aa9664cb37a226d2902d3cd8c8","balanceUsd":43.5,"liveAuthorized":false,"spentInPeriodUsd":3,"frozen":true}
 ok - frozen refusal leaves spent 3.00 and balance 43.50 unchanged
 shot screenshots/hosted-desktop-demo-frozen.jpg
 ok - mobile 390px: no horizontal overflow
@@ -90,8 +90,8 @@ HTTP /api/fiber/pay responses captured in this browser session:
     "body": {
       "status": "settled",
       "mode": "sandbox",
-      "paymentHash": "0x99b6f899ace93dad971292ecbec0137bfe2dc332e322dd03296d13f92c5a0a0c",
-      "latencyMs": 782,
+      "paymentHash": "0x391911f572c18eb59cc87d27570a3601ff658b4cac569d46b813e324aac2e8b9",
+      "latencyMs": 860,
       "routingFeeUsd": 0,
       "recipientMode": "single_configured_demo_node"
     }
@@ -118,7 +118,10 @@ HTTP /api/fiber/pay responses captured in this browser session:
   }
 ]
 
-console/page errors (after filtering expected 403 network logs): []
+expected pre-session 401 probes (ignored in console filter): [{"context":"desktop","atUtc":"2026-12-19T23:11:15.777Z","method":"GET","url":"<hosted>/api/wallet/session"}]
+ok - the only HTTP 401 responses were expected GET /api/wallet/session probes before the sandbox session cookie existed
+
+console/page errors (after filtering expected 403 refusals and the pre-session 401 probe): []
 ok - no console or page errors across desktop/mobile hosted flows
 
-HOSTED BROWSER CHECK PASSED (60 assertions)
+HOSTED BROWSER CHECK PASSED (61 assertions)

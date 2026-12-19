@@ -1,11 +1,11 @@
 Kivo hosted production evidence: landing
-Recorded (UTC): 2026-12-19T22:52:00.168Z
+Recorded (UTC): 2026-12-19T23:08:21.489Z
 Command: node scripts/hosted-evidence.mjs --check landing
 Target: https://kivo-ashen.vercel.app (deployed Vercel production alias; real HTTP from this machine)
 Runtime: Node v24.15.0 on win32
 
 GET https://kivo-ashen.vercel.app/ -> HTTP 200
-Response headers: {"content-type":"text/html; charset=utf-8","cache-control":"public, max-age=0, must-revalidate","server":"Vercel","x-vercel-id":"lhr1::pp6n8-1797720720082-c1e262300dc2","x-matched-path":"/"}
+Response headers: {"content-type":"text/html; charset=utf-8","cache-control":"public, max-age=0, must-revalidate","server":"Vercel","x-vercel-id":"lhr1::tvkfz-1797721700980-c72e6d01e018","x-matched-path":"/"}
 <title>: Kivo: give out a key, not your wallet
 meta description: Kivo is a passkey-secured family allowance wallet built for Fiber Network testnet. Issue capped, freezeable spending keys instead of handing over your wallet. The hosted demo runs in Interactive Sandbox; the 4:15 film shows a live run on two local Fiber Testnet nodes. Test Dollars only, no real money.
 meta og:description: Kivo is a passkey-secured family allowance wallet built for Fiber Network testnet. Issue capped, freezeable spending keys instead of handing over your wallet. The hosted demo runs in Interactive Sandbox; the 4:15 film shows a live run on two local Fiber Testnet nodes. Test Dollars only, no real money.

@@ -251,9 +251,14 @@ def check_hosted_receipts() -> list[str]:
         if not (HOSTED_DIR / f"hosted-{name}.txt").is_file():
             errors.append(f"missing hosted-{name}.txt receipt")
     playwright = read_text(HOSTED_DIR / "hosted-playwright.txt")
-    if "HOSTED BROWSER CHECK PASSED (60 assertions)" not in playwright:
-        errors.append("hosted-playwright.txt does not show 60 passing assertions")
-    for fact in ("0x99b6f899", "mode", "sandbox", "KEY_TAP_LIMIT", "KEY_FROZEN"):
+    if "HOSTED BROWSER CHECK PASSED (61 assertions)" not in playwright:
+        errors.append("hosted-playwright.txt does not show 61 passing assertions")
+    import re as _re
+    if not _re.search(r"0x[0-9a-f]{64}", playwright):
+        errors.append("hosted-playwright.txt is missing a captured 64-hex sandbox payment hash")
+    if '"recipientMode": "single_configured_demo_node"' not in playwright:
+        errors.append("hosted-playwright.txt is missing recipientMode in the captured pay response")
+    for fact in ("\"mode\": \"sandbox\"", "KEY_TAP_LIMIT", "KEY_FROZEN"):
         if fact not in playwright:
             errors.append(f"hosted-playwright.txt is missing expected captured fact: {fact}")
     claims = load_claims()

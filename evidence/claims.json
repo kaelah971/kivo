@@ -2,7 +2,7 @@
   "claims": [
     {
       "id": "C1",
-      "claim": "Kivo's payment API refuses a $12.00 spend on a $10.00 per-tap key with HTTP 403 KEY_TAP_LIMIT and moves $0.00 (local production build, Interactive Sandbox).",
+      "claim": "Kivo's payment API refuses a $12.00 spend on a $10.00 per-tap key with HTTP 403 KEY_TAP_LIMIT and moves $0.00 (local production build).",
       "value": "403 KEY_TAP_LIMIT on $12.00 vs $10.00 cap",
       "kind": "measured",
       "receipt": "evidence/receipts/http-over-cap.txt",
@@ -10,7 +10,7 @@
     },
     {
       "id": "C2",
-      "claim": "Kivo's payment API settles the in-cap $1.50 spend in labelled Interactive Sandbox mode and updates the server-side spent total ($1.50 to $3.00) and balance ($45.00 to $43.50).",
+      "claim": "Kivo's payment API settles the $1.50 in-cap spend in Interactive Sandbox and updates server spent 1.50 -> 3.00 and balance 45.00 -> 43.50.",
       "value": "$1.50 settled; spent $1.50 -> $3.00",
       "kind": "measured",
       "receipt": "evidence/receipts/http-in-cap.txt",
@@ -18,7 +18,7 @@
     },
     {
       "id": "C3",
-      "claim": "Tampered policy fields in a payment body (key, rules, ownerBalanceUsd) are rejected with HTTP 400 POLICY_STATE_NOT_ACCEPTED and cannot turn a refusal into a settlement.",
+      "claim": "Tampered policy fields in a payment body (key, rules, ownerBalanceUsd) return HTTP 400 POLICY_STATE_NOT_ACCEPTED; no settlement.",
       "value": "400 POLICY_STATE_NOT_ACCEPTED",
       "kind": "measured",
       "receipt": "evidence/receipts/http-tamper.txt",
@@ -26,7 +26,7 @@
     },
     {
       "id": "C4",
-      "claim": "Committed Vitest suite passes: policy, session crypto, snapshot validation, rate limiter, recovery backup crypto and API route tests (including mocked-fetch Fiber RPC).",
+      "claim": "Vitest suite passes: policy, session crypto, snapshot validation, rate limiter, recovery crypto and API route tests.",
       "value": "240 tests in 9 files",
       "kind": "measured",
       "receipt": "evidence/receipts/npm-test.txt",
@@ -34,7 +34,7 @@
     },
     {
       "id": "C5",
-      "claim": "Earlier recorded local two-node Fiber Testnet run (pre-guard, 18 Dec 2026): $1.50 allowance spend settled in 205 ms with $0.00 measured routing fee (not hosted; the hosted demo is Interactive Sandbox).",
+      "claim": "Earlier pre-guard local two-node Fiber Testnet run (18 Dec 2026): $1.50 allowance spend settled in 205 ms with $0.00 measured fee (not hosted).",
       "value": "205 ms, $0.00 measured fee, hash 0xb3ff2c7b6aa81761e999c2f9011d0bea895fff2fbb408d469e25397a3b8eea3e",
       "kind": "testnet",
       "receipt": "evidence/live-runs.md",
@@ -42,7 +42,7 @@
     },
     {
       "id": "C6",
-      "claim": "Owner reports a small group of real testnet users (external users; exact count, dates and corridors were not supplied to the repo; testnet only, no real funds).",
+      "claim": "Owner reports a small group of real testnet users (external; exact count and dates not in repo; testnet only, no real funds).",
       "value": "A small group of real testnet users (owner-reported; exact external count not recorded)",
       "kind": "testnet",
       "receipt": "evidence/testnet-pilot.md",
@@ -50,7 +50,7 @@
     },
     {
       "id": "C7",
-      "claim": "Post-guard Live Fiber Testnet UI run (2026-12-19, local fnn v0.10.1): 3 fresh synthetic verification wallets each settled a $1.50 live payment in 213, 216 and 208 ms with $0.00 measured routing fee; 4 UI refusals (3 KEY_TAP_LIMIT, 1 KEY_FROZEN) moved $0.00; channel owner local 172.15 -> 167.65 CKB / recipient remote 227.85 -> 232.35 CKB. Three distinct full hashes are in evidence/live-runs-2026-12-19/payments.json.",
+      "claim": "Post-guard Live Fiber Testnet UI run (2026-12-19, local fnn v0.10.1): 3 fresh synthetic verification wallets each settled $1.50 live in 213, 216 and 208 ms with $0.00 fee; 4 UI refusals (3 KEY_TAP_LIMIT, 1 KEY_FROZEN) moved $0.00; channel owner local 172.15 -> 167.65 CKB / recipient remote 227.85 -> 232.35 CKB. Three distinct full hashes are in evidence/live-runs-2026-12-19/payments.json.",
       "value": "3 fresh wallets, 3 live payments: 213 / 216 / 208 ms, $0.00 fee, hash 0xb64da90c474f25fc037cbf57b3326e0981d4de03cb38af3e09d047df043502f3",
       "kind": "testnet",
       "receipt": "evidence/live-runs-2026-12-19/run-receipt.txt",
@@ -58,7 +58,7 @@
     },
     {
       "id": "C8",
-      "claim": "Separate from owner-reported external users, 3 fresh testnet wallets were created and used through the app UI in the post-guard run on 2026-12-19 (Audit Owner NGN owner, Audit Teen invited standalone dependent, Audit Carer IDR owner); synthetic verification personas, not external customers.",
+      "claim": "Separate from owner-reported external users, 3 fresh testnet wallets were created and used through the app UI on 2026-12-19 (Audit Owner NGN owner, Audit Teen USD invited dependent, Audit Carer IDR owner); synthetic verification personas, not external customers.",
       "value": "3 fresh testnet wallets (synthetic verification personas; not external customers)",
       "kind": "testnet",
       "receipt": "evidence/testnet-pilot.md",
@@ -66,7 +66,7 @@
     },
     {
       "id": "C9",
-      "claim": "Deployed https://kivo-ashen.vercel.app passes 9/9 real HTTP probes: landing 200 with updated metadata; status sandbox; HttpOnly/SameSite=Lax/Secure session with liveAuthorized false; $1.50 settles sandbox (spent 1.50 -> 3.00, balance 45 -> 43.50); $12.00 -> 403 KEY_TAP_LIMIT; tampered body -> 400 POLICY_STATE_NOT_ACCEPTED; no session -> 401 SESSION_REQUIRED; invalid expiry -> 400; owner sync preserves spent 3.00.",
+      "claim": "Deployed https://kivo-ashen.vercel.app passes 9/9 hosted HTTP probes: landing 200 updated metadata; status sandbox; HttpOnly/SameSite=Lax/Secure session liveAuthorized=false; $1.50 settles sandbox (spent 1.50 -> 3.00, balance 45 -> 43.50); $12 -> 403 KEY_TAP_LIMIT; tampered body -> 400 POLICY_STATE_NOT_ACCEPTED; no session -> 401 SESSION_REQUIRED; invalid expiry -> 400; owner sync keeps spent 3.00.",
       "value": "Hosted HTTP probes 9/9 PASS (sandbox; 401/400/403 enforced)",
       "kind": "measured",
       "receipt": "evidence/receipts/hosted/hosted-summary.txt",
@@ -74,8 +74,8 @@
     },
     {
       "id": "C10",
-      "claim": "Deployed https://kivo-ashen.vercel.app checked in headless Chromium (1440x900, 430x932, 390x844): 60 assertions pass; hero pill says Testnet build + Hosted demo runs in Interactive Sandbox; film poster loads and demo-v2 MP4/SRT/MP3 resolve; Try the demo needs no passkey, settles $1.50 in Interactive Sandbox (spent 1.50 -> 3.00, balance 45 -> 43.50), refuses $12.00 with 403 KEY_TAP_LIMIT and frozen spend with 403 KEY_FROZEN; no unexpected console/page errors.",
-      "value": "Hosted browser check: 60 assertions PASS ($1.50 sandbox settled; $12 and frozen 403)",
+      "claim": "Deployed https://kivo-ashen.vercel.app in headless Chromium (1440/430/390 widths): 61 assertions pass; pill says Testnet build + Hosted demo runs in Interactive Sandbox; film links resolve; Try the demo settles $1.50 sandbox, refuses $12 (403 KEY_TAP_LIMIT) and frozen spend (403 KEY_FROZEN); no unexpected console errors.",
+      "value": "Hosted browser check: 61 assertions PASS ($1.50 sandbox settled; $12 and frozen 403)",
       "kind": "measured",
       "receipt": "evidence/receipts/hosted/hosted-playwright.txt",
       "command": "node scripts/hosted-browser-check.mjs"

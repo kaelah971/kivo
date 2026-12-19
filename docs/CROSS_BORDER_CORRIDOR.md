@@ -146,7 +146,7 @@ export interface CorridorTransfer {
 
 ## Verification
 
-> Browser checks recorded in this section were feature-development runs whose Playwright scripts were not committed. The committed automated suite is Vitest (`npm test`, 240 tests in 9 files); the committed browser harnesses are `scripts/hosted-browser-check.mjs` (deployed hosted sandbox flow, 60 assertions) and `scripts/live-testnet-check.mjs` (post-guard local live Fiber Testnet UI run, 52 assertions). Older feature screenshots were not committed; curated images live under `docs/media/`.
+> Browser checks recorded in this section were feature-development runs whose Playwright scripts were not committed. The committed automated suite is Vitest (`npm test`, 240 tests in 9 files); the committed browser harnesses are `scripts/hosted-browser-check.mjs` (deployed hosted sandbox flow, 61 assertions) and `scripts/live-testnet-check.mjs` (post-guard local live Fiber Testnet UI run, 52 assertions). Older feature screenshots were not committed; curated images live under `docs/media/`.
 
 Playwright (`corridor-test.mjs`, local live-mode app with both `fnn` nodes; fresh owner wallet, USD display), **all 11 sections passed, zero page/console errors, exactly 2 live `/api/fiber/pay` calls**:
 

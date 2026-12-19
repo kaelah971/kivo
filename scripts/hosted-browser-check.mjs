@@ -43,6 +43,7 @@ const lines = [];
 const passed = [];
 const errors = [];
 const payResponses = [];
+const authProbes = [];
 
 function log(s = '') {
   lines.push(s);
@@ -59,9 +60,13 @@ function watch(page, tag) {
     if (m.type() !== 'error') return;
     const t = m.text();
     if (t.includes('status of 403')) return; // expected Policy Layer refusal network log
+    if (t.includes('status of 401')) return; // expected pre-session GET /api/wallet/session probe; asserted via authProbes
     errors.push(`[${tag}] console: ${t}`);
   });
   page.on('response', async (res) => {
+    if (res.status() === 401) {
+      authProbes.push({ context: tag, atUtc: new Date().toISOString(), method: res.request().method(), url: res.url().replace(BASE, '<hosted>') });
+    }
     if (!res.url().includes('/api/fiber/pay')) return;
     let body = null;
     try {
@@ -331,7 +336,10 @@ try {
   log('HTTP /api/fiber/pay responses captured in this browser session:');
   log(JSON.stringify(payResponses, null, 2));
   log('');
-  log('console/page errors (after filtering expected 403 network logs): ' + JSON.stringify(errors));
+  log('expected pre-session 401 probes (ignored in console filter): ' + JSON.stringify(authProbes));
+  assert(authProbes.every((p) => p.method === 'GET' && p.url === '<hosted>/api/wallet/session'), 'the only HTTP 401 responses were expected GET /api/wallet/session probes before the sandbox session cookie existed');
+  log('');
+  log('console/page errors (after filtering expected 403 refusals and the pre-session 401 probe): ' + JSON.stringify(errors));
   assert(errors.length === 0, 'no console or page errors across desktop/mobile hosted flows');
   log('');
   log(`HOSTED BROWSER CHECK PASSED (${passed.length} assertions)`);

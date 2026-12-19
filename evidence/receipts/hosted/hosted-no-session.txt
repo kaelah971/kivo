@@ -1,5 +1,5 @@
 Kivo hosted production evidence: no-session
-Recorded (UTC): 2026-12-19T22:52:01.653Z
+Recorded (UTC): 2026-12-19T23:08:23.393Z
 Command: node scripts/hosted-evidence.mjs --check no-session
 Target: https://kivo-ashen.vercel.app (deployed Vercel production alias; real HTTP from this machine)
 Runtime: Node v24.15.0 on win32

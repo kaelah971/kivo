@@ -1,5 +1,5 @@
 Kivo hosted production evidence: over-cap
-Recorded (UTC): 2026-12-19T22:52:04.205Z
+Recorded (UTC): 2026-12-19T23:08:26.096Z
 Command: node scripts/hosted-evidence.mjs --check over-cap
 Target: https://kivo-ashen.vercel.app (deployed Vercel production alias; real HTTP from this machine)
 Runtime: Node v24.15.0 on win32

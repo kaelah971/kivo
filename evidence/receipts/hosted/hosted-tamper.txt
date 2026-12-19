@@ -1,5 +1,5 @@
 Kivo hosted production evidence: tamper
-Recorded (UTC): 2026-12-19T22:52:05.545Z
+Recorded (UTC): 2026-12-19T23:08:27.480Z
 Command: node scripts/hosted-evidence.mjs --check tamper
 Target: https://kivo-ashen.vercel.app (deployed Vercel production alias; real HTTP from this machine)
 Runtime: Node v24.15.0 on win32
