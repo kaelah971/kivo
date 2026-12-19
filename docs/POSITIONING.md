@@ -17,7 +17,7 @@ For **diaspora senders and remote earners** who support family or students witho
 | "In this build, every live-mode payment settles to the single configured recipient node. The payee is a policy label, not a routed destination." | Implying live payments route to each payee's own node or merchant. |
 | "Test Dollars only, no real money." "1 Test Dollar = 1 test CKB in live mode." | Calling Test Dollars real USD, or implying FX, payout, card issuing or yield is live. |
 | "Testnet is the hackathon's expected environment." | Presenting testnet as a limitation or a hidden weakness. |
-| "Kivo has been used by a small group of real testnet users (owner-reported; exact count and dates to be added)." | Inventing user counts, testimonials, logos or dates. |
+| "Kivo has been used by a small group of real testnet users (owner-reported)." and, separately, "3 fresh testnet wallets verified in the post-guard 2026-12-19 run (synthetic verification personas, not external customers)." | Inventing user counts, testimonials, logos or dates; presenting test wallets as external customers. |
 | Policy requests carry intent only; policy state comes from the sealed session. Server responses include `recipientMode: "single_configured_demo_node"`. | Showing `rules`, `key` or `ownerBalanceUsd` in a payment request sample, or a fabricated hash. |
 | "A real payment hash" only with a real recorded full hash and its context: local two-node Fiber Testnet run. | Showing a truncated or made-up sample hash as if it were a hosted response. |
 
@@ -79,7 +79,7 @@ The film's Trust line ("Only you can move your money") predates the audit. The l
 
 ## Proof and verification
 
-Numbers used in positioning or posts must exist in [evidence/claims.json](../evidence/claims.json) and pass `python scripts/verify_claims.py --claims evidence/claims.json --run --markdown`. Current claims: $12 refused with 403 `KEY_TAP_LIMIT`; $1.50 settles in Interactive Sandbox with server spent/balance updates; tampered body rejected with 400 `POLICY_STATE_NOT_ACCEPTED`; 240 Vitest tests in 9 files; recorded local testnet run at 205 ms with $0.00 measured fee and full hash `0xb3ff2c7b6aa81761e999c2f9011d0bea895fff2fbb408d469e25397a3b8eea3e`; owner-reported small group of real testnet users. Do not add a number that is not in the ledger.
+Numbers used in positioning or posts must exist in [evidence/claims.json](../evidence/claims.json) and pass `python scripts/verify_claims.py --claims evidence/claims.json --run --markdown` (10 claims, C1-C10). The deployed hosted site `https://kivo-ashen.vercel.app` passes 9/9 hosted HTTP probes and 60 hosted browser assertions in Interactive Sandbox (C9/C10); local sandbox HTTP probes and 240 Vitest tests in 9 files pass (C1-C4); the post-guard live Fiber Testnet UI run on 2026-12-19 settled three $1.50 payments from 3 fresh synthetic verification wallets in 213, 216 and 208 ms with $0.00 measured fee and moved the channel owner local 172.15 -> 167.65 CKB (C7/C8; sample hash `0xb64da90c474f25fc037cbf57b3326e0981d4de03cb38af3e09d047df043502f3`, all three in `evidence/live-runs-2026-12-19/payments.json`); earlier pre-guard recorded run: 205 ms, $0.00 fee, hash `0xb3ff2c7b6aa81761e999c2f9011d0bea895fff2fbb408d469e25397a3b8eea3e` (C5); external testnet users are owner-reported without an exact count in the repo (C6), separate from the 3 verified test wallets. Do not add a number that is not in the ledger.
 
 ## Audience and go-to-market (summary)
 

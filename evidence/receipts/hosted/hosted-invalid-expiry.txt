@@ -1,0 +1,19 @@
+Kivo hosted production evidence: invalid-expiry
+Recorded (UTC): 2026-12-19T22:52:06.603Z
+Command: node scripts/hosted-evidence.mjs --check invalid-expiry
+Target: https://kivo-ashen.vercel.app (deployed Vercel production alias; real HTTP from this machine)
+Runtime: Node v24.15.0 on win32
+
+POST https://kivo-ashen.vercel.app/api/fiber/pay with expiresAt "not-a-date" in body -> HTTP 400
+{
+  "error": "Policy state is server-side. Send only intent fields: amountUsd, payee, memo and optional keyId.",
+  "code": "POLICY_STATE_NOT_ACCEPTED",
+  "field": "expiresAt"
+}
+POST https://kivo-ashen.vercel.app/api/wallet/session with keys[0].expiresAt "not-a-date" -> HTTP 400
+{
+  "error": "keys[0].expiresAt must be a valid date, for example 2027-12-31T23:59:59.000Z.",
+  "field": "keys[0].expiresAt",
+  "code": "INVALID_POLICY_SNAPSHOT"
+}
+PASS: hosted pay rejects expiresAt in a payment body (400 POLICY_STATE_NOT_ACCEPTED) and session sync rejects an invalid key expiry (400 INVALID_POLICY_SNAPSHOT); no settlement.

@@ -1,0 +1,21 @@
+Kivo hosted production evidence: in-cap
+Recorded (UTC): 2026-12-19T22:52:03.434Z
+Command: node scripts/hosted-evidence.mjs --check in-cap
+Target: https://kivo-ashen.vercel.app (deployed Vercel production alias; real HTTP from this machine)
+Runtime: Node v24.15.0 on win32
+
+POST https://kivo-ashen.vercel.app/api/wallet/session -> HTTP 200; cookie flags: HttpOnly; SameSite=Lax; Path=/; Secure; Max-Age=43200
+Session before: {"balanceUsd":45,"spentInPeriodUsd":1.5}
+POST https://kivo-ashen.vercel.app/api/fiber/pay body: {"amountUsd":1.5,"payee":"Campus Cafe","memo":"Hosted evidence lunch","keyId":"key_sam"}
+-> HTTP 200
+{
+  "status": "settled",
+  "mode": "sandbox",
+  "paymentHash": "0x57264b9de62e21a64c2870241c327debcfc1f9c83d5a0204184e1afb837070b5",
+  "latencyMs": 733,
+  "routingFeeUsd": 0,
+  "recipientMode": "single_configured_demo_node"
+}
+Response Set-Cookie re-seals session: HttpOnly; SameSite=Lax; Path=/; Secure; Max-Age=43200
+Session after: {"balanceUsd":43.5,"spentInPeriodUsd":3}
+PASS: hosted $1.50 in-cap spend settles in Interactive Sandbox and server-side spent (1.50 -> 3.00) and balance (45.00 -> 43.50) update.

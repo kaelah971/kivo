@@ -76,11 +76,11 @@ interface RecoveryInfo {
 
 **Committed automated coverage** (`npm test`, 240 tests in 9 files) includes `src/lib/__tests__/recovery.test.ts`: BIP39 vectors, phrase normalization and validation (wrong checksum, unknown word, wrong length), encrypt/decrypt round-trip, rejection of a different valid phrase, rejection of tampered ciphertext and tampered salt, invalid phrase rejection before decryption, backup file/code parsing, filename and summary helpers. `src/lib/__tests__/policy-snapshot.test.ts` and the API route tests cover the server-side session that a restored wallet opens.
 
-**Manual browser check (19 December 2026, local production build, headless Chromium with a throwaway script not committed):**
+**Manual browser check (19 December 2026, local production build, headless Chromium with a local audit script not committed; the committed browser harnesses `scripts/hosted-browser-check.mjs` and `scripts/live-testnet-check.mjs` cover the hosted sandbox demo flow and local live Fiber UI run, not the full `/restore` flow):**
 
 - Fresh onboarding showed 12 words; **Download backup** saved an encrypted `kivo-backup` file. After confirming, Home opened in Interactive Sandbox.
 - After a faucet top-up ($25) and creating the Sam (Uni Brother) key, `/recovery` exported a fresh encrypted backup with the new state.
 - `/restore` on a fresh browser: a different valid phrase could not decrypt the backup; the real phrase + file showed **Backup unlocked** with the preview (Amara, $25.00, Ready to restore); **Create my passkey & restore wallet** opened Home with the same address, $25.00 balance and Sam key, and the restored wallet opened its own server session at the same address.
 - Earlier development runs also exercised backup codes, the "Do this later in Me" banner, the owner-only guard on dependent profiles and the demo explanatory card. Those Playwright scripts and screenshots were local working files and are not committed in this repository.
 
-**Not claimed:** a committed Playwright suite, or remote revocation of old passkeys.
+**Not claimed:** a committed full `/restore` Playwright test (the recovery-specific audit script was local), or remote revocation of old passkeys.

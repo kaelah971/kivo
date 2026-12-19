@@ -1,0 +1,13 @@
+Kivo hosted production evidence summary
+Recorded (UTC): 2026-12-19T22:52:08.236Z
+Target: https://kivo-ashen.vercel.app
+PASS hosted-landing
+PASS hosted-status
+PASS hosted-session
+PASS hosted-no-session
+PASS hosted-in-cap
+PASS hosted-over-cap
+PASS hosted-tamper
+PASS hosted-invalid-expiry
+PASS hosted-preservation
+Result: PASS (9/9 checks)

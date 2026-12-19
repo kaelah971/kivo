@@ -1,0 +1,16 @@
+Kivo hosted production evidence: tamper
+Recorded (UTC): 2026-12-19T22:52:05.545Z
+Command: node scripts/hosted-evidence.mjs --check tamper
+Target: https://kivo-ashen.vercel.app (deployed Vercel production alias; real HTTP from this machine)
+Runtime: Node v24.15.0 on win32
+
+Step 1: honest over-cap request -> HTTP 403 {"status":"refused","reason":"Blocked: Exceeds Sam (Uni Brother)'s $10.00 max per tap.","ruleTriggered":"KEY_TAP_LIMIT"}
+Step 2: tampered body (adds key.maxPerTapUsd=1000, rules.globalMaxPerTapUsd=1000, ownerBalanceUsd=100000) -> HTTP 400
+{
+  "error": "Policy state is server-side. Send only intent fields: amountUsd, payee, memo and optional keyId.",
+  "code": "POLICY_STATE_NOT_ACCEPTED",
+  "field": "key"
+}
+Step 3: honest over-cap request again -> HTTP 403 {"status":"refused","reason":"Blocked: Exceeds Sam (Uni Brother)'s $10.00 max per tap.","ruleTriggered":"KEY_TAP_LIMIT"}
+Session after attempts: {"balanceUsd":45,"spentInPeriodUsd":1.5}
+PASS: hosted pay rejects tampered policy fields with 400 POLICY_STATE_NOT_ACCEPTED; refusal still holds; $0.00 moved.

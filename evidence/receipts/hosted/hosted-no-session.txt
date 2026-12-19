@@ -1,0 +1,18 @@
+Kivo hosted production evidence: no-session
+Recorded (UTC): 2026-12-19T22:52:01.653Z
+Command: node scripts/hosted-evidence.mjs --check no-session
+Target: https://kivo-ashen.vercel.app (deployed Vercel production alias; real HTTP from this machine)
+Runtime: Node v24.15.0 on win32
+
+POST https://kivo-ashen.vercel.app/api/fiber/pay (intent only, no cookie) -> HTTP 401
+{
+  "error": "No valid wallet session. Reload Kivo so it can open your wallet session, then try again.",
+  "code": "SESSION_REQUIRED"
+}
+POST https://kivo-ashen.vercel.app/api/fiber/pay (old unauthenticated bypass body, no cookie) -> HTTP 400
+{
+  "error": "Policy state is server-side. Send only intent fields: amountUsd, payee, memo and optional keyId.",
+  "code": "POLICY_STATE_NOT_ACCEPTED",
+  "field": "ownerBalanceUsd"
+}
+PASS: hosted pay rejects unauthenticated requests (401 SESSION_REQUIRED; old bypass body 400 POLICY_STATE_NOT_ACCEPTED).

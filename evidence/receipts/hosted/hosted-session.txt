@@ -1,0 +1,44 @@
+Kivo hosted production evidence: session
+Recorded (UTC): 2026-12-19T22:52:00.717Z
+Command: node scripts/hosted-evidence.mjs --check session
+Target: https://kivo-ashen.vercel.app (deployed Vercel production alias; real HTTP from this machine)
+Runtime: Node v24.15.0 on win32
+
+POST https://kivo-ashen.vercel.app/api/wallet/session -> HTTP 200
+Set-Cookie: kivo_session=<sealed>; flags: HttpOnly; SameSite=Lax; Path=/; Secure; Max-Age=43200
+{
+  "ok": true,
+  "session": {
+    "walletId": "wallet_hosted_evidence_0001",
+    "ownerName": "Hosted evidence wallet",
+    "balanceUsd": 45,
+    "liveAuthorized": false,
+    "expiresAt": "2026-12-20T10:52:00.000Z",
+    "rules": {
+      "globalMaxPerTapUsd": 50,
+      "defaultWeeklyAllowanceUsd": 30,
+      "requirePasskeyAboveUsd": 25,
+      "panicFreezeAll": false,
+      "restrictToAllowlist": true,
+      "allowedPayees": [
+        "Campus Cafe",
+        "Bookshop",
+        "Transit"
+      ]
+    },
+    "keys": [
+      {
+        "id": "key_sam",
+        "kind": "allowance",
+        "label": "Sam (Uni Brother)",
+        "period": "weekly",
+        "periodLimitUsd": 30,
+        "spentInPeriodUsd": 1.5,
+        "maxPerTapUsd": 10,
+        "expiresAt": "2027-12-31T23:59:59.000Z",
+        "frozen": false
+      }
+    ]
+  }
+}
+PASS: hosted POST /api/wallet/session issues an opaque HttpOnly; SameSite=Lax; Secure cookie; liveAuthorized=false.

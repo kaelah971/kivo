@@ -1,0 +1,91 @@
+Kivo post-guard Live Fiber Testnet UI run
+Started (UTC): 2026-12-19T22:56:59.746Z
+Finished (UTC): 2026-12-19T22:57:19.695Z
+Command: CHROME_PATH=<chromium> node scripts/live-testnet-check.mjs --out evidence\live-runs-2026-12-19
+Target: local Kivo production build on localhost:3000 with two local fnn testnet nodes; synthetic verification personas (not customers).
+Testnet only; no real funds.
+
+Kivo post-guard Live Fiber Testnet UI check
+Started (UTC): 2026-12-19T22:56:59.746Z
+Local app: http://localhost:3000 | owner RPC: http://127.0.0.1:8227 | recipient RPC: http://127.0.0.1:8237
+
+nodes: {"owner":{"version":"0.10.1","nodeName":"kivo-owner","pubkey":"0261629850f02820bb19dabc09ae85f93ac169a83325555fc05442cfff11fa3fce"},"recipient":{"version":"0.10.1","nodeName":"kivo-recipient","pubkey":"022c1cd1333b60fb2397540b98bdb21c28b120f654f9976025e0c9021661b2ed52"}}
+channel before: {"state":"ChannelReady","channelId":"0xcfd42bd25b698d2c17c35d8800a0e9781ab6019f814ca09685cea89c0964252b","enabled":true,"localCkb":172.15,"remoteCkb":227.85,"localHex":"0x402180dc0","remoteHex":"0x54e178240"}
+ok - owner node channel state is ChannelReady before the run
+ok - owner side has enough test CKB for three $1.50 spends (172.15 CKB)
+ok - local app reports mode "live" before the UI run
+ok - both local fnn nodes answer node_info
+ok - Fiber channel is ChannelReady
+GET /api/fiber/status mode=live, owner/recipient reachable, channel ChannelReady
+
+=== Wallet A: owner "Audit Owner" (NGN) ===
+ok - Wallet A onboarded with passkey as Audit Owner (NGN, real non-standalone wallet)
+ok - Wallet A has a passkey record and did not create demo storage
+ok - Wallet A downloaded an encrypted recovery backup from the onboarding gate
+ok - invite carries Audit Owner + Audit Teen key snapshot
+ok - invite payload leaks no balance, receipts or passkey data
+ok - Wallet A server session is liveAuthorized=true (owner live token in local demo build)
+ok - Wallet A server session holds balance $25.00 and the Audit Teen key
+ok - Wallet A $1.50 spend returns 200 settled with mode "live"
+ok - Wallet A $1.50 has a real 64-hex Fiber payment hash
+ok - Wallet A $1.50 response carries measured latency, $0.00 routing fee and recipientMode
+ok - Wallet A receipt modal says "Live Fiber Testnet, settled over Fiber channels"
+shot screenshots/walletA-01-live-receipt-150.jpg
+ok - Wallet A server session spent 0 -> 1.50 and balance 25 -> 23.50 after the live spend
+ok - Wallet A $12.00 over-cap attempt is refused with 403 KEY_TAP_LIMIT
+ok - Wallet A refusal leaves server spent 1.50 and balance 23.50 unchanged
+shot screenshots/walletA-02-refused-12.jpg
+ok - Wallet A Freeze switch syncs frozen=true to the live server session
+ok - Wallet A frozen key spend is refused with 403 KEY_FROZEN
+ok - Wallet A frozen refusal leaves server spent 1.50 and balance 23.50 unchanged
+shot screenshots/walletA-03-frozen-refused.jpg
+
+=== Wallet B: invited dependent "Audit Teen" (fresh browser context) ===
+ok - Wallet B invite form is prefilled with Audit Teen
+ok - Wallet B standalone dependent never shows the owner balance card
+ok - Wallet B is a standalone scoped wallet holding only the Audit Teen key
+ok - Wallet B did not create demo storage
+ok - Wallet B session is liveAuthorized=true
+Wallet B server session: {"balanceUsd":1000,"spent":0,"liveAuthorized":true}
+shot screenshots/walletB-04-standalone-home.jpg
+ok - Wallet B scan sheet has no owner Wallet option
+ok - Wallet B $1.50 spend returns 200 settled with mode "live"
+ok - Wallet B $1.50 has a real 64-hex Fiber payment hash
+ok - Wallet B $1.50 response carries measured latency, $0.00 routing fee and recipientMode
+ok - Wallet B receipt modal says "Live Fiber Testnet, settled over Fiber channels"
+shot screenshots/walletB-05-live-receipt-150.jpg
+ok - Wallet B server session spent 0 -> 1.50 after the live spend
+ok - Wallet B $12.00 over-cap attempt is refused with 403 KEY_TAP_LIMIT
+ok - Wallet B refusal leaves server spent at 1.50
+shot screenshots/walletB-06-refused-12.jpg
+
+=== Wallet C: owner "Audit Carer" (IDR) ===
+ok - Wallet C onboarded with passkey as Audit Carer (IDR, real non-standalone wallet)
+ok - Wallet C downloaded an encrypted recovery backup from the onboarding gate
+shot screenshots/walletC-07-idr-home-funded.jpg
+ok - Wallet C server session is liveAuthorized=true with balance $25.00
+ok - Wallet C $1.50 spend returns 200 settled with mode "live"
+ok - Wallet C $1.50 has a real 64-hex Fiber payment hash
+ok - Wallet C $1.50 response carries measured latency, $0.00 routing fee and recipientMode
+ok - Wallet C receipt modal says "Live Fiber Testnet, settled over Fiber channels"
+shot screenshots/walletC-08-live-receipt-150.jpg
+ok - Wallet C server session spent 0 -> 1.50 and balance 25 -> 23.50
+ok - Wallet C $12.00 over-cap attempt is refused with 403 KEY_TAP_LIMIT
+ok - Wallet C refusal leaves server spent 1.50 and balance 23.50 unchanged
+shot screenshots/walletC-09-refused-12.jpg
+
+channel after: {"state":"ChannelReady","channelId":"0xcfd42bd25b698d2c17c35d8800a0e9781ab6019f814ca09685cea89c0964252b","enabled":true,"localCkb":167.65,"remoteCkb":232.35,"localHex":"0x3e7459940","remoteHex":"0x568e9f6c0"}
+channel movement: owner local -4.5 CKB, recipient remote +4.5 CKB
+ok - channel owner local balance decreased by about 4.5 CKB for the three $1.50 live payments (measured -4.5 CKB)
+ok - owner local decrease equals recipient remote increase on the channel
+ok - three live settled payments were made through the UI across three fresh wallets
+ok - four policy refusals (three KEY_TAP_LIMIT + one KEY_FROZEN) were returned through the UI
+ok - the three live payment hashes are distinct
+
+expected pre-session 401 probes (ignored in console filter): [{"context":"walletB","atUtc":"2026-12-19T22:57:09.802Z","method":"GET","url":"<local-kivo>/api/wallet/session"}]
+ok - the only HTTP 401 responses were expected GET /api/wallet/session probes before a session cookie existed
+
+console/page errors (after filtering expected 403 refusals and the pre-session 401 probe): []
+ok - no console or page errors during the live UI run
+
+LIVE TESTNET UI CHECK PASSED (52 assertions)

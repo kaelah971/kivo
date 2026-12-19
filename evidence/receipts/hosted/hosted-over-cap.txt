@@ -1,0 +1,15 @@
+Kivo hosted production evidence: over-cap
+Recorded (UTC): 2026-12-19T22:52:04.205Z
+Command: node scripts/hosted-evidence.mjs --check over-cap
+Target: https://kivo-ashen.vercel.app (deployed Vercel production alias; real HTTP from this machine)
+Runtime: Node v24.15.0 on win32
+
+POST https://kivo-ashen.vercel.app/api/fiber/pay body: {"amountUsd":12,"payee":"Sneaker Store","keyId":"key_sam"} (key max per tap $10.00)
+-> HTTP 403
+{
+  "status": "refused",
+  "reason": "Blocked: Exceeds Sam (Uni Brother)'s $10.00 max per tap.",
+  "ruleTriggered": "KEY_TAP_LIMIT"
+}
+Session after refusal: {"balanceUsd":45,"spentInPeriodUsd":1.5}
+PASS: hosted $12.00 over-cap spend returns 403 KEY_TAP_LIMIT; session spent (1.50) and balance (45) unchanged; no cookie re-issued.

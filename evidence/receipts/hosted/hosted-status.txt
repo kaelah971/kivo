@@ -1,0 +1,26 @@
+Kivo hosted production evidence: status
+Recorded (UTC): 2026-12-19T22:52:00.445Z
+Command: node scripts/hosted-evidence.mjs --check status
+Target: https://kivo-ashen.vercel.app (deployed Vercel production alias; real HTTP from this machine)
+Runtime: Node v24.15.0 on win32
+
+GET https://kivo-ashen.vercel.app/api/fiber/status -> HTTP 200
+Response headers: {"content-type":"application/json","cache-control":"no-store","server":"Vercel","x-vercel-id":"lhr1::iad1::skrwt-1797720720270-8bcb4e651bf7","x-matched-path":"/api/fiber/status"}
+{
+  "mode": "sandbox",
+  "checkedAt": "2026-12-19T22:52:00.338Z",
+  "owner": {
+    "reachable": false,
+    "error": "node_info could not reach http://127.0.0.1:8227"
+  },
+  "recipient": {
+    "reachable": false,
+    "error": "node_info could not reach http://127.0.0.1:8237"
+  },
+  "reason": "node_info could not reach http://127.0.0.1:8227",
+  "endpoints": {
+    "owner": "http://127.0.0.1:8227",
+    "recipient": "http://127.0.0.1:8237"
+  }
+}
+PASS: hosted /api/fiber/status reports mode "sandbox" with both Fiber nodes unreachable.

@@ -1,0 +1,14 @@
+Kivo hosted production evidence: landing
+Recorded (UTC): 2026-12-19T22:52:00.168Z
+Command: node scripts/hosted-evidence.mjs --check landing
+Target: https://kivo-ashen.vercel.app (deployed Vercel production alias; real HTTP from this machine)
+Runtime: Node v24.15.0 on win32
+
+GET https://kivo-ashen.vercel.app/ -> HTTP 200
+Response headers: {"content-type":"text/html; charset=utf-8","cache-control":"public, max-age=0, must-revalidate","server":"Vercel","x-vercel-id":"lhr1::pp6n8-1797720720082-c1e262300dc2","x-matched-path":"/"}
+<title>: Kivo: give out a key, not your wallet
+meta description: Kivo is a passkey-secured family allowance wallet built for Fiber Network testnet. Issue capped, freezeable spending keys instead of handing over your wallet. The hosted demo runs in Interactive Sandbox; the 4:15 film shows a live run on two local Fiber Testnet nodes. Test Dollars only, no real money.
+meta og:description: Kivo is a passkey-secured family allowance wallet built for Fiber Network testnet. Issue capped, freezeable spending keys instead of handing over your wallet. The hosted demo runs in Interactive Sandbox; the 4:15 film shows a live run on two local Fiber Testnet nodes. Test Dollars only, no real money.
+body bytes: 11372 (landing UI is client-rendered; visible copy is asserted by scripts/hosted-browser-check.mjs, see hosted-playwright.txt)
+Absent from shell/meta: "Kivo settles on Fiber Testnet", "Only you can move your money", "Limits that hold", "0x3f7a9c2e"
+PASS: hosted landing returns 200 with updated metadata naming Interactive Sandbox and Test Dollars only (visible copy checked in the browser run).

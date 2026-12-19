@@ -1,0 +1,99 @@
+{
+  "settled": [
+    {
+      "recordedAtUtc": "2026-12-19T22:57:06.965Z",
+      "context": "walletA",
+      "url": "<local-kivo>/api/fiber/pay",
+      "httpStatus": 200,
+      "method": "POST",
+      "body": {
+        "status": "settled",
+        "mode": "live",
+        "paymentHash": "0xb64da90c474f25fc037cbf57b3326e0981d4de03cb38af3e09d047df043502f3",
+        "latencyMs": 213,
+        "routingFeeUsd": 0,
+        "recipientMode": "single_configured_demo_node"
+      }
+    },
+    {
+      "recordedAtUtc": "2026-12-19T22:57:11.683Z",
+      "context": "walletB",
+      "url": "<local-kivo>/api/fiber/pay",
+      "httpStatus": 200,
+      "method": "POST",
+      "body": {
+        "status": "settled",
+        "mode": "live",
+        "paymentHash": "0x0e2bfbe2006a13391a9c791de5131066eb6b5eedf601c65dec1e0d751d89c996",
+        "latencyMs": 216,
+        "routingFeeUsd": 0,
+        "recipientMode": "single_configured_demo_node"
+      }
+    },
+    {
+      "recordedAtUtc": "2026-12-19T22:57:18.294Z",
+      "context": "walletC",
+      "url": "<local-kivo>/api/fiber/pay",
+      "httpStatus": 200,
+      "method": "POST",
+      "body": {
+        "status": "settled",
+        "mode": "live",
+        "paymentHash": "0x8e335ab82d5c42166fd137bf0d0b0510145b1d98b9ef263fc4b8cc67b254f8df",
+        "latencyMs": 208,
+        "routingFeeUsd": 0,
+        "recipientMode": "single_configured_demo_node"
+      }
+    }
+  ],
+  "refused": [
+    {
+      "recordedAtUtc": "2026-12-19T22:57:07.620Z",
+      "context": "walletA",
+      "url": "<local-kivo>/api/fiber/pay",
+      "httpStatus": 403,
+      "method": "POST",
+      "body": {
+        "status": "refused",
+        "reason": "Blocked: Exceeds Audit Teen's $10.00 max per tap.",
+        "ruleTriggered": "KEY_TAP_LIMIT"
+      }
+    },
+    {
+      "recordedAtUtc": "2026-12-19T22:57:08.380Z",
+      "context": "walletA",
+      "url": "<local-kivo>/api/fiber/pay",
+      "httpStatus": 403,
+      "method": "POST",
+      "body": {
+        "status": "refused",
+        "reason": "Blocked: Audit Teen's key is frozen.",
+        "ruleTriggered": "KEY_FROZEN"
+      }
+    },
+    {
+      "recordedAtUtc": "2026-12-19T22:57:12.934Z",
+      "context": "walletB",
+      "url": "<local-kivo>/api/fiber/pay",
+      "httpStatus": 403,
+      "method": "POST",
+      "body": {
+        "status": "refused",
+        "reason": "Blocked: Exceeds Audit Teen's $10.00 max per tap.",
+        "ruleTriggered": "KEY_TAP_LIMIT"
+      }
+    },
+    {
+      "recordedAtUtc": "2026-12-19T22:57:18.914Z",
+      "context": "walletC",
+      "url": "<local-kivo>/api/fiber/pay",
+      "httpStatus": 403,
+      "method": "POST",
+      "body": {
+        "status": "refused",
+        "reason": "Blocked: Exceeds Audit Student's $10.00 max per tap.",
+        "ruleTriggered": "KEY_TAP_LIMIT"
+      }
+    }
+  ]
+}

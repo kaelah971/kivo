@@ -1,0 +1,756 @@
+{
+  "kind": "live-testnet post-guard UI run (synthetic verification personas; not customers)",
+  "startedAtUtc": "2026-12-19T22:56:59.746Z",
+  "finishedAtUtc": "2026-12-19T22:57:19.695Z",
+  "base": "http://localhost:3000",
+  "nodeInfo": {
+    "owner": {
+      "version": "0.10.1",
+      "nodeName": "kivo-owner",
+      "pubkey": "0261629850f02820bb19dabc09ae85f93ac169a83325555fc05442cfff11fa3fce"
+    },
+    "recipient": {
+      "version": "0.10.1",
+      "nodeName": "kivo-recipient",
+      "pubkey": "022c1cd1333b60fb2397540b98bdb21c28b120f654f9976025e0c9021661b2ed52"
+    }
+  },
+  "channelBefore": {
+    "state": "ChannelReady",
+    "channelId": "0xcfd42bd25b698d2c17c35d8800a0e9781ab6019f814ca09685cea89c0964252b",
+    "enabled": true,
+    "localCkb": 172.15,
+    "remoteCkb": 227.85,
+    "localHex": "0x402180dc0",
+    "remoteHex": "0x54e178240"
+  },
+  "channelAfter": {
+    "state": "ChannelReady",
+    "channelId": "0xcfd42bd25b698d2c17c35d8800a0e9781ab6019f814ca09685cea89c0964252b",
+    "enabled": true,
+    "localCkb": 167.65,
+    "remoteCkb": 232.35,
+    "localHex": "0x3e7459940",
+    "remoteHex": "0x568e9f6c0"
+  },
+  "channelTimeline": [
+    {
+      "label": "before any wallet",
+      "atUtc": "2026-12-19T22:57:01.029Z",
+      "state": "ChannelReady",
+      "channelId": "0xcfd42bd25b698d2c17c35d8800a0e9781ab6019f814ca09685cea89c0964252b",
+      "enabled": true,
+      "localCkb": 172.15,
+      "remoteCkb": 227.85,
+      "localHex": "0x402180dc0",
+      "remoteHex": "0x54e178240"
+    },
+    {
+      "label": "after Wallet A $1.50",
+      "atUtc": "2026-12-19T22:57:07.551Z",
+      "state": "ChannelReady",
+      "channelId": "0xcfd42bd25b698d2c17c35d8800a0e9781ab6019f814ca09685cea89c0964252b",
+      "enabled": true,
+      "localCkb": 170.65,
+      "remoteCkb": 229.35,
+      "localHex": "0x3f9273c40",
+      "remoteHex": "0x5570853c0"
+    },
+    {
+      "label": "after Wallet B $1.50",
+      "atUtc": "2026-12-19T22:57:12.315Z",
+      "state": "ChannelReady",
+      "channelId": "0xcfd42bd25b698d2c17c35d8800a0e9781ab6019f814ca09685cea89c0964252b",
+      "enabled": true,
+      "localCkb": 169.15,
+      "remoteCkb": 230.85,
+      "localHex": "0x3f0366ac0",
+      "remoteHex": "0x55ff92540"
+    },
+    {
+      "label": "after Wallet C $1.50",
+      "atUtc": "2026-12-19T22:57:18.847Z",
+      "state": "ChannelReady",
+      "channelId": "0xcfd42bd25b698d2c17c35d8800a0e9781ab6019f814ca09685cea89c0964252b",
+      "enabled": true,
+      "localCkb": 167.65,
+      "remoteCkb": 232.35,
+      "localHex": "0x3e7459940",
+      "remoteHex": "0x568e9f6c0"
+    },
+    {
+      "label": "after all wallets",
+      "atUtc": "2026-12-19T22:57:19.341Z",
+      "state": "ChannelReady",
+      "channelId": "0xcfd42bd25b698d2c17c35d8800a0e9781ab6019f814ca09685cea89c0964252b",
+      "enabled": true,
+      "localCkb": 167.65,
+      "remoteCkb": 232.35,
+      "localHex": "0x3e7459940",
+      "remoteHex": "0x568e9f6c0"
+    }
+  ],
+  "wallets": [
+    {
+      "label": "Wallet A",
+      "persona": "Audit Owner",
+      "role": "owner",
+      "displayCurrency": "NGN",
+      "actions": [
+        "passkey onboarding + encrypted backup download + confirm",
+        "faucet +$25.00 Test Dollars",
+        "created allowance key \"Audit Teen\" (defaults: weekly $30 cap, $10 max per tap)",
+        "Spend $1.50 from Audit Teen key (Campus Cafe) -> live settled",
+        "Try $12.00 over the $10.00 per-tap cap -> 403 KEY_TAP_LIMIT",
+        "Freeze key; Spend $1.50 -> 403 KEY_FROZEN"
+      ],
+      "backup": {
+        "downloaded": true,
+        "encryptedFileBytes": 1622,
+        "savedTo": "OS temp (not committed)"
+      },
+      "wallet": {
+        "ownerName": "Audit Owner",
+        "currency": "NGN",
+        "mode": "wallet",
+        "standalone": false,
+        "balanceUsd": 0,
+        "keyLabels": [],
+        "hasRecoveryPhrase": true,
+        "hasPasskeyRecord": true,
+        "demoWalletCreated": false
+      },
+      "invite": {
+        "ownerName": "Audit Owner",
+        "keyLabel": "Audit Teen",
+        "periodLimitUsd": 30,
+        "maxPerTapUsd": 10,
+        "hasBalanceField": false,
+        "hasTxsField": false,
+        "hasPasskeyField": false,
+        "hasQr": true
+      },
+      "sessionAfterSetup": {
+        "httpStatus": 200,
+        "walletId": "0x0302e7de3d696f5bc574798d46ec4e2a8ca29e99243944295256637453c7472e0e",
+        "ownerName": "Audit Owner",
+        "balanceUsd": 25,
+        "liveAuthorized": true,
+        "expiresAt": "2026-12-20T10:57:06.000Z",
+        "keys": [
+          {
+            "id": "key_0865bb4e9f4d",
+            "kind": "allowance",
+            "label": "Audit Teen",
+            "period": "weekly",
+            "periodLimitUsd": 30,
+            "spentInPeriodUsd": 0,
+            "maxPerTapUsd": 10,
+            "expiresAt": "2027-01-02T23:59:59.000Z",
+            "frozen": false
+          }
+        ]
+      },
+      "liveSpend150": {
+        "request": {
+          "recordedAtUtc": "2026-12-19T22:57:06.965Z",
+          "context": "walletA",
+          "url": "<local-kivo>/api/fiber/pay",
+          "httpStatus": 200,
+          "method": "POST",
+          "body": {
+            "status": "settled",
+            "mode": "live",
+            "paymentHash": "0xb64da90c474f25fc037cbf57b3326e0981d4de03cb38af3e09d047df043502f3",
+            "latencyMs": 213,
+            "routingFeeUsd": 0,
+            "recipientMode": "single_configured_demo_node"
+          }
+        },
+        "receiptExcerpt": "RECEIPT Payment settled -₦2,400 -$1.50 USD equivalent Audit Teen → Campus Cafe Live Fiber Testnet, settled over Fiber channels in test CKB (1 Test Dollar = 1 CKB). Every value below was returned by the node. Type Family allowance Key Audit Teen kivo_key_ce711ba6f14ac669c7 Payee Campus Cafe Mode Live Fiber Testnet Settlement 213 ms Routing fee $0.00 (measured) Timestamp Dec 19, 2026, 11:57 PM PAYMENT HASH Copy 0xb64da90c474f25fc037cbf57b3326e0981d4de03cb38af3e09d047df043502f3 Receipt ID tx_9758777295bd Done"
+      },
+      "sessionAfterSpend150": {
+        "httpStatus": 200,
+        "walletId": "0x0302e7de3d696f5bc574798d46ec4e2a8ca29e99243944295256637453c7472e0e",
+        "ownerName": "Audit Owner",
+        "balanceUsd": 23.5,
+        "liveAuthorized": true,
+        "expiresAt": "2026-12-20T10:57:07.000Z",
+        "keys": [
+          {
+            "id": "key_0865bb4e9f4d",
+            "kind": "allowance",
+            "label": "Audit Teen",
+            "period": "weekly",
+            "periodLimitUsd": 30,
+            "spentInPeriodUsd": 1.5,
+            "maxPerTapUsd": 10,
+            "expiresAt": "2027-01-02T23:59:59.000Z",
+            "frozen": false
+          }
+        ]
+      },
+      "overCapRefused": {
+        "recordedAtUtc": "2026-12-19T22:57:07.620Z",
+        "context": "walletA",
+        "url": "<local-kivo>/api/fiber/pay",
+        "httpStatus": 403,
+        "method": "POST",
+        "body": {
+          "status": "refused",
+          "reason": "Blocked: Exceeds Audit Teen's $10.00 max per tap.",
+          "ruleTriggered": "KEY_TAP_LIMIT"
+        }
+      },
+      "sessionAfterRefusal": {
+        "httpStatus": 200,
+        "walletId": "0x0302e7de3d696f5bc574798d46ec4e2a8ca29e99243944295256637453c7472e0e",
+        "ownerName": "Audit Owner",
+        "balanceUsd": 23.5,
+        "liveAuthorized": true,
+        "expiresAt": "2026-12-20T10:57:07.000Z",
+        "keys": [
+          {
+            "id": "key_0865bb4e9f4d",
+            "kind": "allowance",
+            "label": "Audit Teen",
+            "period": "weekly",
+            "periodLimitUsd": 30,
+            "spentInPeriodUsd": 1.5,
+            "maxPerTapUsd": 10,
+            "expiresAt": "2027-01-02T23:59:59.000Z",
+            "frozen": false
+          }
+        ]
+      },
+      "frozenRefused": {
+        "recordedAtUtc": "2026-12-19T22:57:08.380Z",
+        "context": "walletA",
+        "url": "<local-kivo>/api/fiber/pay",
+        "httpStatus": 403,
+        "method": "POST",
+        "body": {
+          "status": "refused",
+          "reason": "Blocked: Audit Teen's key is frozen.",
+          "ruleTriggered": "KEY_FROZEN"
+        }
+      },
+      "sessionAfterFrozenRefusal": {
+        "httpStatus": 200,
+        "walletId": "0x0302e7de3d696f5bc574798d46ec4e2a8ca29e99243944295256637453c7472e0e",
+        "ownerName": "Audit Owner",
+        "balanceUsd": 23.5,
+        "liveAuthorized": true,
+        "expiresAt": "2026-12-20T10:57:08.000Z",
+        "keys": [
+          {
+            "id": "key_0865bb4e9f4d",
+            "kind": "allowance",
+            "label": "Audit Teen",
+            "period": "weekly",
+            "periodLimitUsd": 30,
+            "spentInPeriodUsd": 1.5,
+            "maxPerTapUsd": 10,
+            "expiresAt": "2027-01-02T23:59:59.000Z",
+            "frozen": true
+          }
+        ]
+      }
+    },
+    {
+      "label": "Wallet B",
+      "persona": "Audit Teen",
+      "role": "invited dependent (standalone)",
+      "displayCurrency": "USD",
+      "actions": [
+        "opened invite link; created passkey & joined as standalone scoped wallet",
+        "Scan to pay Campus Cafe $1.50 from Audit Teen key -> live settled",
+        "Scan Sneaker Store $12.00 -> 403 KEY_TAP_LIMIT"
+      ],
+      "wallet": {
+        "ownerName": "Audit Owner",
+        "currency": "USD",
+        "mode": "wallet",
+        "standalone": true,
+        "balanceUsd": 1000,
+        "keyLabels": [
+          "Audit Teen"
+        ],
+        "hasRecoveryPhrase": true,
+        "hasPasskeyRecord": true,
+        "demoWalletCreated": false
+      },
+      "sessionAfterJoin": {
+        "httpStatus": 200,
+        "walletId": "0x020360661697c915482a4c792dd520864c5dcc913bb53656bc550110a91dcccad6",
+        "ownerName": "Audit Owner",
+        "balanceUsd": 1000,
+        "liveAuthorized": true,
+        "expiresAt": "2026-12-20T10:57:09.000Z",
+        "keys": [
+          {
+            "id": "key_0865bb4e9f4d",
+            "kind": "allowance",
+            "label": "Audit Teen",
+            "period": "weekly",
+            "periodLimitUsd": 30,
+            "spentInPeriodUsd": 0,
+            "maxPerTapUsd": 10,
+            "expiresAt": "2027-01-02T23:59:59.000Z",
+            "frozen": false
+          }
+        ]
+      },
+      "liveSpend150": {
+        "request": {
+          "recordedAtUtc": "2026-12-19T22:57:11.683Z",
+          "context": "walletB",
+          "url": "<local-kivo>/api/fiber/pay",
+          "httpStatus": 200,
+          "method": "POST",
+          "body": {
+            "status": "settled",
+            "mode": "live",
+            "paymentHash": "0x0e2bfbe2006a13391a9c791de5131066eb6b5eedf601c65dec1e0d751d89c996",
+            "latencyMs": 216,
+            "routingFeeUsd": 0,
+            "recipientMode": "single_configured_demo_node"
+          }
+        },
+        "receiptExcerpt": "RECEIPT Payment settled -$1.50 $1.50 Test Dollars Audit Teen → Campus Cafe “Lunch” Live Fiber Testnet, settled over Fiber channels in test CKB (1 Test Dollar = 1 CKB). Every value below was returned by the node. Type Family allowance Key Audit Teen kivo_key_ce711ba6f14ac669c7 Payee Campus Cafe Mode Live Fiber Testnet Settlement 216 ms Routing fee $0.00 (measured) Timestamp Dec 19, 2026, 11:57 PM PAYMENT HASH Copy 0x0e2bfbe2006a13391a9c791de5131066eb6b5eedf601c65dec1e0d751d89c996 Receipt ID tx_4bc5f80a8707 Done"
+      },
+      "sessionAfterSpend150": {
+        "httpStatus": 200,
+        "walletId": "0x020360661697c915482a4c792dd520864c5dcc913bb53656bc550110a91dcccad6",
+        "ownerName": "Audit Owner",
+        "balanceUsd": 998.5,
+        "liveAuthorized": true,
+        "expiresAt": "2026-12-20T10:57:11.000Z",
+        "keys": [
+          {
+            "id": "key_0865bb4e9f4d",
+            "kind": "allowance",
+            "label": "Audit Teen",
+            "period": "weekly",
+            "periodLimitUsd": 30,
+            "spentInPeriodUsd": 1.5,
+            "maxPerTapUsd": 10,
+            "expiresAt": "2027-01-02T23:59:59.000Z",
+            "frozen": false
+          }
+        ]
+      },
+      "overCapRefused": {
+        "recordedAtUtc": "2026-12-19T22:57:12.934Z",
+        "context": "walletB",
+        "url": "<local-kivo>/api/fiber/pay",
+        "httpStatus": 403,
+        "method": "POST",
+        "body": {
+          "status": "refused",
+          "reason": "Blocked: Exceeds Audit Teen's $10.00 max per tap.",
+          "ruleTriggered": "KEY_TAP_LIMIT"
+        }
+      },
+      "sessionAfterRefusal": {
+        "httpStatus": 200,
+        "walletId": "0x020360661697c915482a4c792dd520864c5dcc913bb53656bc550110a91dcccad6",
+        "ownerName": "Audit Owner",
+        "balanceUsd": 998.5,
+        "liveAuthorized": true,
+        "expiresAt": "2026-12-20T10:57:12.000Z",
+        "keys": [
+          {
+            "id": "key_0865bb4e9f4d",
+            "kind": "allowance",
+            "label": "Audit Teen",
+            "period": "weekly",
+            "periodLimitUsd": 30,
+            "spentInPeriodUsd": 1.5,
+            "maxPerTapUsd": 10,
+            "expiresAt": "2027-01-02T23:59:59.000Z",
+            "frozen": false
+          }
+        ]
+      }
+    },
+    {
+      "label": "Wallet C",
+      "persona": "Audit Carer",
+      "role": "owner",
+      "displayCurrency": "IDR",
+      "actions": [
+        "passkey onboarding + encrypted backup download + confirm",
+        "faucet +$25.00 Test Dollars",
+        "created allowance key \"Audit Student\" (defaults)",
+        "Spend $1.50 from Audit Student key (Campus Cafe) -> live settled",
+        "Try $12.00 over the $10.00 per-tap cap -> 403 KEY_TAP_LIMIT"
+      ],
+      "backup": {
+        "downloaded": true,
+        "encryptedFileBytes": 1626,
+        "savedTo": "OS temp (not committed)"
+      },
+      "wallet": {
+        "ownerName": "Audit Carer",
+        "currency": "IDR",
+        "mode": "wallet",
+        "standalone": false,
+        "balanceUsd": 0,
+        "keyLabels": [],
+        "hasRecoveryPhrase": true,
+        "hasPasskeyRecord": true,
+        "demoWalletCreated": false
+      },
+      "sessionAfterSetup": {
+        "httpStatus": 200,
+        "walletId": "0x020869cd89467f86442e07dc8bc087391ccdcc33d10de74e86c20a8f9272716587",
+        "ownerName": "Audit Carer",
+        "balanceUsd": 25,
+        "liveAuthorized": true,
+        "expiresAt": "2026-12-20T10:57:17.000Z",
+        "keys": [
+          {
+            "id": "key_7299825dc9d9",
+            "kind": "allowance",
+            "label": "Audit Student",
+            "period": "weekly",
+            "periodLimitUsd": 30,
+            "spentInPeriodUsd": 0,
+            "maxPerTapUsd": 10,
+            "expiresAt": "2027-01-02T23:59:59.000Z",
+            "frozen": false
+          }
+        ]
+      },
+      "liveSpend150": {
+        "request": {
+          "recordedAtUtc": "2026-12-19T22:57:18.294Z",
+          "context": "walletC",
+          "url": "<local-kivo>/api/fiber/pay",
+          "httpStatus": 200,
+          "method": "POST",
+          "body": {
+            "status": "settled",
+            "mode": "live",
+            "paymentHash": "0x8e335ab82d5c42166fd137bf0d0b0510145b1d98b9ef263fc4b8cc67b254f8df",
+            "latencyMs": 208,
+            "routingFeeUsd": 0,
+            "recipientMode": "single_configured_demo_node"
+          }
+        },
+        "receiptExcerpt": "RECEIPT Payment settled -Rp24,300 -$1.50 USD equivalent Audit Student → Campus Cafe Live Fiber Testnet, settled over Fiber channels in test CKB (1 Test Dollar = 1 CKB). Every value below was returned by the node. Type Family allowance Key Audit Student kivo_key_882b3a373b0c7cc1df Payee Campus Cafe Mode Live Fiber Testnet Settlement 208 ms Routing fee $0.00 (measured) Timestamp Dec 19, 2026, 11:57 PM PAYMENT HASH Copy 0x8e335ab82d5c42166fd137bf0d0b0510145b1d98b9ef263fc4b8cc67b254f8df Receipt ID tx_c7eedd1db527 Done"
+      },
+      "sessionAfterSpend150": {
+        "httpStatus": 200,
+        "walletId": "0x020869cd89467f86442e07dc8bc087391ccdcc33d10de74e86c20a8f9272716587",
+        "ownerName": "Audit Carer",
+        "balanceUsd": 23.5,
+        "liveAuthorized": true,
+        "expiresAt": "2026-12-20T10:57:18.000Z",
+        "keys": [
+          {
+            "id": "key_7299825dc9d9",
+            "kind": "allowance",
+            "label": "Audit Student",
+            "period": "weekly",
+            "periodLimitUsd": 30,
+            "spentInPeriodUsd": 1.5,
+            "maxPerTapUsd": 10,
+            "expiresAt": "2027-01-02T23:59:59.000Z",
+            "frozen": false
+          }
+        ]
+      },
+      "overCapRefused": {
+        "recordedAtUtc": "2026-12-19T22:57:18.914Z",
+        "context": "walletC",
+        "url": "<local-kivo>/api/fiber/pay",
+        "httpStatus": 403,
+        "method": "POST",
+        "body": {
+          "status": "refused",
+          "reason": "Blocked: Exceeds Audit Student's $10.00 max per tap.",
+          "ruleTriggered": "KEY_TAP_LIMIT"
+        }
+      },
+      "sessionAfterRefusal": {
+        "httpStatus": 200,
+        "walletId": "0x020869cd89467f86442e07dc8bc087391ccdcc33d10de74e86c20a8f9272716587",
+        "ownerName": "Audit Carer",
+        "balanceUsd": 23.5,
+        "liveAuthorized": true,
+        "expiresAt": "2026-12-20T10:57:18.000Z",
+        "keys": [
+          {
+            "id": "key_7299825dc9d9",
+            "kind": "allowance",
+            "label": "Audit Student",
+            "period": "weekly",
+            "periodLimitUsd": 30,
+            "spentInPeriodUsd": 1.5,
+            "maxPerTapUsd": 10,
+            "expiresAt": "2027-01-02T23:59:59.000Z",
+            "frozen": false
+          }
+        ]
+      }
+    }
+  ],
+  "settledPayments": [
+    {
+      "recordedAtUtc": "2026-12-19T22:57:06.965Z",
+      "context": "walletA",
+      "url": "<local-kivo>/api/fiber/pay",
+      "httpStatus": 200,
+      "method": "POST",
+      "body": {
+        "status": "settled",
+        "mode": "live",
+        "paymentHash": "0xb64da90c474f25fc037cbf57b3326e0981d4de03cb38af3e09d047df043502f3",
+        "latencyMs": 213,
+        "routingFeeUsd": 0,
+        "recipientMode": "single_configured_demo_node"
+      }
+    },
+    {
+      "recordedAtUtc": "2026-12-19T22:57:11.683Z",
+      "context": "walletB",
+      "url": "<local-kivo>/api/fiber/pay",
+      "httpStatus": 200,
+      "method": "POST",
+      "body": {
+        "status": "settled",
+        "mode": "live",
+        "paymentHash": "0x0e2bfbe2006a13391a9c791de5131066eb6b5eedf601c65dec1e0d751d89c996",
+        "latencyMs": 216,
+        "routingFeeUsd": 0,
+        "recipientMode": "single_configured_demo_node"
+      }
+    },
+    {
+      "recordedAtUtc": "2026-12-19T22:57:18.294Z",
+      "context": "walletC",
+      "url": "<local-kivo>/api/fiber/pay",
+      "httpStatus": 200,
+      "method": "POST",
+      "body": {
+        "status": "settled",
+        "mode": "live",
+        "paymentHash": "0x8e335ab82d5c42166fd137bf0d0b0510145b1d98b9ef263fc4b8cc67b254f8df",
+        "latencyMs": 208,
+        "routingFeeUsd": 0,
+        "recipientMode": "single_configured_demo_node"
+      }
+    }
+  ],
+  "refusedPayments": [
+    {
+      "recordedAtUtc": "2026-12-19T22:57:07.620Z",
+      "context": "walletA",
+      "url": "<local-kivo>/api/fiber/pay",
+      "httpStatus": 403,
+      "method": "POST",
+      "body": {
+        "status": "refused",
+        "reason": "Blocked: Exceeds Audit Teen's $10.00 max per tap.",
+        "ruleTriggered": "KEY_TAP_LIMIT"
+      }
+    },
+    {
+      "recordedAtUtc": "2026-12-19T22:57:08.380Z",
+      "context": "walletA",
+      "url": "<local-kivo>/api/fiber/pay",
+      "httpStatus": 403,
+      "method": "POST",
+      "body": {
+        "status": "refused",
+        "reason": "Blocked: Audit Teen's key is frozen.",
+        "ruleTriggered": "KEY_FROZEN"
+      }
+    },
+    {
+      "recordedAtUtc": "2026-12-19T22:57:12.934Z",
+      "context": "walletB",
+      "url": "<local-kivo>/api/fiber/pay",
+      "httpStatus": 403,
+      "method": "POST",
+      "body": {
+        "status": "refused",
+        "reason": "Blocked: Exceeds Audit Teen's $10.00 max per tap.",
+        "ruleTriggered": "KEY_TAP_LIMIT"
+      }
+    },
+    {
+      "recordedAtUtc": "2026-12-19T22:57:18.914Z",
+      "context": "walletC",
+      "url": "<local-kivo>/api/fiber/pay",
+      "httpStatus": 403,
+      "method": "POST",
+      "body": {
+        "status": "refused",
+        "reason": "Blocked: Exceeds Audit Student's $10.00 max per tap.",
+        "ruleTriggered": "KEY_TAP_LIMIT"
+      }
+    }
+  ],
+  "payResponses": [
+    {
+      "recordedAtUtc": "2026-12-19T22:57:06.965Z",
+      "context": "walletA",
+      "url": "<local-kivo>/api/fiber/pay",
+      "httpStatus": 200,
+      "method": "POST",
+      "body": {
+        "status": "settled",
+        "mode": "live",
+        "paymentHash": "0xb64da90c474f25fc037cbf57b3326e0981d4de03cb38af3e09d047df043502f3",
+        "latencyMs": 213,
+        "routingFeeUsd": 0,
+        "recipientMode": "single_configured_demo_node"
+      }
+    },
+    {
+      "recordedAtUtc": "2026-12-19T22:57:07.620Z",
+      "context": "walletA",
+      "url": "<local-kivo>/api/fiber/pay",
+      "httpStatus": 403,
+      "method": "POST",
+      "body": {
+        "status": "refused",
+        "reason": "Blocked: Exceeds Audit Teen's $10.00 max per tap.",
+        "ruleTriggered": "KEY_TAP_LIMIT"
+      }
+    },
+    {
+      "recordedAtUtc": "2026-12-19T22:57:08.380Z",
+      "context": "walletA",
+      "url": "<local-kivo>/api/fiber/pay",
+      "httpStatus": 403,
+      "method": "POST",
+      "body": {
+        "status": "refused",
+        "reason": "Blocked: Audit Teen's key is frozen.",
+        "ruleTriggered": "KEY_FROZEN"
+      }
+    },
+    {
+      "recordedAtUtc": "2026-12-19T22:57:11.683Z",
+      "context": "walletB",
+      "url": "<local-kivo>/api/fiber/pay",
+      "httpStatus": 200,
+      "method": "POST",
+      "body": {
+        "status": "settled",
+        "mode": "live",
+        "paymentHash": "0x0e2bfbe2006a13391a9c791de5131066eb6b5eedf601c65dec1e0d751d89c996",
+        "latencyMs": 216,
+        "routingFeeUsd": 0,
+        "recipientMode": "single_configured_demo_node"
+      }
+    },
+    {
+      "recordedAtUtc": "2026-12-19T22:57:12.934Z",
+      "context": "walletB",
+      "url": "<local-kivo>/api/fiber/pay",
+      "httpStatus": 403,
+      "method": "POST",
+      "body": {
+        "status": "refused",
+        "reason": "Blocked: Exceeds Audit Teen's $10.00 max per tap.",
+        "ruleTriggered": "KEY_TAP_LIMIT"
+      }
+    },
+    {
+      "recordedAtUtc": "2026-12-19T22:57:18.294Z",
+      "context": "walletC",
+      "url": "<local-kivo>/api/fiber/pay",
+      "httpStatus": 200,
+      "method": "POST",
+      "body": {
+        "status": "settled",
+        "mode": "live",
+        "paymentHash": "0x8e335ab82d5c42166fd137bf0d0b0510145b1d98b9ef263fc4b8cc67b254f8df",
+        "latencyMs": 208,
+        "routingFeeUsd": 0,
+        "recipientMode": "single_configured_demo_node"
+      }
+    },
+    {
+      "recordedAtUtc": "2026-12-19T22:57:18.914Z",
+      "context": "walletC",
+      "url": "<local-kivo>/api/fiber/pay",
+      "httpStatus": 403,
+      "method": "POST",
+      "body": {
+        "status": "refused",
+        "reason": "Blocked: Exceeds Audit Student's $10.00 max per tap.",
+        "ruleTriggered": "KEY_TAP_LIMIT"
+      }
+    }
+  ],
+  "expectedAuthProbes": [
+    {
+      "context": "walletB",
+      "atUtc": "2026-12-19T22:57:09.802Z",
+      "method": "GET",
+      "url": "<local-kivo>/api/wallet/session"
+    }
+  ],
+  "checks": [
+    "owner node channel state is ChannelReady before the run",
+    "owner side has enough test CKB for three $1.50 spends (172.15 CKB)",
+    "local app reports mode \"live\" before the UI run",
+    "both local fnn nodes answer node_info",
+    "Fiber channel is ChannelReady",
+    "Wallet A onboarded with passkey as Audit Owner (NGN, real non-standalone wallet)",
+    "Wallet A has a passkey record and did not create demo storage",
+    "Wallet A downloaded an encrypted recovery backup from the onboarding gate",
+    "invite carries Audit Owner + Audit Teen key snapshot",
+    "invite payload leaks no balance, receipts or passkey data",
+    "Wallet A server session is liveAuthorized=true (owner live token in local demo build)",
+    "Wallet A server session holds balance $25.00 and the Audit Teen key",
+    "Wallet A $1.50 spend returns 200 settled with mode \"live\"",
+    "Wallet A $1.50 has a real 64-hex Fiber payment hash",
+    "Wallet A $1.50 response carries measured latency, $0.00 routing fee and recipientMode",
+    "Wallet A receipt modal says \"Live Fiber Testnet, settled over Fiber channels\"",
+    "Wallet A server session spent 0 -> 1.50 and balance 25 -> 23.50 after the live spend",
+    "Wallet A $12.00 over-cap attempt is refused with 403 KEY_TAP_LIMIT",
+    "Wallet A refusal leaves server spent 1.50 and balance 23.50 unchanged",
+    "Wallet A Freeze switch syncs frozen=true to the live server session",
+    "Wallet A frozen key spend is refused with 403 KEY_FROZEN",
+    "Wallet A frozen refusal leaves server spent 1.50 and balance 23.50 unchanged",
+    "Wallet B invite form is prefilled with Audit Teen",
+    "Wallet B standalone dependent never shows the owner balance card",
+    "Wallet B is a standalone scoped wallet holding only the Audit Teen key",
+    "Wallet B did not create demo storage",
+    "Wallet B session is liveAuthorized=true",
+    "Wallet B scan sheet has no owner Wallet option",
+    "Wallet B $1.50 spend returns 200 settled with mode \"live\"",
+    "Wallet B $1.50 has a real 64-hex Fiber payment hash",
+    "Wallet B $1.50 response carries measured latency, $0.00 routing fee and recipientMode",
+    "Wallet B receipt modal says \"Live Fiber Testnet, settled over Fiber channels\"",
+    "Wallet B server session spent 0 -> 1.50 after the live spend",
+    "Wallet B $12.00 over-cap attempt is refused with 403 KEY_TAP_LIMIT",
+    "Wallet B refusal leaves server spent at 1.50",
+    "Wallet C onboarded with passkey as Audit Carer (IDR, real non-standalone wallet)",
+    "Wallet C downloaded an encrypted recovery backup from the onboarding gate",
+    "Wallet C server session is liveAuthorized=true with balance $25.00",
+    "Wallet C $1.50 spend returns 200 settled with mode \"live\"",
+    "Wallet C $1.50 has a real 64-hex Fiber payment hash",
+    "Wallet C $1.50 response carries measured latency, $0.00 routing fee and recipientMode",
+    "Wallet C receipt modal says \"Live Fiber Testnet, settled over Fiber channels\"",
+    "Wallet C server session spent 0 -> 1.50 and balance 25 -> 23.50",
+    "Wallet C $12.00 over-cap attempt is refused with 403 KEY_TAP_LIMIT",
+    "Wallet C refusal leaves server spent 1.50 and balance 23.50 unchanged",
+    "channel owner local balance decreased by about 4.5 CKB for the three $1.50 live payments (measured -4.5 CKB)",
+    "owner local decrease equals recipient remote increase on the channel",
+    "three live settled payments were made through the UI across three fresh wallets",
+    "four policy refusals (three KEY_TAP_LIMIT + one KEY_FROZEN) were returned through the UI",
+    "the three live payment hashes are distinct",
+    "the only HTTP 401 responses were expected GET /api/wallet/session probes before a session cookie existed",
+    "no console or page errors during the live UI run"
+  ],
+  "errors": [],
+  "result": "PASS"
+}

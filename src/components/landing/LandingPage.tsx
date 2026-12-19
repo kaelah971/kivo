@@ -221,7 +221,7 @@ const FAQS = [
   },
   {
     q: 'Is testnet a limitation?',
-    a: 'No. Testnet is the hackathon’s expected environment. The hosted demo stays in Interactive Sandbox because no public Fiber node or LSP is hosted; live mode uses two local fnn v0.10.1 CKB testnet nodes. Kivo has been used by a small group of real testnet users (owner-reported; exact count and dates to be added). Testnet only; no real funds.',
+    a: 'No. Testnet is the hackathon’s expected environment. The hosted demo stays in Interactive Sandbox because no public Fiber node or LSP is hosted; live mode uses two local fnn v0.10.1 CKB testnet nodes. Kivo has been used by a small group of real testnet users (owner-reported). Testnet only; no real funds.',
   },
   {
     q: 'What is a key?',
