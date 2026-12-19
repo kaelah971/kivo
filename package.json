@@ -2,12 +2,14 @@
   "name": "kivo",
   "version": "0.1.0",
   "private": true,
-  "description": "Kivo — a passkey-secured Fiber Network allowance wallet. Give out a key, not your wallet.",
+  "description": "Kivo: a passkey-secured Fiber Network allowance wallet. Give out a key, not your wallet.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "verify": "npm run typecheck && npm test"
   },
   "dependencies": {
     "@fontsource-variable/jetbrains-mono": "^5.2.5",
@@ -26,6 +28,7 @@
     "autoprefixer": "^10.4.20",
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.17",
-    "typescript": "^5.7.2"
+    "typescript": "^5.7.2",
+    "vitest": "^5.1.2"
   }
 }
