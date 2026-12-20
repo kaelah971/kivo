@@ -43,7 +43,7 @@ The landing page at **https://kivo-ashen.vercel.app** (Vercel production deploym
 - Zero horizontal overflow and zero em dashes in rendered copy; zero console/page errors after filtering expected 403 refusal resource logs. Screenshots: `evidence/receipts/hosted/screenshots/`; receipt: `evidence/receipts/hosted/hosted-playwright.txt`.
 - Local audit on the same build also re-verified recovery onboarding/backup download and `/restore` (62-assertion local script, not committed; see `docs/RECOVERY.md`), and the post-guard live Fiber UI run on the local live-mode build passed 52 assertions across 3 fresh synthetic test wallets (`scripts/live-testnet-check.mjs`; see `evidence/live-runs.md`).
 
-The committed automated suite is Vitest (`npm test`: 240 tests in 9 files; see `src/lib/__tests__/` and `src/app/api/__tests__/`) plus the committed browser evidence scripts `scripts/hosted-browser-check.mjs` and `scripts/live-testnet-check.mjs` (both need Chromium and run outside CI).
+The committed automated suite is Vitest (`npm test`: 263 tests in 10 files; see `src/lib/__tests__/` and `src/app/api/__tests__/`) plus the committed browser evidence scripts `scripts/hosted-browser-check.mjs` and `scripts/live-testnet-check.mjs` (both need Chromium and run outside CI).
 
 ## Files
 

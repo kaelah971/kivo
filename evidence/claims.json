@@ -26,8 +26,8 @@
     },
     {
       "id": "C4",
-      "claim": "Vitest suite passes: policy, session crypto, snapshot validation, rate limiter, recovery crypto and API route tests.",
-      "value": "240 tests in 9 files",
+      "claim": "Vitest suite passes: policy, session crypto, snapshot validation, rate limiter, recovery crypto, judge tour/screen-map config and API route tests.",
+      "value": "263 tests in 10 files",
       "kind": "measured",
       "receipt": "evidence/receipts/npm-test.txt",
       "command": "npm test"

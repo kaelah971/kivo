@@ -3,7 +3,9 @@
 import type { ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import { useWallet } from '@/context/WalletContext';
+import AppTourChip from './AppTourChip';
 import BottomNav from './BottomNav';
+import JudgeTip from './JudgeTip';
 import KivoMark from './KivoMark';
 import PasskeyGate from './PasskeyGate';
 import ReceiptModal from './ReceiptModal';
@@ -22,7 +24,7 @@ function Splash() {
 }
 
 export default function MobileShell({ children }: { children: ReactNode }) {
-  const { hydrated, unlocked, toast, pendingRecoveryOnboarding } = useWallet();
+  const { hydrated, unlocked, toast, pendingRecoveryOnboarding, isDemo } = useWallet();
   const pathname = usePathname();
   const isPublicRoute =
     pathname === '/join' ||
@@ -30,6 +32,14 @@ export default function MobileShell({ children }: { children: ReactNode }) {
     pathname.startsWith('/stall/') ||
     pathname === '/restore';
   const isLandingRoute = pathname === '/';
+  // Judge tour chip lives inside the unlocked demo wallet only, never on
+  // public invite / stall / restore flows.
+  const showTourChip =
+    isDemo &&
+    pathname !== '/restore' &&
+    pathname !== '/join' &&
+    pathname !== '/stall' &&
+    !pathname.startsWith('/stall/');
 
   if (hydrated && !unlocked && isLandingRoute) {
     return (
@@ -53,7 +63,10 @@ export default function MobileShell({ children }: { children: ReactNode }) {
           <Splash />
         ) : !unlocked ? (
           isPublicRoute ? (
-            <main className="relative z-10 flex-1 px-5 pb-10 pt-5">{children}</main>
+            <main className="relative z-10 flex-1 px-5 pb-10 pt-5">
+              <JudgeTip />
+              {children}
+            </main>
           ) : (
             <PasskeyGate />
           )
@@ -61,7 +74,11 @@ export default function MobileShell({ children }: { children: ReactNode }) {
           <RecoveryBackup />
         ) : (
           <>
-            <main className="relative z-10 flex-1 px-5 pb-32 pt-5">{children}</main>
+            <main className="relative z-10 flex-1 px-5 pb-32 pt-5">
+              {showTourChip ? <AppTourChip /> : null}
+              <JudgeTip />
+              {children}
+            </main>
             <BottomNav />
           </>
         )}
