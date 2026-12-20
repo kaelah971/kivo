@@ -52,3 +52,7 @@ The committed automated suite is Vitest (`npm test`: 240 tests in 9 files; see `
 - `src/app/layout.tsx`: title, description, Open Graph and Twitter metadata (names Interactive Sandbox and Test Dollars only).
 - `public/demo-poster.webp`: poster shown in the film section (copied from `docs/media/demo-poster.webp`).
 - Evidence for the numbers: `evidence/claims.json`, `evidence/receipts/`, `evidence/live-runs.md`.
+
+## README screen gallery (not on the landing page)
+
+The whole-app screenshots live in the README only, in **The whole app in 60 seconds**; the capture script, coverage and rules are documented in [README_SCREENS.md](README_SCREENS.md). The landing page described above is unchanged: no tour, screen-map section, preview row, judge deep links or screenshots are added to it.
