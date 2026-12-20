@@ -74,7 +74,7 @@ interface RecoveryInfo {
 
 ## Verification
 
-**Committed automated coverage** (`npm test`, 263 tests in 10 files) includes `src/lib/__tests__/recovery.test.ts`: BIP39 vectors, phrase normalization and validation (wrong checksum, unknown word, wrong length), encrypt/decrypt round-trip, rejection of a different valid phrase, rejection of tampered ciphertext and tampered salt, invalid phrase rejection before decryption, backup file/code parsing, filename and summary helpers. `src/lib/__tests__/policy-snapshot.test.ts` and the API route tests cover the server-side session that a restored wallet opens.
+**Committed automated coverage** (`npm test`, 240 tests in 9 files) includes `src/lib/__tests__/recovery.test.ts`: BIP39 vectors, phrase normalization and validation (wrong checksum, unknown word, wrong length), encrypt/decrypt round-trip, rejection of a different valid phrase, rejection of tampered ciphertext and tampered salt, invalid phrase rejection before decryption, backup file/code parsing, filename and summary helpers. `src/lib/__tests__/policy-snapshot.test.ts` and the API route tests cover the server-side session that a restored wallet opens.
 
 **Manual browser check (19 December 2026, local production build, headless Chromium with a local audit script not committed; the committed browser harnesses `scripts/hosted-browser-check.mjs` and `scripts/live-testnet-check.mjs` cover the hosted sandbox demo flow and local live Fiber UI run, not the full `/restore` flow):**
 

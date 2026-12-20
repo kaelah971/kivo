@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import {
   ArrowLeft,
   ArrowRight,
@@ -15,7 +14,6 @@ import {
   LayoutGrid,
   Loader2,
   Menu,
-  Play,
   QrCode,
   ReceiptText,
   Send,
@@ -27,23 +25,9 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useWallet } from '@/context/WalletContext';
-import DemoLink from '@/components/DemoLink';
-import JudgeModeTag from '@/components/JudgeModeTag';
-import JudgeTour from '@/components/JudgeTour';
 import KivoMark from '@/components/KivoMark';
 import PasskeyGate from '@/components/PasskeyGate';
 import { cn } from '@/lib/format';
-import {
-  SCREEN_MAP,
-  SCREEN_MAP_APP_COUNT,
-  TOUR_STEPS,
-  parseTourSearch,
-  resolveDemoEntry,
-  resolveTourStepId,
-  tourUrl,
-  getDemoSurface,
-  type ScreenMapCard,
-} from '@/lib/judge-tour';
 import {
   ActivityMock,
   AgentKeyMock,
@@ -72,136 +56,6 @@ const PRIMARY_PILL =
 const SECONDARY_PILL =
   'inline-flex h-[54px] items-center rounded-full bg-[#16130F] px-7 text-[14.5px] font-bold text-[#F5F0E6] transition-colors hover:bg-[#2A241C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#16130F]/40 focus-visible:ring-offset-2 focus-visible:ring-offset-[#F3EFE8]';
 const STAGE_SHADOW = 'shadow-[0_46px_90px_-52px_rgba(70,45,10,0.5)]';
-const TOUR_PILL =
-  'group inline-flex min-h-[54px] items-center gap-2.5 rounded-full border border-black/[0.10] bg-white pl-2 pr-6 text-[15px] font-extrabold text-[#16130F] shadow-[0_16px_34px_-22px_rgba(70,45,10,0.5)] transition-all hover:border-black/[0.16] hover:bg-[#FFF8E6] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC531]/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#F3EFE8]';
-
-/** The five stops of the 60-second route (each opens the tour at that step). */
-const FAST_PATH: Array<{ stepId: string; label: string }> = [
-  { stepId: 'keys', label: 'Keys & limits' },
-  { stepId: 'within-cap', label: '$1.50 settles' },
-  { stepId: 'refusal', label: '$12.00 refused' },
-  { stepId: 'rules', label: 'Freeze everything' },
-  { stepId: 'film', label: 'Fiber Testnet film' },
-];
-
-function TourPlayBadge() {
-  return (
-    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#FFC531] text-[#1A1408] shadow-[0_8px_16px_-8px_rgba(240,169,10,0.9)]">
-      <Play className="ml-0.5 h-4 w-4 fill-current" aria-hidden="true" />
-    </span>
-  );
-}
-
-function ScreenMapCardView({ card }: { card: ScreenMapCard }) {
-  const surface = card.surfaceId ? getDemoSurface(card.surfaceId) : undefined;
-  const isFilm = card.mode === 'film';
-  const isRoadmap = card.mode === 'roadmap';
-  return (
-    <article
-      data-testid={`screen-card-${card.id}`}
-      data-mode={card.mode}
-      className={cn(
-        'flex min-w-0 flex-col overflow-hidden rounded-[28px] border border-black/[0.06] bg-white shadow-[0_26px_50px_-38px_rgba(70,45,10,0.5)]',
-        isRoadmap && 'md:col-span-2',
-        isFilm && 'md:col-span-2 lg:col-span-1',
-      )}
-    >
-      {card.image ? (
-        <div
-          className={cn(
-            'relative flex items-center justify-center overflow-hidden px-4',
-            isFilm ? 'bg-[#12100D] py-5' : 'bg-[#F3EFE8] pt-5',
-          )}
-        >
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-[radial-gradient(340px_220px_at_50%_0%,rgba(255,197,49,0.32),transparent_72%)]"
-          />
-          {isFilm ? (
-            /* eslint-disable-next-line @next/next/no-img-element */
-            <img
-              src={card.image}
-              alt={card.alt ?? ''}
-              width={960}
-              height={540}
-              loading="lazy"
-              decoding="async"
-              className="relative w-full max-w-[440px] rounded-2xl border border-white/10 object-cover"
-            />
-          ) : (
-            <div className="relative flex h-[312px] w-full items-start justify-center overflow-hidden">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={card.image}
-                alt={card.alt ?? ''}
-                width={780}
-                height={1688}
-                loading="lazy"
-                decoding="async"
-                className="h-[460px] w-auto max-w-full rounded-t-[22px] border-x-[5px] border-t-[5px] border-[#16130F] bg-[#16130F] object-cover object-top shadow-[0_26px_44px_-26px_rgba(22,19,15,0.6)]"
-              />
-            </div>
-          )}
-        </div>
-      ) : null}
-      <div className="flex flex-1 flex-col p-5">
-        <div className="flex flex-wrap items-center gap-2">
-          <JudgeModeTag mode={card.mode} />
-        </div>
-        <h3 className="mt-3 text-[20px] font-extrabold leading-[1.08] tracking-[-0.03em] text-[#16130F]">
-          {card.title}
-        </h3>
-        <p className="mt-2 text-[13px] leading-relaxed text-[#57534B]">{card.blurb}</p>
-        {card.roadmap ? (
-          <ul className="mt-4 grid gap-2 sm:grid-cols-2">
-            {card.roadmap.map((item) => (
-              <li
-                key={item}
-                className="flex items-start gap-2 rounded-2xl border border-black/[0.06] bg-[#F8F5EF] px-3 py-2.5 text-[12.5px] font-semibold leading-snug text-[#3F3B35]"
-              >
-                <span
-                  aria-hidden="true"
-                  className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#8C867C]"
-                />
-                {item}
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        {card.modeNote ? (
-          <p className="mt-3 rounded-2xl border border-black/[0.05] bg-[#F8F5EF] px-3 py-2 text-[11.5px] font-semibold leading-relaxed text-[#57534B]">
-            {card.modeNote}
-          </p>
-        ) : null}
-        <div className="mt-auto pt-4">
-          {surface ? (
-            <DemoLink
-              surfaceId={card.surfaceId ?? ''}
-              data-testid={`screen-open-${card.id}`}
-              data-surface-id={surface.id}
-              data-target={surface.path}
-              className="inline-flex h-11 items-center gap-1.5 rounded-full bg-[#16130F] pl-5 pr-4 text-[12.5px] font-extrabold text-[#F5F0E6] transition-colors hover:bg-[#2A241C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC531] focus-visible:ring-offset-2"
-            >
-              Open this screen
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </DemoLink>
-          ) : card.externalHref ? (
-            <a
-              href={card.externalHref}
-              target="_blank"
-              rel="noreferrer"
-              data-testid={`screen-open-${card.id}`}
-              className="inline-flex h-11 items-center gap-1.5 rounded-full bg-[#FFC531] pl-5 pr-4 text-[12.5px] font-extrabold text-[#1A1408] transition-colors hover:bg-[#FFD25A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#16130F]/40 focus-visible:ring-offset-2"
-            >
-              Play the film
-              <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-            </a>
-          ) : null}
-        </div>
-      </div>
-    </article>
-  );
-}
 
 /* ------------------------------------------------------------------ */
 /* Content                                                             */
@@ -427,8 +281,6 @@ const FOOTER_COLS: Array<{
   {
     title: 'Kivo',
     links: [
-      { label: 'Screen map', href: '#app-map' },
-      { label: '60-second tour', href: '/?tour=1' },
       { label: 'Help', href: '#faq' },
       { label: 'Get started', href: '#start' },
       { label: 'Restore a wallet', href: '/restore' },
@@ -508,7 +360,6 @@ export default function LandingPage() {
     unlockWithDemo,
     fiberMode,
   } = useWallet();
-  const router = useRouter();
 
   const hasPasskey = !!passkeyInfo || !!backupPasskeyInfo;
 
@@ -523,51 +374,7 @@ export default function LandingPage() {
   const [openFaq, setOpenFaq] = useState(0);
   const [carouselPct, setCarouselPct] = useState(18);
   const [carouselEdges, setCarouselEdges] = useState({ start: true, end: false });
-  const [tour, setTour] = useState<{ open: boolean; stepId: string; nonce: number }>({
-    open: false,
-    stepId: TOUR_STEPS[0].id,
-    nonce: 0,
-  });
   const carouselRef = useRef<HTMLDivElement>(null);
-
-  /* Judge entry points: /?demo=<screen> boots the demo and /?tour=1[&step=<id>] opens the tour. */
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-
-    const demo = resolveDemoEntry(params.get('demo'));
-    if (demo) {
-      if (demo.external) {
-        window.location.href = demo.path;
-        return;
-      }
-      unlockWithDemo();
-      window.scrollTo(0, 0);
-      if (demo.path === '/') {
-        window.history.replaceState(null, '', '/');
-      } else {
-        router.replace(demo.path);
-      }
-      return;
-    }
-
-    const parsed = parseTourSearch(window.location.search);
-    if (parsed.open) {
-      setTour((prev) => ({ open: true, stepId: parsed.stepId, nonce: prev.nonce + 1 }));
-    }
-
-    const onPop = () => {
-      const next = parseTourSearch(window.location.search);
-      setTour((prev) => {
-        if (!next.open) return prev.open ? { ...prev, open: false } : prev;
-        if (prev.open && prev.stepId === next.stepId) return prev;
-        return { open: true, stepId: next.stepId, nonce: prev.nonce + 1 };
-      });
-    };
-    window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
-    // Read once on mount; openTour/closeTour keep the URL in sync afterwards.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -622,34 +429,7 @@ export default function LandingPage() {
   function handleDemo() {
     setError(null);
     setBusy('demo');
-    window.scrollTo(0, 0);
     unlockWithDemo();
-  }
-
-  function openTour(stepId?: string | null) {
-    const id = resolveTourStepId(stepId ?? null);
-    setMobileOpen(false);
-    setOpenMenu(null);
-    setError(null);
-    setTour((prev) => ({ open: true, stepId: id, nonce: prev.nonce + 1 }));
-    window.history.replaceState(null, '', tourUrl(id));
-  }
-
-  function closeTour() {
-    setTour((prev) => (prev.open ? { ...prev, open: false } : prev));
-    const url = new URL(window.location.href);
-    if (url.searchParams.has('tour') || url.searchParams.has('step')) {
-      url.searchParams.delete('tour');
-      url.searchParams.delete('step');
-      const query = url.searchParams.toString();
-      window.history.replaceState(null, '', `/${query ? `?${query}` : ''}${url.hash}`);
-    }
-  }
-
-  function handleTourStepChange(stepId: string) {
-    if (window.location.search.includes('tour=1')) {
-      window.history.replaceState(null, '', tourUrl(stepId));
-    }
   }
 
   function scrollCarousel(dir: 1 | -1) {
@@ -814,12 +594,6 @@ export default function LandingPage() {
               </div>
             ))}
             <a
-              href="#app-map"
-              className="rounded-full px-4 py-2 text-[13.5px] font-semibold text-[#3F3B35] transition-colors hover:bg-black/[0.04] hover:text-[#16130F]"
-            >
-              Screen map
-            </a>
-            <a
               href="#faq"
               className="rounded-full px-4 py-2 text-[13.5px] font-semibold text-[#3F3B35] transition-colors hover:bg-black/[0.04] hover:text-[#16130F]"
             >
@@ -828,15 +602,6 @@ export default function LandingPage() {
           </nav>
 
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => openTour()}
-              data-testid="tour-cta-header"
-              className="hidden h-11 items-center gap-2 rounded-full border border-black/[0.08] bg-white/85 px-4 text-[13px] font-extrabold text-[#16130F] shadow-[0_10px_22px_-16px_rgba(70,45,10,0.4)] transition-colors hover:bg-white md:inline-flex focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC531]/70"
-            >
-              <Play className="h-3.5 w-3.5 fill-[#C2410C] text-[#C2410C]" aria-hidden="true" />
-              60-sec tour
-            </button>
             {hasPasskey ? (
               <button
                 type="button"
@@ -901,22 +666,6 @@ export default function LandingPage() {
             >
               Help
             </a>
-            <a
-              href="#app-map"
-              onClick={() => setMobileOpen(false)}
-              className="mt-1 block rounded-xl px-2 py-2 text-[13.5px] font-semibold text-[#2B2722] hover:bg-black/[0.04]"
-            >
-              Screen map: see the whole app
-            </a>
-            <button
-              type="button"
-              onClick={() => openTour()}
-              data-testid="tour-cta-mobile-menu"
-              className="mt-1 flex w-full items-center gap-2 rounded-xl px-2 py-2 text-left text-[13.5px] font-extrabold text-[#16130F] hover:bg-black/[0.04]"
-            >
-              <Play className="h-3.5 w-3.5 fill-[#C2410C] text-[#C2410C]" aria-hidden="true" />
-              Take the 60-second tour
-            </button>
           </div>
         ) : null}
       </header>
@@ -1042,15 +791,6 @@ export default function LandingPage() {
                   <ArrowRight className="h-[18px] w-[18px]" strokeWidth={2.5} />
                 </span>
               </button>
-              <button
-                type="button"
-                onClick={() => openTour()}
-                data-testid="tour-cta-hero"
-                className={TOUR_PILL}
-              >
-                <TourPlayBadge />
-                Take the 60-second tour
-              </button>
               <Link href="/shop" className={SECONDARY_PILL}>
                 Open a shop
               </Link>
@@ -1073,42 +813,6 @@ export default function LandingPage() {
                 <KeyRound className="h-3.5 w-3.5 text-[#C2410C]" />
                 Lost your device? Restore a wallet with your recovery phrase
               </Link>
-            </div>
-
-            {/* Fast path: five stops, each opens the judge tour at that step */}
-            <div
-              data-testid="fast-path"
-              aria-label="60-second path through the demo"
-              className="mt-5 flex flex-wrap items-center justify-center gap-2"
-            >
-              <span className="px-1 text-[10.5px] font-extrabold uppercase tracking-[0.16em] text-[#8C867C]">
-                60-second path
-              </span>
-              {FAST_PATH.map((item, i) => (
-                <span key={item.stepId} className="inline-flex items-center gap-2">
-                  {i > 0 ? (
-                    <ArrowRight aria-hidden="true" className="hidden h-3.5 w-3.5 text-[#B8B1A4] sm:block" />
-                  ) : null}
-                  <button
-                    type="button"
-                    onClick={() => openTour(item.stepId)}
-                    data-testid={`fastpath-${item.stepId}`}
-                    className="rounded-full border border-black/[0.08] bg-white/80 px-3 py-1.5 text-[12px] font-bold text-[#3F3B35] shadow-[0_10px_20px_-18px_rgba(70,45,10,0.5)] transition-colors hover:border-black/[0.16] hover:bg-white hover:text-[#16130F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC531]/70"
-                  >
-                    {item.label}
-                  </button>
-                </span>
-              ))}
-              <span className="inline-flex items-center gap-2">
-                <ArrowRight aria-hidden="true" className="hidden h-3.5 w-3.5 text-[#B8B1A4] sm:block" />
-                <a
-                  href="#app-map"
-                  data-testid="fastpath-all-screens"
-                  className="rounded-full bg-[#16130F] px-3 py-1.5 text-[12px] font-extrabold text-[#F5F0E6] transition-colors hover:bg-[#2A241C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC531]/70"
-                >
-                  See all {SCREEN_MAP_APP_COUNT} screens ↓
-                </a>
-              </span>
             </div>
           </div>
 
@@ -1165,81 +869,6 @@ export default function LandingPage() {
                 </div>
               </div>
             </div>
-          </div>
-        </section>
-
-        {/* ============================== Screen map: see the whole app ============================== */}
-        <section id="app-map" className="relative scroll-mt-24 px-5 py-16 md:py-24">
-          <div className="mx-auto max-w-[1240px]">
-            <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-              <div className="max-w-[760px]">
-                <p className={EYEBROW}>See the whole app</p>
-                <h2 className="mt-3 text-[38px] font-semibold leading-[0.98] tracking-[-0.045em] text-[#16130F] sm:text-[48px] md:text-[62px]">
-                  Every screen, labelled and one tap away.
-                </h2>
-                <p className="mt-4 max-w-[640px] text-[15px] leading-relaxed text-[#57534B] md:text-[16px]">
-                  {SCREEN_MAP_APP_COUNT} real app screens, the recorded Fiber Testnet film and the
-                  roadmap. Tap any card to open it in the seeded demo wallet with no signup and no
-                  passkey. Every card carries its own mode label, so a preview never reads as live.
-                </p>
-              </div>
-              <div className="flex shrink-0 flex-wrap gap-3">
-                <button
-                  type="button"
-                  onClick={() => openTour()}
-                  data-testid="tour-cta-map"
-                  className={TOUR_PILL}
-                >
-                  <TourPlayBadge />
-                  Start the 60-second tour
-                </button>
-              </div>
-            </div>
-
-            {/* 60-second route */}
-            <div
-              data-testid="screen-map-route"
-              aria-label="60-second route through the demo"
-              className="mt-8 flex flex-wrap items-center gap-2 rounded-[24px] border border-black/[0.06] bg-white/75 p-3 md:p-4"
-            >
-              <span className="px-1 text-[10.5px] font-extrabold uppercase tracking-[0.16em] text-[#8C867C]">
-                60-second route
-              </span>
-              {FAST_PATH.map((item, i) => {
-                const step = TOUR_STEPS.find((s) => s.id === item.stepId);
-                return (
-                  <button
-                    key={item.stepId}
-                    type="button"
-                    onClick={() => openTour(item.stepId)}
-                    data-testid={`screen-map-stop-${item.stepId}`}
-                    aria-label={`Open the tour at step ${step?.order ?? i + 1}: ${item.label}`}
-                    className="inline-flex items-center gap-2 rounded-full border border-black/[0.08] bg-white px-3.5 py-2 text-[12.5px] font-bold text-[#16130F] transition-colors hover:bg-[#FFF8E6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC531]/70"
-                  >
-                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#16130F] text-[10px] font-extrabold text-[#F5F0E6]">
-                      {i + 1}
-                    </span>
-                    {item.label}
-                  </button>
-                );
-              })}
-              <span className="px-1 text-[11.5px] font-semibold text-[#8C867C]">
-                or open the tour and let it play for 60 seconds.
-              </span>
-            </div>
-
-            <div className="mt-6 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-              {SCREEN_MAP.map((card) => (
-                <ScreenMapCardView key={card.id} card={card} />
-              ))}
-            </div>
-
-            <p className="mt-6 max-w-[980px] text-[12px] leading-relaxed text-[#8C867C]">
-              Mode labels: Interactive Sandbox = the hosted demo, simulated Test Dollars only.
-              Local Fiber Testnet (film/recorded) = the recorded run on two local testnet nodes.
-              Test preview and Simulated preview = test-mode surfaces that never touch Fiber or
-              real money. Roadmap = not built in this build.
-            </p>
           </div>
         </section>
 
@@ -1847,7 +1476,7 @@ export default function LandingPage() {
                 Kivo.
               </span>
             </h2>
-            <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row sm:flex-wrap sm:items-start">
+            <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row sm:items-start">
               <button
                 type="button"
                 onClick={handlePrimary}
@@ -1879,22 +1508,6 @@ export default function LandingPage() {
                   <span className="block text-[14px] font-extrabold leading-tight">Open a shop</span>
                 </span>
               </Link>
-              <button
-                type="button"
-                onClick={() => openTour()}
-                data-testid="tour-cta-start"
-                className="inline-flex w-full max-w-[300px] items-center gap-3 rounded-[22px] border border-black/[0.10] bg-white py-2.5 pl-4 pr-5 text-left text-[#16130F] shadow-[0_16px_34px_-22px_rgba(70,45,10,0.5)] transition-colors hover:bg-[#FFF8E6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC531]/70 sm:w-auto sm:max-w-none sm:rounded-full"
-              >
-                <Play className="h-5 w-5 shrink-0 fill-[#C2410C] text-[#C2410C]" aria-hidden="true" />
-                <span className="flex-1">
-                  <span className="block text-[10.5px] font-semibold text-[#8C867C]">
-                    No signup, no passkey
-                  </span>
-                  <span className="block text-[14px] font-extrabold leading-tight">
-                    Take the 60-second tour
-                  </span>
-                </span>
-              </button>
             </div>
           </div>
         </section>
@@ -1956,15 +1569,6 @@ export default function LandingPage() {
           </p>
         </div>
       </footer>
-
-      {/* Guided 10-step, 60-second judge tour (also opened by /?tour=1[&step=<id>]) */}
-      <JudgeTour
-        key={tour.nonce}
-        open={tour.open}
-        initialStepId={tour.stepId}
-        onClose={closeTour}
-        onStepChange={handleTourStepChange}
-      />
     </div>
   );
 }

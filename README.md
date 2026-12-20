@@ -4,11 +4,11 @@
 
 ### Give out a key, not your wallet.
 
-**Passkey-secured family allowance wallet for Fiber Network testnet.** Keep your wallet; give family, an AI agent or a shop till a key with its own cap and end date. The server Policy Layer approves or refuses every payment before money moves; refusals move $0.00. Test Dollars only.
+**Passkey-secured family allowance wallet for Fiber Network testnet.** Keep your wallet; give family, an AI agent or a shop till a key with its own cap and end date. The server Policy Layer approves or refuses every payment before money moves; refusals move $0.00. Test Dollars only: no real money.
 
-**Verified:** **9/9** hosted HTTP probes, **61** hosted browser assertions and **490** hosted tour + screen-map assertions pass (Interactive Sandbox) · a post-guard live Fiber Testnet UI run on **3 fresh test wallets** settled three **$1.50** payments in **213 / 216 / 208 ms** with **$0.00** measured fee · **263 tests in 10 files** pass · a **$12.00** spend on a $10.00 per-tap key returns HTTP **403 `KEY_TAP_LIMIT`** and moves **$0.00**.
+**Verified:** **9/9** hosted production HTTP probes and **60** hosted browser assertions pass (Interactive Sandbox) · a post-guard live Fiber Testnet UI run on **3 fresh test wallets** settled three **$1.50** payments in **213 / 216 / 208 ms** with **$0.00** measured fee · **240 tests in 9 files** pass · a **$12.00** spend on a $10.00 per-tap key returns HTTP **403 `KEY_TAP_LIMIT`** and moves **$0.00**.
 
-[Hosted demo](https://kivo-ashen.vercel.app) · [60-second tour](https://kivo-ashen.vercel.app/?tour=1) · [Screen map](https://kivo-ashen.vercel.app/#app-map) · [4:15 film](https://github.com/kaelah971/kivo/releases/download/demo-v2/kivo-demo.mp4) ([SRT](https://github.com/kaelah971/kivo/releases/download/demo-v2/kivo-demo.srt) · [voiceover](https://github.com/kaelah971/kivo/releases/download/demo-v2/kivo-demo-voiceover.mp3) · [Release](https://github.com/kaelah971/kivo/releases/tag/demo-v2)) · [Source](https://github.com/kaelah971/kivo)
+[Hosted demo](https://kivo-ashen.vercel.app) · [4:15 film](https://github.com/kaelah971/kivo/releases/download/demo-v2/kivo-demo.mp4) · [Source](https://github.com/kaelah971/kivo)
 
 <p>
   <a href="https://kivo-ashen.vercel.app"><img alt="Hosted demo: Interactive Sandbox" src="https://img.shields.io/badge/HOSTED%20DEMO-INTERACTIVE%20SANDBOX-0A8F68?style=for-the-badge&labelColor=17142B"></a>
@@ -24,170 +24,213 @@
 
 ---
 
-## For judges: 60-second path
-
-No signup, no passkey, Test Dollars only. Hosted = **Interactive Sandbox**; live Fiber = the recorded local two-node testnet run (film + receipts).
-
-1. **Open** [kivo-ashen.vercel.app](https://kivo-ashen.vercel.app) → **Take the 60-second tour** (or `/?tour=1`, or jump to `/?tour=1&step=refusal`). Ten steps autoplay in about 60 s; pause, use arrows or dots, or press the action button to land on that screen in the demo.
-2. **See the whole app**: the **Screen map** (`#app-map`) shows 12 app screens, the film and the roadmap, each with a mode label and an **Open this screen** link that works in a fresh tab.
-3. **Try the limits**: Keys → **Spend $1.50** settles in Interactive Sandbox and opens a receipt; **Try $12.00** is refused by the server Policy Layer, $0.00 moved; Wallet Rules → **Panic Switch** → next spend refused as `KEY_FROZEN`.
-4. **See the live proof**: the [4:15 film](https://github.com/kaelah971/kivo/releases/download/demo-v2/kivo-demo.mp4) records two local `fnn` v0.10.1 nodes: $1.50 settles in 205 ms, $0.00 measured fee, hash `0xb3ff…eea3`; three fresh test wallets settled live in 213 / 216 / 208 ms (2026-12-19).
-5. **Check every number**: [What it proves](#what-it-proves) links each claim to its receipt; [All screens at a glance](#all-screens-at-a-glance) maps every screen, deep link and tour step.
-
-## All screens at a glance
-
-Each demo link is a shareable `/?demo=<id>` URL that unlocks the seeded demo wallet (no passkey) and opens that screen; `?tip=` shows a one-line judge tip with the tap to try. The in-app **Judge tour · 60s** chip reopens the tour; hero fast-path chips open Tour steps 2, 3, 4, 5 and 10; Card 14 lists the roadmap.
-
-| Screen | Mode label | Landing / tour | Demo deep link |
-| --- | --- | --- | --- |
-| Home | Interactive Sandbox | Card 1 · Tour 1/10 | [`?demo=home`](https://kivo-ashen.vercel.app/?demo=home) |
-| Keys & limits | Interactive Sandbox | Card 2 · Tour 2/10 | [`?demo=keys`](https://kivo-ashen.vercel.app/?demo=keys) |
-| Spend $1.50 (receipt) | Interactive Sandbox | Tour 3/10 | [`?demo=keys-within-cap`](https://kivo-ashen.vercel.app/?demo=keys-within-cap) |
-| Try $12.00 (refused) | Interactive Sandbox | Tour 4/10 | [`?demo=keys-refusal`](https://kivo-ashen.vercel.app/?demo=keys-refusal) |
-| Wallet Rules + Panic Switch | Interactive Sandbox | Card 3 · Tour 5/10 | [`?demo=rules-freeze`](https://kivo-ashen.vercel.app/?demo=rules-freeze) |
-| Pay, scan & receive | Interactive Sandbox | Card 4 | [`?demo=pay`](https://kivo-ashen.vercel.app/?demo=pay) |
-| Cross-border preview | Simulated preview | Card 5 · Tour 6/10 | [`?demo=pay-corridor`](https://kivo-ashen.vercel.app/?demo=pay-corridor) |
-| Activity & receipts | Interactive Sandbox | Card 6 | [`?demo=activity`](https://kivo-ashen.vercel.app/?demo=activity) |
-| Restore wallet | Interactive Sandbox | Card 7 · Tour 7/10 (also locked `/restore`) | [`?demo=restore`](https://kivo-ashen.vercel.app/?demo=restore) |
-| Recovery phrase | Interactive Sandbox | Card 8 | [`?demo=recovery`](https://kivo-ashen.vercel.app/?demo=recovery) |
-| Shop & till | Test preview | Card 9 · Tour 8/10 | [`?demo=shop`](https://kivo-ashen.vercel.app/?demo=shop) |
-| Savings pots | Simulated preview | Card 10 · Tour 9/10 | [`?demo=savings`](https://kivo-ashen.vercel.app/?demo=savings) |
-| Dollar Card | Simulated preview | Card 11 | [`?demo=card`](https://kivo-ashen.vercel.app/?demo=card) |
-| CKB & Fiber | Interactive Sandbox | Card 12 | [`?demo=ckb`](https://kivo-ashen.vercel.app/?demo=ckb) |
-| Live Fiber Testnet film (4:15) | Local Fiber Testnet (film/recorded) | Card 13 · Tour 10/10 · `#film` | [MP4](https://github.com/kaelah971/kivo/releases/download/demo-v2/kivo-demo.mp4) · [Release](https://github.com/kaelah971/kivo/releases/tag/demo-v2) |
-
 ## Verify in 60 seconds
 
 ```bash
-npm ci && npm run verify && npm run build   # tsc + 263 tests in 10 files + production build
-python scripts/verify_claims.py --claims evidence/claims.json --run --markdown   # 11/11 claims pass
-node scripts/tour-browser-check.mjs --serve   # local build: 490 assertions (tour, screen map, every deep link fresh)
+npm ci
+npm run verify   # tsc --noEmit + vitest run: 240 tests in 9 files
+npm run build
+python scripts/verify_claims.py --claims evidence/claims.json --run --markdown   # 10/10 claims pass
 ```
 
-Curl the **deployed site** (Interactive Sandbox; locally `BASE=http://localhost:3000`):
+The curl sequence below targets the **deployed hosted site** (Interactive Sandbox; same sequence works locally with `BASE=http://localhost:3000` after `npm start`):
 
 ```bash
 BASE=https://kivo-ashen.vercel.app
-curl -s $BASE/api/fiber/status   # 1. mode "sandbox"
-SESSION='{"walletId":"readme_demo","balanceUsd":45,"rules":{"globalMaxPerTapUsd":50,"defaultWeeklyAllowanceUsd":30,"requirePasskeyAboveUsd":25,"panicFreezeAll":false,"restrictToAllowlist":true,"allowedPayees":["Campus Cafe"]},"keys":[{"id":"key_sam","kind":"allowance","label":"Sam (Uni Brother)","period":"weekly","periodLimitUsd":30,"spentInPeriodUsd":1.5,"maxPerTapUsd":10,"expiresAt":"2027-12-31T23:59:59.000Z","frozen":false}]}'
-curl -s -c jar.txt -X POST $BASE/api/wallet/session -H 'content-type: application/json' -d "$SESSION"   # 2. opaque HttpOnly cookie, liveAuthorized:false
-curl -s -b jar.txt -c jar.txt -X POST $BASE/api/fiber/pay -H 'content-type: application/json' -d '{"amountUsd":1.5,"payee":"Campus Cafe","keyId":"key_sam"}'   # 3. 200 settled, mode "sandbox", recipientMode "single_configured_demo_node"
-curl -s -i -b jar.txt -X POST $BASE/api/fiber/pay -H 'content-type: application/json' -d '{"amountUsd":12,"payee":"Sneaker Store","keyId":"key_sam"}'   # 4. 403 KEY_TAP_LIMIT
-curl -s -b jar.txt $BASE/api/wallet/session   # 5. server spent 3.00, balance 43.5
+
+# 1. Mode: hosted returns sandbox, both local Fiber RPCs unreachable from Vercel
+curl -s $BASE/api/fiber/status
+
+# 2. Open an opaque sandbox session (cookie jar: cookies.txt)
+curl -s -c cookies.txt -X POST $BASE/api/wallet/session -H 'content-type: application/json' \
+  -d '{"walletId":"readme_demo","balanceUsd":45,"rules":{"globalMaxPerTapUsd":50,"defaultWeeklyAllowanceUsd":30,"requirePasskeyAboveUsd":25,"panicFreezeAll":false,"restrictToAllowlist":true,"allowedPayees":["Campus Cafe"]},"keys":[{"id":"key_sam","kind":"allowance","label":"Sam (Uni Brother)","period":"weekly","periodLimitUsd":30,"spentInPeriodUsd":1.5,"maxPerTapUsd":10,"expiresAt":"2027-12-31T23:59:59.000Z","frozen":false}]}'
+# -> {"ok":true,"session":{...,"liveAuthorized":false}} + Set-Cookie: kivo_session=...; HttpOnly; SameSite=Lax; Secure
+
+# 3. In-cap $1.50 spend -> 200 settled, mode "sandbox", recipientMode "single_configured_demo_node"
+curl -s -b cookies.txt -c cookies.txt -X POST $BASE/api/fiber/pay -H 'content-type: application/json' \
+  -d '{"amountUsd":1.5,"payee":"Campus Cafe","keyId":"key_sam","memo":"Lunch"}'
+
+# 4. Over-cap $12.00 on a $10.00 per-tap key -> 403 KEY_TAP_LIMIT, nothing dispatched
+curl -s -i -b cookies.txt -X POST $BASE/api/fiber/pay -H 'content-type: application/json' \
+  -d '{"amountUsd":12,"payee":"Sneaker Store","keyId":"key_sam"}'
+
+# 5. Tampered body (injects key, rules, balance) -> 400 POLICY_STATE_NOT_ACCEPTED
+curl -s -i -b cookies.txt -X POST $BASE/api/fiber/pay -H 'content-type: application/json' \
+  -d '{"amountUsd":12,"payee":"Sneaker Store","keyId":"key_sam","key":{"maxPerTapUsd":1000},"rules":{"globalMaxPerTapUsd":1000},"ownerBalanceUsd":100000}'
+
+# 6. Invalid expiry in a payment body -> 400 POLICY_STATE_NOT_ACCEPTED (field expiresAt)
+curl -s -i -b cookies.txt -X POST $BASE/api/fiber/pay -H 'content-type: application/json' \
+  -d '{"amountUsd":1.5,"payee":"Campus Cafe","keyId":"key_sam","expiresAt":"not-a-date"}'
+
+# 7. No session cookie -> 401 SESSION_REQUIRED
+curl -s -i -X POST $BASE/api/fiber/pay -H 'content-type: application/json' \
+  -d '{"amountUsd":1.5,"payee":"Campus Cafe","keyId":"key_sam"}'
+
+# 8. Server session after step 3: spent 3.00, balance 43.5 (cookie re-sealed by the settled spend)
+curl -s -b cookies.txt $BASE/api/wallet/session
 ```
 
-Tampered policy fields or a bad `expiresAt` return **400 `POLICY_STATE_NOT_ACCEPTED`**; no cookie returns **401 `SESSION_REQUIRED`**. All of the above is hosted Interactive Sandbox; no real funds move. Evidence scripts (browser ones need `playwright-core` + Chromium via `scripts/lib/find-chrome.mjs`; `HOSTED_IP=64.29.17.67` if hosted DNS is slow): `http-evidence.mjs --check all` (local, 6 probes), `hosted-evidence.mjs --check all` (deployed, 9 probes, C9), `hosted-browser-check.mjs --write-receipts` (deployed, 61 assertions, C10), `tour-browser-check.mjs --base-url https://kivo-ashen.vercel.app --write-receipts --out evidence/receipts/tour/hosted` (deployed, 490 assertions, C11), `capture-tour.mjs`, `live-testnet-check.mjs` (C7/C8), `check_recorded_evidence.py`. Suite: 263 Vitest tests in 10 files + these scripts.
+Every result above is **hosted Interactive Sandbox**; no real funds move. Automated evidence: `node scripts/http-evidence.mjs --check all` (local build, 6 checks), `node scripts/hosted-evidence.mjs --check all` (deployed, 9 checks, C9), `node scripts/hosted-browser-check.mjs --write-receipts` (deployed headless Chromium at 1440x900, 430x932 and 390x844; 61 assertions, C10; finds Chromium via `CHROME_PATH`, installed Chrome/Edge or Playwright cache). The post-guard live Fiber UI run (C7/C8) is automated by `node scripts/live-testnet-check.mjs` beside two local `fnn` nodes (spends 4.5 test CKB per run). Committed automated suite: Vitest (240 tests in 9 files) plus these browser evidence scripts.
 
 ## What it proves
 
 | Number | What it means | Receipt |
 | --- | --- | --- |
-| **403 KEY_TAP_LIMIT on $12.00 vs $10.00 cap** | Refuses a $12.00 spend on a $10.00 per-tap key with HTTP 403 KEY_TAP_LIMIT and moves $0.00 (local production build). | [receipt](evidence/receipts/http-over-cap.txt) |
-| **$1.50 settled; spent $1.50 -> $3.00** | Settles the $1.50 in-cap spend in Interactive Sandbox; server spent 1.50 -> 3.00, balance 45.00 -> 43.50. | [receipt](evidence/receipts/http-in-cap.txt) |
-| **400 POLICY_STATE_NOT_ACCEPTED** | Tampered policy fields (key, rules, ownerBalanceUsd) return HTTP 400 POLICY_STATE_NOT_ACCEPTED; no settlement. | [receipt](evidence/receipts/http-tamper.txt) |
-| **263 tests in 10 files** | Vitest suite: policy, session crypto, snapshot validation, rate limiter, recovery crypto, judge tour/screen-map config and API routes. | [receipt](evidence/receipts/npm-test.txt) |
+| **403 KEY_TAP_LIMIT on $12.00 vs $10.00 cap** | Kivo's payment API refuses a $12.00 spend on a $10.00 per-tap key with HTTP 403 KEY_TAP_LIMIT and moves $0.00 (local production build). | [receipt](evidence/receipts/http-over-cap.txt) |
+| **$1.50 settled; spent $1.50 -> $3.00** | Kivo's payment API settles the $1.50 in-cap spend in Interactive Sandbox and updates server spent 1.50 -> 3.00 and balance 45.00 -> 43.50. | [receipt](evidence/receipts/http-in-cap.txt) |
+| **400 POLICY_STATE_NOT_ACCEPTED** | Tampered policy fields in a payment body (key, rules, ownerBalanceUsd) return HTTP 400 POLICY_STATE_NOT_ACCEPTED; no settlement. | [receipt](evidence/receipts/http-tamper.txt) |
+| **240 tests in 9 files** | Vitest suite passes: policy, session crypto, snapshot validation, rate limiter, recovery crypto and API route tests. | [receipt](evidence/receipts/npm-test.txt) |
 | **205 ms, $0.00 measured fee, hash 0xb3ff2c7b6aa81761e999c2f9011d0bea895fff2fbb408d469e25397a3b8eea3e** | Earlier pre-guard local two-node Fiber Testnet run (18 Dec 2026): $1.50 allowance spend settled in 205 ms with $0.00 measured fee (not hosted). | [receipt](evidence/live-runs.md) |
 | **A small group of real testnet users (owner-reported; exact external count not recorded)** | Owner reports a small group of real testnet users (external; exact count and dates not in repo; testnet only, no real funds). | [receipt](evidence/testnet-pilot.md) |
-| **3 fresh wallets, 3 live payments: 213 / 216 / 208 ms, $0.00 fee, hash 0xb64da90c474f25fc037cbf57b3326e0981d4de03cb38af3e09d047df043502f3** | Post-guard Live Fiber Testnet UI run (2026-12-19, local fnn v0.10.1): 3 fresh synthetic verification wallets settled $1.50 live in 213, 216 and 208 ms, $0.00 fee; 4 UI refusals (3 KEY_TAP_LIMIT, 1 KEY_FROZEN), $0.00 moved; channel owner local 172.15 -> 167.65 CKB, recipient remote 227.85 -> 232.35 CKB; all three full hashes in evidence/live-runs-2026-12-19/payments.json. | [receipt](evidence/live-runs-2026-12-19/run-receipt.txt) |
-| **3 fresh testnet wallets (synthetic verification personas; not external customers)** | Separate from owner-reported external users: 3 fresh testnet wallets used through the app UI on 2026-12-19 (Audit Owner NGN owner, Audit Teen USD invited dependent, Audit Carer IDR owner); synthetic verification personas, not external customers. | [receipt](evidence/testnet-pilot.md) |
+| **3 fresh wallets, 3 live payments: 213 / 216 / 208 ms, $0.00 fee, hash 0xb64da90c474f25fc037cbf57b3326e0981d4de03cb38af3e09d047df043502f3** | Post-guard Live Fiber Testnet UI run (2026-12-19, local fnn v0.10.1): 3 fresh synthetic verification wallets each settled $1.50 live in 213, 216 and 208 ms with $0.00 fee; 4 UI refusals (3 KEY_TAP_LIMIT, 1 KEY_FROZEN) moved $0.00; channel owner local 172.15 -> 167.65 CKB / recipient remote 227.85 -> 232.35 CKB. Three distinct full hashes are in evidence/live-runs-2026-12-19/payments.json. | [receipt](evidence/live-runs-2026-12-19/run-receipt.txt) |
+| **3 fresh testnet wallets (synthetic verification personas; not external customers)** | Separate from owner-reported external users, 3 fresh testnet wallets were created and used through the app UI on 2026-12-19 (Audit Owner NGN owner, Audit Teen USD invited dependent, Audit Carer IDR owner); synthetic verification personas, not external customers. | [receipt](evidence/testnet-pilot.md) |
 | **Hosted HTTP probes 9/9 PASS (sandbox; 401/400/403 enforced)** | Deployed https://kivo-ashen.vercel.app passes 9/9 hosted HTTP probes: landing 200 updated metadata; status sandbox; HttpOnly/SameSite=Lax/Secure session liveAuthorized=false; $1.50 settles sandbox (spent 1.50 -> 3.00, balance 45 -> 43.50); $12 -> 403 KEY_TAP_LIMIT; tampered body -> 400 POLICY_STATE_NOT_ACCEPTED; no session -> 401 SESSION_REQUIRED; invalid expiry -> 400; owner sync keeps spent 3.00. | [receipt](evidence/receipts/hosted/hosted-summary.txt) |
-| **Hosted browser check: 61 assertions PASS ($1.50 sandbox settled; $12 and frozen 403)** | Deployed site in headless Chromium (1440/430/390): 61 assertions pass; pill says Testnet build + Hosted demo runs in Interactive Sandbox; film links resolve; Try the demo settles $1.50 sandbox, refuses $12 (403 KEY_TAP_LIMIT) and frozen spend (403 KEY_FROZEN); no unexpected console errors. | [receipt](evidence/receipts/hosted/hosted-playwright.txt) |
-| **Hosted tour + screen map check: 490 assertions PASS (all deep links fresh-context)** | Deployed site passes the Judge Tour + screen map check (490 assertions): tour CTA above the fold at 1440x900 and 390x844; 14 cards with required mode labels; ?tour=1 and ?step= open, autoplay, pause/resume, navigate, stop/replay, trap/return focus, close on Esc/backdrop, start paused under reduced motion; the tour step image loads when shown; all 10 tour actions, all 12 app cards, all 14 /?demo= links and a mobile card open the unlocked demo in fresh contexts; $1.50 sandbox settle and $12.00 403 KEY_TAP_LIMIT still pass; zero console/page errors. | [receipt](evidence/receipts/tour/hosted/tour-check.txt) |
+| **Hosted browser check: 61 assertions PASS ($1.50 sandbox settled; $12 and frozen 403)** | Deployed https://kivo-ashen.vercel.app in headless Chromium (1440/430/390 widths): 61 assertions pass; pill says Testnet build + Hosted demo runs in Interactive Sandbox; film links resolve; Try the demo settles $1.50 sandbox, refuses $12 (403 KEY_TAP_LIMIT) and frozen spend (403 KEY_FROZEN); no unexpected console errors. | [receipt](evidence/receipts/hosted/hosted-playwright.txt) |
 
-**Measured** = real HTTP/headless-Chromium check against the deployed site, a local production build, or the test runner. **Testnet** = recorded local two-node run, verified test wallet or owner-reported user; commands re-check receipts, not live nodes.
+**Measured** claims are real HTTP or headless-Chromium checks against the deployed hosted site or a local production build, or the committed test runner. **Testnet** claims are recorded local two-node Fiber Testnet runs, verified test wallets from the post-guard UI run, or owner-reported external users; their commands check the committed receipts and JSON, not re-run the nodes or the UI.
+
+## What is real vs simulated vs preview
+
+| Layer | What it includes | Where it runs |
+| --- | --- | --- |
+| **Real in the hosted demo (Interactive Sandbox)** | Passkey UI, encrypted recovery backup/restore, server policy checks via sealed session, sandbox receipts and ledger, testnet faucet | Deployed [kivo-ashen.vercel.app](https://kivo-ashen.vercel.app); verified by C9/C10 |
+| **Live on local two-node Fiber Testnet (not hosted)** | Real `new_invoice`, `send_payment`, `get_payment`, hashes, measured latency/fee, channel view, receive invoice polling | Local app + two `fnn` v0.10.1 CKB testnet nodes + owner live token; post-guard 2026-12-19 UI run on 3 fresh test wallets (C7/C8); [evidence/live-runs.md](evidence/live-runs.md) |
+| **Simulated previews (zero Fiber pay calls)** | Dollar Card, Savings/yield, Kivo Shop, stall, terminals, cash-out sheet | Local Test Dollar ledger; labelled test card, test yield, test shop, demo mode |
+| **Display-only or roadmap** | Cross-border FX/payout, multi-payee routing, hosted Fiber node/LSP, cross-device sync, card issuing | Not built; labelled in app or roadmap |
 
 ## Testnet users
 
-Owner reports a small group of real testnet users (exact external count, dates and corridors not recorded); separately, **3 fresh synthetic verification wallets** (not external customers) made 3 live $1.50 payments on 19 Dec 2026 at 213, 216 and 208 ms, $0.00 fee, with 4 policy refusals. Testnet only, no real funds; testnet is the hackathon's expected environment (hosted stays Interactive Sandbox because no public node or LSP is hosted). Details: [evidence/testnet-pilot.md](evidence/testnet-pilot.md).
+Kivo has been used on Fiber Testnet by a small group of real testnet users (owner-reported; exact external count, dates and corridors were not recorded in the repo) and, separately, in **3 verified fresh-wallet testnet sessions** on **19 Dec 2026** (synthetic verification personas, not external customers: 3 live settled payments at 213, 216 and 208 ms, $0.00 fee, 4 policy refusals). Testnet only; no real funds. Testnet is the hackathon's expected environment: the hosted demo stays in Interactive Sandbox because no public Fiber node or LSP is hosted, while live Fiber mode runs on two local testnet nodes. Details: [evidence/testnet-pilot.md](evidence/testnet-pilot.md), [run-receipt.txt](evidence/live-runs-2026-12-19/run-receipt.txt).
 
 ## What Kivo does
 
-**One wallet, many keys:** a passkey wallet with a 12-word BIP39 phrase and encrypted backup; allowance keys (family, AI agents, shop staff phones) with a weekly or daily cap, max per tap and end date; Wallet Rules (allowlist up to 24, passkey threshold, Panic Freeze). `/api/fiber/pay` runs the Policy Layer server-side against sealed session state: approved spends settle over Fiber (or labelled sandbox) with latency, fee and hash; blocked spends return HTTP 403 and move $0.00.
+Kivo makes family money **one wallet, many keys**. Create a passkey wallet with a 12-word BIP39 recovery phrase and encrypted backup; hand out allowance keys with a weekly or daily cap, max per tap and end date; add Wallet Rules (allowlist up to 24, passkey threshold, Panic Freeze). `/api/fiber/pay` runs the Policy Layer on the server against sealed session state: approved spends settle over Fiber (or labelled sandbox) with latency, fee and hash; blocked spends return HTTP 403, dispatch nothing and move $0.00. The same model covers an AI agent budget and a shop staff phone; scoped family views, Kivo Codes, a cross-border corridor, Shop, Savings, Dollar Card and recovery round out the app. The phone or browser is always the client, never a node.
 
 ## The Policy Layer: rules checked before dispatch
 
 Owner snapshot -> `POST /api/wallet/session` -> sealed `kivo_session` (AES-256-GCM, HttpOnly, `SameSite=Lax`, `Secure`, 12h) -> intent-only `POST /api/fiber/pay` -> `src/lib/policy.ts` -> dispatch or HTTP 403.
 
-- **Intent only.** Pay takes `amountUsd`, `payee`, optional `memo`, `keyId`; policy fields (`key`, `rules`, `ownerBalanceUsd`, `spentInPeriodUsd`, `frozen`, `maxPerTapUsd`, `kind`, `expiresAt`, `liveAuthorized`, ...) return **400 `POLICY_STATE_NOT_ACCEPTED`**, bad boundary input **400 `INVALID_*`**.
-- **Sealed state.** The cookie holds wallet id, owner name, balance, rules, keys (server spent totals, `kind`) and `liveAuthorized`; a settled spend increments spent, decrements sandbox balance and re-seals, while refusals and failed live payments do not. Missing or short (<32 chars) `KIVO_SESSION_SECRET` in production returns **503 `SESSION_SECRET_MISSING`**.
-- **Live auth.** `liveAuthorized` is set only when `/api/wallet/session` gets `x-kivo-live-token` matching `KIVO_LIVE_API_TOKEN` (constant-time, never in a URL); without it a reachable local node returns **403 `LIVE_AUTH_REQUIRED`** before `new_invoice`/`send_payment`, and live invoice/receive routes need it too. No accounts exist: the owner's browser syncs key/rule edits into the sealed session and the server enforces payments against that session, never the body; `kind` comes from the session only. Hosted has no live token and only settles in sandbox. In-memory limits per wallet/IP (429 + `Retry-After`; pay 40/min, session 120/min, invoice 30/min) need a shared store in production.
-- **Rules.** Valid amount (finite, > 0, <= 100000), Panic Freeze off, key not frozen, expiry parses and is future (`INVALID_KEY_EXPIRY`), within `globalMaxPerTapUsd` ($50) and key `maxPerTapUsd`, `spent + amount <= periodLimitUsd`, payee on `allowedPayees` when `restrictToAllowlist` (max 24; allowance keys only), within balance and channel liquidity; owner sends above `requirePasskeyAboveUsd` ($25) need a fresh passkey. Codes: `KEY_TAP_LIMIT`, `GLOBAL_TAP_LIMIT`, `PERIOD_LIMIT`, `KEY_FROZEN`, `PANIC_FREEZE`, `KEY_EXPIRED`, `INVALID_KEY_EXPIRY`, `PAYEE_NOT_ALLOWED`, `INSUFFICIENT_CHANNEL_BALANCE`, `INVALID_*`. Fiber bounds locked exposure, not these rules.
+- **Intent only.** Pay accepts `amountUsd`, `payee`, optional `memo`, optional `keyId`. Policy fields (`key`, `rules`, `ownerBalanceUsd`, `spentInPeriodUsd`, `frozen`, `maxPerTapUsd`, `kind`, `expiresAt`, `liveAuthorized`, ...) return **400 `POLICY_STATE_NOT_ACCEPTED`**; bad boundary input returns 400 `INVALID_*`.
+- **Sealed state.** The cookie holds wallet id, owner name, balance, rules, keys (server spent totals, `kind`) and `liveAuthorized`. A settled spend increments spent, decrements sandbox balance and re-seals; refusals and failed live payments do not. Missing or short (< 32 chars) `KIVO_SESSION_SECRET` in production returns **503 `SESSION_SECRET_MISSING`**.
+- **Live auth and honesty.** `liveAuthorized` is set only when `/api/wallet/session` gets header `x-kivo-live-token` matching `KIVO_LIVE_API_TOKEN` (constant-time, never in a URL). Without it, a reachable local node makes `/api/fiber/pay` return **403 `LIVE_AUTH_REQUIRED`** before `new_invoice`/`send_payment`; live invoice and receive routes also need it (401/403, no RPC). No accounts exist: the owner's browser syncs key/rule edits into the sealed session and the server enforces payments against that session, never the request body. `kind` comes from the session only; agent keys skip the payee allowlist by design. Hosted has no live token and only settles in sandbox. Production needs authenticated accounts, server-side policy storage and client-side signing. Limits (in-memory per wallet/IP): pay 40/min, session 120/min, invoice 30/min, receive POST 20/min, GET 120/min (429 + `Retry-After`); use a shared store in production.
+
+**Rules:** valid amount (finite, > 0, <= 100000), Panic Freeze off, key not frozen, expiry parses and is future (`INVALID_KEY_EXPIRY` otherwise), within `globalMaxPerTapUsd` ($50) and key `maxPerTapUsd`, `spent + amount <= periodLimitUsd`, payee on `allowedPayees` when `restrictToAllowlist` (max 24; allowance keys only), within balance and channel liquidity. Owner sends above `requirePasskeyAboveUsd` ($25) need a fresh passkey. Codes include `KEY_TAP_LIMIT`, `GLOBAL_TAP_LIMIT`, `PERIOD_LIMIT`, `KEY_FROZEN`, `PANIC_FREEZE`, `KEY_EXPIRED`, `INVALID_KEY_EXPIRY`, `PAYEE_NOT_ALLOWED`, `INSUFFICIENT_CHANNEL_BALANCE`, `INVALID_*`. Fiber bounds locked exposure, not these rules; the Policy Layer enforces them before dispatch.
 
 ## Fiber Network is the core infrastructure
 
-Fiber supplies settlement and proof: `new_invoice` on the recipient, `send_payment` on `kivo-owner`, `get_payment` for the real hash, measured latency and fee. Off-chain speed and a $0.00 measured fee make $1.50 allowances viable; a funded 500 CKB testnet channel bounds exposure. Calls use the server-side JSON-RPC client `src/lib/fiber/rpc.ts`; the browser never talks to a node.
+Fiber supplies settlement and proof: `new_invoice` on the recipient, `send_payment` on `kivo-owner`, `get_payment` for the real hash, measured latency and fee. Off-chain speed and a $0.00 measured routing fee make $1.50 allowances viable; a funded 500 CKB testnet channel bounds exposure; one-time receive invoices cover Add money. Calls use the server-side JSON-RPC client `src/lib/fiber/rpc.ts`; the browser never talks to a node.
 
-- **Live Fiber Testnet:** local `fnn` v0.10.1 answers `node_info` + live-authorized session -> policy -> `new_invoice` -> `send_payment` -> `get_payment` until `Success`/`Failed`; the receipt shows the real hash, fee and latency; failures return HTTP 502, never a sandbox receipt.
+- **Live Fiber Testnet:** a local `fnn` v0.10.1 node answers `node_info` and the session is live-authorized -> policy -> `new_invoice` on the configured recipient -> `send_payment` on `kivo-owner` -> `get_payment` until `Success`/`Failed`; the receipt shows the real hash, fee and latency. Failures return HTTP 502, never a sandbox receipt.
 - **Interactive Sandbox:** no node answers (hosted demo, or no local `fnn`) -> same Policy Layer, simulated dispatch, labelled everywhere.
 
-**Post-guard Live Fiber Testnet UI run (2026-12-19; C7/C8):** local `fnn` v0.10.1 nodes `kivo-owner` (RPC 8227) and `kivo-recipient` (RPC 8237), channel `0xcfd42bd25b698d2c17c35d8800a0e9781ab6019f814ca09685cea89c0964252b` `ChannelReady`, keys outside this repo, 1 Test Dollar = 1 test CKB; three fresh synthetic verification wallets used the real app UI on the local production build with the owner live token.
+**Post-guard Live Fiber Testnet UI run (2026-12-19; C7/C8):** local two-node testnet (`kivo-owner` RPC 8227 / P2P 8228, `kivo-recipient` RPC 8237 / P2P 8238, `fnn` v0.10.1, channel `0xcfd42bd25b698d2c17c35d8800a0e9781ab6019f814ca09685cea89c0964252b` `ChannelReady`, keys outside this repo, 1 Test Dollar = 1 test CKB). Three fresh synthetic verification wallets acted as testnet users through the real app UI on the local production build with the owner live token.
 
 | Wallet / persona / role | Live $1.50 payment to Campus Cafe | Refusals |
 | --- | --- | --- |
 | A: Audit Owner, owner, NGN, key `Audit Teen` | `0xb64da90c474f25fc037cbf57b3326e0981d4de03cb38af3e09d047df043502f3`, **213 ms**, **$0.00** fee | $12.00 -> 403 `KEY_TAP_LIMIT`; frozen $1.50 -> 403 `KEY_FROZEN` |
-| B: Audit Teen, invited standalone dependent, USD | `0x0e2bfbe2006a13391a9c791de5131066eb6b5eedf601c65dec1e0d751d89c996`, **216 ms**, **$0.00** fee | $12.00 -> 403 `KEY_TAP_LIMIT` |
+| B: Audit Teen, invited standalone dependent, USD join default | `0x0e2bfbe2006a13391a9c791de5131066eb6b5eedf601c65dec1e0d751d89c996`, **216 ms**, **$0.00** fee | $12.00 -> 403 `KEY_TAP_LIMIT` |
 | C: Audit Carer, owner, IDR, key `Audit Student` | `0x8e335ab82d5c42166fd137bf0d0b0510145b1d98b9ef263fc4b8cc67b254f8df`, **208 ms**, **$0.00** fee | $12.00 -> 403 `KEY_TAP_LIMIT` |
 
-Settled: `mode: "live"`, full hash, `routingFeeUsd: 0`, `recipientMode: "single_configured_demo_node"`; sessions `liveAuthorized: true`, spent 0 -> 1.50, balance 25 -> 23.50 (B standalone 1000 -> 998.50), A `frozen: true`; channel owner local **172.15 -> 167.65 CKB**, recipient remote **227.85 -> 232.35 CKB**. Evidence: [evidence/live-runs-2026-12-19/](evidence/live-runs-2026-12-19/), [evidence/live-runs.md](evidence/live-runs.md) (earlier pre-guard 205 ms film run, C5).
+All settled responses: `mode: "live"`, full 64-hex hash, measured latency, `routingFeeUsd: 0`, `recipientMode: "single_configured_demo_node"`; receipt modals read "Live Fiber Testnet, settled over Fiber channels in test CKB". Sessions: `liveAuthorized: true`; spent 0 -> 1.50; balance 25 -> 23.50 (Wallet B standalone snapshot 1000 -> 998.50); Wallet A `frozen: true` after toggle. Channel from `list_channels`: owner local **172.15 -> 167.65 CKB**, recipient remote **227.85 -> 232.35 CKB** (-4.5 / +4.5 CKB). Evidence: [evidence/live-runs-2026-12-19/](evidence/live-runs-2026-12-19/), timeline and retry note in [evidence/live-runs.md](evidence/live-runs.md); earlier pre-guard film run (205 ms, C5) is in the same file.
 
-**Payee routing:** every live payment settles to the single configured recipient node (`kivo-recipient`); the payee is only a policy label and invoice description, not a routed destination. Multi-payee routing is roadmap.
+**Payee routing in this build.** Every live-mode payment settles to the single configured recipient node (`FIBER_RECIPIENT_RPC_URL`, here `kivo-recipient`). The payee is a policy label and invoice description, not a routed destination. Multi-payee routing is roadmap. Settled responses state `recipientMode: "single_configured_demo_node"`.
+
+## Demo film (4:15)
+
+Recorded on the local two-node Fiber testnet: the gap, reveal, onboarding, keys, family, cross-border pay, Shop, recovery, Fiber, trust, close.
+
+[Watch MP4](https://github.com/kaelah971/kivo/releases/download/demo-v2/kivo-demo.mp4) (1920x1080) · [SRT](https://github.com/kaelah971/kivo/releases/download/demo-v2/kivo-demo.srt) · [voiceover MP3](https://github.com/kaelah971/kivo/releases/download/demo-v2/kivo-demo-voiceover.mp3) · [poster](demo/kivo-demo-poster.png) · [storyboard](demo/kivo-demo-storyboard.jpg) · [Release](https://github.com/kaelah971/kivo/releases/tag/demo-v2) · [script and honesty notes](docs/DEMO_VIDEO.md)
 
 ## Recovery: lose your phone, keep your wallet
 
-Every new real wallet gets a **12-word BIP39 recovery phrase** and an **AES-256-GCM encrypted backup file**, created and decrypted locally in the browser; neither is sent to Kivo and there is no account recovery. Onboarding shows 12 numbered words with **Download backup**, **Copy backup code instead**, **I've saved my recovery phrase** and **Do this later in Me**; **Me -> Recovery phrase (`/recovery`)** reveals the phrase and exports a fresh backup or `KIVO-BACKUP-1.` code; **`/restore`** checks the 12 words, unlocks the file or code, previews the wallet and restores it with a new passkey. Phrase and backup are both required; backups are snapshots; old passkeys are not revoked remotely. Details: [docs/RECOVERY.md](docs/RECOVERY.md).
+Every new real wallet gets a **12-word BIP39 recovery phrase** and an **AES-256-GCM encrypted backup file**, processed locally in the browser; neither is sent to Kivo, and there is no account recovery or backend database. After **Create with my passkey**, the *"Lose your phone, keep your wallet."* gate shows 12 numbered words with **Download backup**, **Copy backup code instead**, **I've saved my recovery phrase** and **Do this later in Me**. **Me -> Recovery phrase (`/recovery`)** reveals the phrase and exports a fresh backup or `KIVO-BACKUP-1.` code; **`/restore`** validates the 12 words, unlocks the file or code, previews the wallet (name, same address, balance, keys, receipts) and restores it with a new passkey. Limits: phrase and backup are both required; backups are snapshots; the phrase lives in this device's local ledger (lock Kivo when stepping away); restoring replaces the wallet here and old passkeys are not revoked remotely. Details: [docs/RECOVERY.md](docs/RECOVERY.md); tests: [src/lib/__tests__/recovery.test.ts](src/lib/__tests__/recovery.test.ts).
 
 ## Test-mode surfaces (previews in Test Dollars)
 
 | Surface | What works today | Honest label and limit |
 | --- | --- | --- |
-| **Kivo Shop, stall, terminals** | Per-sale/daily limits, keypad charge, staff phone paired by code, public `/stall` menu, withdraw to main balance | **Test shop · simulated**: local ledger only, zero `/api/fiber/pay` calls; no acquiring partner ([docs/SHOP.md](docs/SHOP.md)) |
-| **Dollar Card, Savings, Cash out, Receive** | Test card ($150/day cap, freeze, subscriptions); Personal/Family pots, simulate 30 days, payout plan; cash-out roadmap sheet; live-mode receive invoice (15 min, auto-credit when `Paid`) | **Test card · simulated**, **test yield · simulated**, **Demo mode** cash out; receive needs live mode + owner session ([DOLLAR_CARD](docs/DOLLAR_CARD.md), [SAVINGS](docs/SAVINGS.md), [RECEIVE_AND_CASHOUT](docs/RECEIVE_AND_CASHOUT.md)) |
-| **CKB tab, Kivo Codes, corridor** | Read-only testnet channel view and faucet link; Kivo Codes; saved contacts with dual-currency quote and receipt | CKB testnet only; corridor rates are display-only, sends settle in Test Dollars, FX/payout is roadmap ([CROSS_BORDER_CORRIDOR](docs/CROSS_BORDER_CORRIDOR.md)) |
+| **Kivo Shop, stall, terminals** | Per-sale/daily limits, keypad charge, staff phone paired by code, public `/stall` menu, withdraw shop balance | **Test shop · simulated**: local ledger only, zero `/api/fiber/pay` calls; no acquiring partner ([docs/SHOP.md](docs/SHOP.md)) |
+| **Dollar Card, Savings, Cash out, Receive** | Test card ($150/day cap, freeze, sample subscriptions); Personal/Family pots, simulate 30 days, payout plan; cash-out roadmap sheet; live-mode receive invoice (15 min, auto-credit when `Paid`) | **Test card · simulated**, **test yield · simulated**, **Demo mode** cash out; receive needs live mode + owner session ([docs/DOLLAR_CARD.md](docs/DOLLAR_CARD.md), [docs/SAVINGS.md](docs/SAVINGS.md), [docs/RECEIVE_AND_CASHOUT.md](docs/RECEIVE_AND_CASHOUT.md)) |
+| **CKB tab, Kivo Codes, corridor** | Read-only testnet channel view and faucet link; Kivo Codes; saved contacts with dual-currency quote and receipt | CKB testnet only; corridor rates are display-only reference rates, sends settle in Test Dollars, FX/payout is roadmap ([docs/CROSS_BORDER_CORRIDOR.md](docs/CROSS_BORDER_CORRIDOR.md)) |
+
+## Screens
+
+Post-guard live-run screenshots (3 synthetic test wallets) and older production captures are in [evidence/live-runs-2026-12-19/screenshots/](evidence/live-runs-2026-12-19/screenshots/), [evidence/receipts/hosted/screenshots/](evidence/receipts/hosted/screenshots/) and [docs/media/](docs/media).
+
+| [![Keys page refusing a $12 test spend on a key capped at $10 per tap](docs/media/keys-refused.webp)](docs/media/keys-refused.webp) **Blocked before a cent moves.** $12.00 refused with the exact rule; $1.50 passes. | [![Live Fiber receipt: $1.50 settled in 205 ms, $0.00 measured fee, hash 0xb3ff...8eea3e](docs/media/receipt-live.webp)](docs/media/receipt-live.webp) **A real Fiber receipt (earlier pre-guard film run).** $1.50 settled in 205 ms, $0.00 measured routing fee, real hash. |
+| --- | --- |
 
 ## Run it locally
 
-Node.js 20+ (CI: 22; verified: 24), npm, Python 3 for evidence scripts, optionally two local `fnn` v0.10.1 CKB testnet nodes; Chromium/Chrome only for the browser scripts.
+Node.js 20+ (CI: 22; verified: 24), npm, Python 3 for evidence scripts, optionally two local `fnn` v0.10.1 CKB testnet nodes. Chromium/Chrome is only needed for the optional browser evidence scripts.
 
 ```bash
 git clone https://github.com/kaelah971/kivo.git && cd kivo && npm ci
-cp .env.example .env.local   # KIVO_SESSION_SECRET (and KIVO_LIVE_API_TOKEN for live mode)
+cp .env.example .env.local   # set KIVO_SESSION_SECRET (and KIVO_LIVE_API_TOKEN for live mode)
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"   # generate a secret/token
 npm run dev                  # http://localhost:3000
 ```
 
-`npm run dev` / `build` / `start` run the app (production needs `KIVO_SESSION_SECRET`, else 503); `npm test` runs Vitest (263 tests); `npm run verify` = typecheck + tests. `node scripts/capture-tour.mjs` (after `npm run build`) starts the local production server, unlocks the demo, captures the real screens (Home, Keys, the $1.50 receipt, the $12.00 refusal, Rules with Panic Switch on, Pay, corridor quote, Restore, Recovery, Shop, Savings, Card, CKB) and writes 15 compressed WebP files to `public/tour/` via `scripts/lib/webp_pack.py` (Pillow; quality 72, 140 KB per-file and 1 MB folder limits). Captures: `public/tour/` (711 KB), `evidence/receipts/tour/hosted/shots/`, `evidence/live-runs-2026-12-19/screenshots/`, `evidence/receipts/hosted/screenshots/`, `docs/media/`. Live mode: [docs/LIVE_FIBER_DEMO.md](docs/LIVE_FIBER_DEMO.md).
+`npm run dev` / `build` / `start` run the app (production needs `KIVO_SESSION_SECRET`, else 503); `npm test` runs Vitest (240 tests); `npm run verify` = typecheck + tests. Evidence scripts: `node scripts/http-evidence.mjs --check all` (local build, 6 checks), `node scripts/hosted-evidence.mjs --check all` (deployed site, 9 checks), `node scripts/hosted-browser-check.mjs --write-receipts` (deployed site browser flow, 61 assertions), `python scripts/verify_claims.py --claims evidence/claims.json --run --markdown`, `python scripts/check_recorded_evidence.py`, `node scripts/live-testnet-check.mjs` (local live mode beside two `fnn` nodes; spends 4.5 test CKB), `python scripts/rebalance_local_channel.py 150`.
 
-**Env:** `KIVO_SESSION_SECRET` (required in production, 32+ chars, encrypts `kivo_session`; missing or short gives 503; set in Vercel Production and Preview) · `KIVO_LIVE_API_TOKEN` (owner live token; sessions become `liveAuthorized` only with header `x-kivo-live-token`; local live mode, unset on Vercel) · `NEXT_PUBLIC_KIVO_LIVE_DEMO_TOKEN` (local live demo only: same value, baked into the client bundle; unset on Vercel) · `FIBER_OWNER_RPC_URL` (`http://127.0.0.1:8227`), `FIBER_RECIPIENT_RPC_URL` (`http://127.0.0.1:8237`) plus `FIBER_LIVE_*`, `FIBER_STATUS_TIMEOUT_MS` (2000) and `FIBER_OWNER_CKB_ADDRESS` (100000000 units per Test Dollar, `Fibt`; see `.env.example`). CI (`.github/workflows/ci.yml`) runs `npm ci`, typecheck, test and build on pushes and PRs to `main`. Code: `src/components/` (`JudgeTour`, `DemoLink`, `JudgeTip`, `AppTourChip`, `landing/`), `src/lib/judge-tour.ts`, `scripts/` (`tour-browser-check.mjs`, `capture-tour.mjs`), `public/tour/`.
+For live mode, follow [docs/LIVE_FIBER_DEMO.md](docs/LIVE_FIBER_DEMO.md): run the two nodes on the same machine as the server, set the env vars, rebuild and restart. The browser stays a client and never runs a node.
+
+| Variable | Purpose |
+| --- | --- |
+| `KIVO_SESSION_SECRET` | **Required in production.** 32+ chars, encrypts `kivo_session`; missing or short gives 503. Set in `.env.local`; **set in Vercel Production and Preview** |
+| `KIVO_LIVE_API_TOKEN` | Owner live token; sessions become `liveAuthorized` only with header `x-kivo-live-token`. Unset: live dispatch 403. Local `.env.local` live mode; **unset on Vercel** |
+| `NEXT_PUBLIC_KIVO_LIVE_DEMO_TOKEN` | **Local live demo only:** same value as `KIVO_LIVE_API_TOKEN` so the local browser can authorize its session. Baked into the client bundle; **unset on Vercel** |
+| `FIBER_OWNER_RPC_URL`, `FIBER_RECIPIENT_RPC_URL` | Owner node (`http://127.0.0.1:8227`) and single configured recipient node (`http://127.0.0.1:8237`) |
+| `FIBER_LIVE_UNITS_PER_USD`, `FIBER_LIVE_CURRENCY`, `FIBER_LIVE_UDT_TYPE_SCRIPT`, `FIBER_STATUS_TIMEOUT_MS`, `FIBER_OWNER_CKB_ADDRESS` | Units per Test Dollar (`100000000`), currency (`Fibt`), UDT Script JSON, probe timeout (`2000`), owner testnet address |
+
+**Vercel env (verified):** `KIVO_SESSION_SECRET` is set (Sensitive) for Production and Preview; `KIVO_LIVE_API_TOKEN` and `NEXT_PUBLIC_KIVO_LIVE_DEMO_TOKEN` are unset. CI (`.github/workflows/ci.yml`) runs `npm ci`, typecheck, test and build on pushes and PRs to `main`.
+
+```text
+kivo/
+├── .github/workflows/ci.yml · demo/ (poster, storyboard, SRT; MP4/MP3 in Release demo-v2) · public/demo-poster.webp · LICENSE (MIT)
+├── docs/ · docs/media/ · evidence/ (claims.json, receipts/ + receipts/hosted/, live-runs.md, live-runs-2026-12-19/, testnet-pilot.md, README.md)
+├── scripts/ (http-evidence, hosted-evidence, hosted-browser-check, live-testnet-check, verify_claims.py, check_recorded_evidence.py, rebalance_local_channel.py, lib/find-chrome.mjs)
+├── src/app/ (pages + api/fiber/{status,invoice,pay,receive} + api/wallet/session) · src/components/ · src/context/WalletContext.tsx
+├── src/lib/ (policy, session, policy-snapshot, rate-limit, policy-session-client, recovery, fiber/{rpc,sandbox,types}) · tests/helpers.ts
+└── src/lib/__tests__/ · src/app/api/__tests__/ · .env.example · package.json
+```
 
 ## Market & GTM
 
-Kivo targets diaspora senders and remote earners in the UK, US and Europe supporting students and family in Nigeria, Kenya and Indonesia, plus local parents and family shops on the receiving side. Corridor-first wedge: university students and young diaspora earners on UK/US to Nigeria, where small frequent allowances beat monthly lump sums. Why now: remittance prices remain high and remittances remain a lifeline for low- and middle-income countries (World Bank Remittance Prices Worldwide, Q3 2025; IFAD and World Bank, 2025), while Fiber's testnet channels make sub-second, near-zero-fee micro-payments practical to prototype. Roadmap economics: no per-tap fee; a transparent 0.5% to 0.9% sender top-up/FX spread via a licensed on-ramp partner, merchant revenue share, $3.99/month Kivo Plus; acquisition via campus ambassadors, diaspora groups and family-shop referrals. **Internal assumptions, not measured results:** TAM = global personal remittances to low- and middle-income countries; SAM = digital-first allowance corridors into Nigeria, Kenya and Indonesia; SOM = 10,000 active sender-dependent pairs averaging $200/month within 1-2 years. Next milestone: a 100-family pilot (US/UK to Nigeria); no revenue, token or real-money users today.
+Kivo targets diaspora senders and remote earners in the UK, US and Europe who support students and family in Nigeria, Kenya and Indonesia, plus the local parents and family shops on the receiving side. The wedge is corridor-first: start with university students and young diaspora earners on one corridor (UK/US to Nigeria), where frequent small allowances are common and monthly lump sums are risky. Why now: remittance prices remain high (World Bank Remittance Prices Worldwide, Q3 2025), remittance flows to low- and middle-income countries remain a household lifeline (IFAD and World Bank, 2025), and Fiber's testnet channels make sub-second, near-zero-fee micro-payments practical to prototype. Acquisition would come through campus ambassadors, diaspora community groups and family-shop referrals rather than global paid ads. Unit economics on the roadmap: no per-tap fee; a transparent 0.5% to 0.9% sender top-up/FX spread through a licensed on-ramp partner, merchant partner revenue share, and a $3.99/month Kivo Plus family plan. **Internal assumptions, not measured results:** TAM is global personal remittances to low- and middle-income countries; SAM is digital-first allowance corridors into Nigeria, Kenya and Indonesia; SOM is 10,000 active sender-dependent pairs averaging $200/month within 1-2 years. The next milestone is a 100-family pilot in the US/UK to Nigeria. Kivo has no revenue, no token and no real-money users today.
 
 ## Team
 
-Solo developer: **Kaelah** ([@kaelah971](https://github.com/kaelah971)) built Kivo (product, code, copy, film). No teammates are listed because none were supplied or documented; not entered in a Best Team category. Contact: [open an issue](https://github.com/kaelah971/kivo/issues).
+Solo developer: **Kaelah** ([@kaelah971](https://github.com/kaelah971)) built Kivo as the sole developer: product, code, copy and demo film. No teammates are listed because none were supplied or documented, and Kivo was not entered in a Best Team category. Contact: open an issue at [github.com/kaelah971/kivo/issues](https://github.com/kaelah971/kivo/issues) or reach out via GitHub.
 
 ## Data & privacy
 
-- **Local by default.** Real wallet data lives in `localStorage` (`kivo.wallet.v3`), the demo wallet in `kivo.wallet.demo.v3`; unlock state lives in `sessionStorage` per tab and **Lock Kivo** clears it. No accounts, analytics or backend database.
-- **Cookie, passkeys, recovery, links.** `kivo_session` (HttpOnly, `SameSite=Lax`, `Secure` in production, 12h) carries only the encrypted policy snapshot and live flag. Passkey credential IDs live in `localStorage`; private keys never leave the device; the phrase lives in the real wallet ledger (demo has none); encrypted backups are created and decrypted in the browser. Invite links carry only owner name, key and rules snapshots; stall links only shop name, tagline and menu. Nothing is uploaded.
-- **Test surfaces, keys, secrets.** Card, Savings and Shop records stay in the local ledger with `mode: 'test'` and never call Fiber APIs; test card details are fake; Fiber-style addresses are placeholders. Node keys live outside this repo; `.env.local` is gitignored; receipts contain no cookies, tokens, phrases or passkey IDs.
+- **Local by default.** Real wallet data lives in `localStorage` (`kivo.wallet.v3`); the demo wallet uses `kivo.wallet.demo.v3`. Session unlock and active profile live in `sessionStorage` per tab; **Lock Kivo** clears them. No accounts, no analytics, no backend database: Next.js API routes handle policy checks, optional opaque sessions and local Fiber RPC.
+- **Cookie, passkeys, recovery, links.** `kivo_session` (HttpOnly, `SameSite=Lax`, `Secure` in production, `Path=/`, 12h) carries only the encrypted policy snapshot and live flag, never a phrase, private key or contact details. Passkey credential IDs live in `localStorage`; private keys never leave the device. The phrase lives in the real wallet ledger (demo has none); encrypted backups hold ciphertext plus a name/address hint and are created and decrypted in the browser. Invite links carry only owner display name, key and rules snapshots; stall links only shop name, tagline and menu. Nothing is uploaded.
+- **Test surfaces, node keys, secrets.** Card, Savings and Shop records stay in the local ledger with `mode: 'test'` and never call Fiber APIs; test card details are fake; Fiber-style addresses are placeholders. The two `fnn` nodes hold channel keys outside this repo; recovery backs up the wallet ledger only. `.env.local` is gitignored; receipts contain no cookies, tokens, phrases or passkey IDs.
 
 ## Limits and principles
 
-- **Hosted is Interactive Sandbox.** No Fiber node is connected: the server Policy Layer runs, dispatch is simulated with a labelled demo hash; failed live payments return HTTP 502, never sandbox settlement (C9-C11).
-- **Live Fiber runs on two local testnet nodes only.** The browser never runs a node; live dispatch needs the owner live token, and every live payment settles to the single configured recipient node (the payee is a policy label). Multi-payee routing is roadmap.
-- **Prototype trust boundary.** Requests carry intent only and the server enforces rules from the sealed session; without accounts the owner's browser is the source of key/rule edits. Production needs accounts, server-side policy storage and client-side signing (`fiber-js` WASM, `secp256r1` lock scripts, verifiable policy cells).
-- **No real money, no token.** Test Dollars have no real value (1 = 1 test CKB in live mode); rules are app-enforced, not consensus-enforced. No token, float, yield income, card issuing, cash out, custody or regulated money transmission.
-- **Previews and prototype limits.** Shop, Savings, Dollar Card, cash out and corridor FX/payout move Test Dollars locally or are roadmap (zero `/api/fiber/pay` calls; rates display-only; payout details masked). Recovery needs phrase and backup; backups are snapshots; old passkeys are not revoked remotely; invite devices hold a snapshot; remote freeze and cross-device sync are not built. Fiber-style addresses are not spendable; the in-memory rate limiter needs a shared store. Not a bank; Testnet only.
+- **Hosted demo is Interactive Sandbox.** No Fiber node is connected: the server Policy Layer runs, dispatch is simulated with a labelled demo hash; a failed live payment returns HTTP 502, never a sandbox settlement. Hosted probes and browser checks pass (C9/C10).
+- **Live Fiber runs on two local testnet nodes only.** The phone or browser is the client, never a node. Live dispatch needs the owner live token; the post-guard 2026-12-19 UI run re-verified the guard-enabled live flow on three fresh synthetic test wallets. Every live payment settles to the single configured recipient node; the payee is a policy label, not a routed destination. Multi-payee routing is roadmap.
+- **Prototype trust boundary.** Requests carry intent only and the server enforces rules from the sealed session; with no accounts, the owner's browser is the source of key and rule edits. Production needs authenticated accounts, server-side policy storage and client-side signing (`fiber-js` WASM, CKB `secp256r1` lock scripts, verifiable policy cells or receipts).
+- **No real money, no token; rules are app-enforced.** Test Dollars have no real value (1 Test Dollar = 1 test CKB in live mode); Fiber bounds locked exposure and the Policy Layer enforces caps, expiry, freeze and allowlist before dispatch. No token, float, yield income, card issuing, cash out, custody or regulated money transmission.
+- **Test-mode previews and quotes are labelled.** Shop, Savings, Dollar Card, cash out and Developers API move Test Dollars locally or are placeholders (zero `/api/fiber/pay` calls, no acquiring/card partner or real yield); corridor rates are display-only reference rates and FX/payout is roadmap; saved payout details stay masked.
+- **Recovery is local; sync is partial; prototypes remain.** Phrase and backup file are both required; backups are snapshots; old passkeys are not revoked remotely; invite devices hold a standalone snapshot; remote freeze and cross-device sync are not built. Fiber-style addresses are not spendable; the in-memory rate limiter protects one Node process and needs a shared store. Not a bank; Testnet only.
 
-**Roadmap.** 0-3 months: hosted Fiber node and LSP; accounts; encrypted cross-device sync with live freeze; multi-payee routing; cross-device terminals; licensed on-ramp partner; 100-family pilot. 3-18 months: UDT stablecoin channels, non-custodial signing, verifiable policy cells, per-user Fiber nodes, card issuing via a licensed partner, developer API; Kenya and Indonesia corridors; local payout and FX partners; Kivo Plus.
+**Roadmap.** 0-3 months: hosted Fiber node and LSP; authenticated accounts; encrypted cross-device sync with live freeze; multi-payee routing; cross-device shop terminals; licensed on-ramp partner; 100-family pilot (US/UK to Nigeria). 3-18 months: UDT stablecoin channels on Fiber, non-custodial client-side signing, verifiable policy cells, per-user Fiber nodes, card issuing via a licensed partner, developer API; Kenya and Indonesia corridors; local payout and FX partners; Kivo Plus.
 
 ## Docs
 
-- [evidence/README.md](evidence/README.md) · [live-runs.md](evidence/live-runs.md) · [live-runs-2026-12-19/](evidence/live-runs-2026-12-19/) · [testnet-pilot.md](evidence/testnet-pilot.md) · [tour-check.txt](evidence/receipts/tour/hosted/tour-check.txt): claims, receipts, recorded runs, testnet users, hosted tour + screen map check (C11).
-- [docs/LANDING_PAGE.md](docs/LANDING_PAGE.md) (copy rules, judge tour, screen map, deep links, capture script) · [LIVE_FIBER_DEMO.md](docs/LIVE_FIBER_DEMO.md) · [DEMO_VIDEO.md](docs/DEMO_VIDEO.md) · [RECOVERY.md](docs/RECOVERY.md) · other guides in `docs/` (SHOP, SAVINGS, DOLLAR_CARD, CROSS_BORDER_CORRIDOR, RECEIVE_AND_CASHOUT, CKB, WALLET_ADDRESS, PROJECT_IDEA, POSITIONING, PRD_AND_TRD) · [LICENSE](LICENSE) (MIT).
+| Doc | What it covers |
+| --- | --- |
+| [evidence/README.md](evidence/README.md) · [evidence/live-runs.md](evidence/live-runs.md) · [evidence/live-runs-2026-12-19/](evidence/live-runs-2026-12-19/) · [evidence/testnet-pilot.md](evidence/testnet-pilot.md) | Claim kinds, receipts and limits; recorded live-run facts; post-guard live UI run; owner-reported users + 3 verified test wallets |
+| [docs/LIVE_FIBER_DEMO.md](docs/LIVE_FIBER_DEMO.md) · [docs/DEMO_VIDEO.md](docs/DEMO_VIDEO.md) · [docs/LANDING_PAGE.md](docs/LANDING_PAGE.md) · [docs/RECOVERY.md](docs/RECOVERY.md) | Two-node setup, run log + post-guard run; film script and honesty notes; landing mapping; recovery format |
+| [docs/SHOP.md](docs/SHOP.md) · [docs/SAVINGS.md](docs/SAVINGS.md) · [docs/DOLLAR_CARD.md](docs/DOLLAR_CARD.md) · [docs/CROSS_BORDER_CORRIDOR.md](docs/CROSS_BORDER_CORRIDOR.md) · [docs/RECEIVE_AND_CASHOUT.md](docs/RECEIVE_AND_CASHOUT.md) | Test shop and terminals; test yield; test card; corridor; receive and cash out |
+| [docs/CKB.md](docs/CKB.md) · [docs/WALLET_ADDRESS.md](docs/WALLET_ADDRESS.md) · [docs/PROJECT_IDEA.md](docs/PROJECT_IDEA.md) · [docs/POSITIONING.md](docs/POSITIONING.md) · [docs/PRD_AND_TRD.md](docs/PRD_AND_TRD.md) · [LICENSE](LICENSE) | CKB view; addresses; thesis with sourced assumptions; positioning; requirements; MIT license |
 
 ## Credits & license
 
-Built for the **CKBoost Show Me the Use Case: Fiber Network Product Hackathon** (December 2026) with [Next.js 15](https://nextjs.org), [React 19](https://react.dev), [TypeScript](https://www.typescriptlang.org), [Tailwind CSS](https://tailwindcss.com), WebAuthn, Web Crypto, [Fiber `fnn` v0.10.1](https://www.fiber.world) JSON-RPC, Nervos CKB testnet and [Vercel](https://vercel.com). Film narration: ElevenLabs voice Sarah; original music synthesized for the film. **License:** [MIT](LICENSE), copyright (c) 2026 kaelah971.
+Built for the **CKBoost Show Me the Use Case: Fiber Network Product Hackathon** (December 2026). Built with [Next.js 15](https://nextjs.org), [React 19](https://react.dev), [TypeScript](https://www.typescriptlang.org), [Tailwind CSS](https://tailwindcss.com), WebAuthn, Web Crypto, [Fiber `fnn` v0.10.1](https://www.fiber.world) JSON-RPC, Nervos CKB testnet and [Vercel](https://vercel.com). Remittance benchmarks: World Bank Remittance Prices Worldwide (Q3 2025); flow context: IFAD and the World Bank (2025). Film narration: ElevenLabs voice Sarah; original music synthesized for the film.
+
+**License:** [MIT](LICENSE), copyright (c) 2026 kaelah971. **Hosted demo:** [kivo-ashen.vercel.app](https://kivo-ashen.vercel.app) (Interactive Sandbox) · **Film:** [4:15 MP4](https://github.com/kaelah971/kivo/releases/download/demo-v2/kivo-demo.mp4) · **Source:** [github.com/kaelah971/kivo](https://github.com/kaelah971/kivo)
