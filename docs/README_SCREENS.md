@@ -1,6 +1,6 @@
 # README screen gallery: "The whole app in 60 seconds"
 
-The landing page (`https://kivo-ashen.vercel.app`) stays the pre-tour landing: no tour, screen map or screenshot gallery is added to the site. The whole-app screen showcase lives in the **README only**, in the section **The whole app in 60 seconds** (`README.md`, right after "What it proves" and before the product story).
+The landing page (`https://kivo-ashen.vercel.app`) is unchanged: no gallery or extra controls are added to the site. The whole-app screen showcase lives in the **README only**, in the section **The whole app in 60 seconds** (`README.md`, right after "What it proves" and before the product story).
 
 ## What is in the gallery
 
@@ -64,4 +64,4 @@ node scripts/capture-readme-screens.mjs
 - Demo data only: Kivo Owner, Sam (Uni Brother), Demo Niece, Demo Corner Shop, Demo Restore, Demo Nephew, Claude Research Agent; the phone numbers/accounts shown come from the seeded demo contacts or synthetic card details. No real recovery phrases, passkeys, tokens, cookies, pairing codes or personal data appear; the staff-terminal capture shows the pairing form, not a generated pairing code.
 - Keep the folder light: the packer fails above 140 KB per file or 1.4 MB total. At the time of writing the 33 files total 1,300,500 bytes (1.24 MiB).
 - Mode honesty: every cell carries a mode tag; Interactive Sandbox is the hosted demo, Test preview is the test shop ledger (no real acquiring), Simulated preview is the test card / simulated yield / FX payout preview, and the live receipt is Local Fiber Testnet (film/recorded), settling to the single configured recipient node with the payee as a policy label. API keys and webhooks stay roadmap.
-- The landing page is not changed by this gallery; `docs/LANDING_PAGE.md` documents the pre-tour landing.
+- The landing page is not changed by this gallery; `docs/LANDING_PAGE.md` documents the landing page.

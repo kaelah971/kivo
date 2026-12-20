@@ -55,4 +55,4 @@ The committed automated suite is Vitest (`npm test`: 240 tests in 9 files; see `
 
 ## README screen gallery (not on the landing page)
 
-The whole-app screenshots live in the README only, in **The whole app in 60 seconds**; the capture script, coverage and rules are documented in [README_SCREENS.md](README_SCREENS.md). The landing page described above is unchanged: no tour, screen-map section, preview row, judge deep links or screenshots are added to it.
+The whole-app screenshots live in the README only, in **The whole app in 60 seconds**; the capture script, coverage and rules are documented in [README_SCREENS.md](README_SCREENS.md). The landing page described above is unchanged: none of the README gallery or its capture tooling is part of the site.
