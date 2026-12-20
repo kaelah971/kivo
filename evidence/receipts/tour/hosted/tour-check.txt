@@ -1,5 +1,5 @@
 Kivo Judge Tour + screen map browser check
-Recorded (UTC): 2026-12-20T07:28:28.102Z
+Recorded (UTC): 2026-12-20T07:48:33.520Z
 Target: https://kivo-ashen.vercel.app (resolver MAP 64.29.17.67)
 Playwright Chromium: 159.0.8154.59
 
@@ -51,6 +51,7 @@ ok - Next moves to step 4 (refusal)
 ok - refusal step title is correct
 ok - refusal step is labelled Interactive Sandbox
 ok - manual step change updates ?step=refusal
+ok - tour step screenshot image is loaded when the step is shown
 ok - dot jumps to step 8 (shop)
 ok - shop step is labelled Test preview
 ok - previews step is labelled Simulated preview
@@ -506,5 +507,5 @@ ok - mobile screen-map card keys: no tip on a plain screen link
 ok - mobile screen-map card keys: no horizontal overflow on arrival
 ok - zero unexpected console errors or page errors across all checked pages
 
-RESULT: 489 assertions passed, 0 unexpected browser errors, 7 screenshots saved.
+RESULT: 490 assertions passed, 0 unexpected browser errors, 7 screenshots saved.
 
