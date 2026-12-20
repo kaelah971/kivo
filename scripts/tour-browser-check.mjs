@@ -117,7 +117,7 @@ function watch(page, tag) {
 async function shot(page, name) {
   if (!WRITE) return;
   mkdirSync(SHOTS_DIR, { recursive: true });
-  await page.screenshot({ path: path.join(SHOTS_DIR, name + '.jpg'), type: 'jpeg', quality: 80 });
+  await page.screenshot({ path: path.join(SHOTS_DIR, name + '.jpg'), type: 'jpeg', quality: 70 });
   shotCount += 1;
 }
 function urlParts(page) {
@@ -341,7 +341,15 @@ try {
     await card.scrollIntoViewIfNeeded();
     await desk.page.waitForTimeout(120);
   }
-  await desk.page.waitForTimeout(900);
+  // Lazy-loaded screenshots may still be arriving on a slow network.
+  await desk.page.waitForFunction(
+    () => {
+      const imgs = Array.from(document.querySelectorAll('[data-testid^="screen-card-"] img'));
+      return imgs.length === 13 && imgs.every((img) => img.complete && img.naturalWidth > 0);
+    },
+    undefined,
+    { timeout: 25000 },
+  ).catch(() => {});
   const loaded = await desk.page.evaluate(() =>
     Array.from(document.querySelectorAll('[data-testid^="screen-card-"] img')).map((img) => ({
       src: img.getAttribute('src'),
@@ -389,7 +397,6 @@ try {
   const u1 = urlParts(desk.page);
   assert(u1.params.get('tour') === '1' && u1.params.get('step') === 'home', 'opening the tour reflects /?tour=1&step=home');
   await desk.page.waitForTimeout(400);
-  await shot(desk.page, 'desktop-tour-step-1');
 
   // It is autoplaying: wait for step 2 without touching anything.
   await waitTourStep(desk.page, 'keys', 8000);
@@ -427,7 +434,6 @@ try {
   const filmTag = await desk.page.evaluate(() => Array.from(document.querySelectorAll('[data-testid="judge-tour"] [data-mode]')).map((el) => el.innerText.trim()));
   assert(filmTag.includes('Local Fiber Testnet (film/recorded)'), 'film step is labelled Local Fiber Testnet (film/recorded)');
   assert((await desk.page.getByTestId('judge-tour-title').innerText()) === 'Two local Fiber Testnet nodes, on film', 'film step title is correct');
-  await shot(desk.page, 'desktop-tour-step-10');
   await desk.page.keyboard.press('ArrowLeft');
   assert((await tourStepId(desk.page)) === 'previews', 'ArrowLeft goes to the previous step');
   await desk.page.keyboard.press('ArrowRight');
@@ -580,15 +586,33 @@ try {
     await context.close();
   }
 
-  // Shareable bootstrap in a brand-new tab: /?demo=keys-refusal and /?demo=shop.
-  for (const [surface, screenId] of [['keys-refusal', 'keys'], ['shop', 'shop']]) {
+  // Shareable bootstrap in a brand-new tab: every app surface via /?demo=<id>.
+  const DEMO_BOOTSTRAPS = [
+    ['home', SCREENS.home],
+    ['keys', SCREENS.keys],
+    ['keys-within-cap', { ...SCREENS.keys, surface: 'keys-within-cap', tip: 'within-cap' }],
+    ['keys-refusal', { ...SCREENS.keys, surface: 'keys-refusal', tip: 'refusal' }],
+    ['rules-freeze', SCREENS.rules],
+    ['pay', SCREENS.pay],
+    ['pay-corridor', SCREENS.corridor],
+    ['activity', SCREENS.activity],
+    ['recovery', SCREENS.recovery],
+    ['restore', SCREENS.restore],
+    ['shop', SCREENS.shop],
+    ['savings', SCREENS.savings],
+    ['card', SCREENS.card],
+    ['ckb', SCREENS.ckb],
+  ];
+  for (const [surface, expected] of DEMO_BOOTSTRAPS) {
     const { context, page } = await newPage(`demo-${surface}`);
-    const expected = { ...SCREENS[screenId], tip: surface === 'keys-refusal' ? 'refusal' : 'shop' };
     await page.goto(BASE + `/?demo=${surface}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
     await expectArrived(page, `demo-${surface}`, expected, `shareable /?demo=${surface}`);
     if (surface === 'keys-refusal') {
       assert((await page.getByTestId('judge-tip').innerText()).includes('Try $12.00'), 'refusal deep link shows the judge tip with the $12.00 instruction');
       await shot(page, 'hosted-keys-refusal-tip');
+    }
+    if (surface === 'home') {
+      assert(urlParts(page).search === '', '/?demo=home clears the query string');
     }
     await context.close();
   }
@@ -691,7 +715,6 @@ try {
     };
     assert(await fits(), 'mobile tour: dialog fits inside the 390x844 viewport on step 1');
     await page.waitForTimeout(350);
-    await shot(page, 'mobile-tour-step-1');
     await page.getByTestId('judge-tour-dot-refusal').click();
     await page.waitForTimeout(300);
     assert((await tourStepId(page)) === 'refusal', 'mobile tour: dot navigation works');
@@ -721,7 +744,6 @@ try {
     assert(mapMob.count === 14 && mapMob.overflow === 0, 'mobile screen map: 14 cards, no horizontal overflow');
     assert(mapMob.widths.every((w) => w <= 360 && w > 280), 'mobile screen map: cards fit the 390px column');
     assert(mapMob.secondTop > mapMob.firstTop, 'mobile screen map: cards stack vertically');
-    await shot(page, 'mobile-landing-screen-map');
 
     // Mobile deep link from a screen-map card in a fresh context.
     await context.close();

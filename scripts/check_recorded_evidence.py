@@ -10,8 +10,10 @@ the committed receipts:
   python scripts/check_recorded_evidence.py --testnet-pilot
   python scripts/check_recorded_evidence.py --live-run-2026-12-19
 
-The hosted HTTP and browser claims (C9, C10) are re-executed by their own
-commands (scripts/hosted-evidence.mjs, scripts/hosted-browser-check.mjs).
+The hosted HTTP, browser and Judge Tour claims (C9, C10, C11) are
+re-executed by their own commands (scripts/hosted-evidence.mjs,
+scripts/hosted-browser-check.mjs, scripts/tour-browser-check.mjs); this
+script checks their committed receipts are present and consistent.
 Live Fiber runs need two local fnn nodes plus an owner live token; the setup
 is in docs/LIVE_FIBER_DEMO.md.
 """
@@ -28,6 +30,7 @@ LIVE_RUNS = ROOT / "evidence" / "live-runs.md"
 TESTNET_PILOT = ROOT / "evidence" / "testnet-pilot.md"
 LIVE_RUN_DIR = ROOT / "evidence" / "live-runs-2026-12-19"
 HOSTED_DIR = ROOT / "evidence" / "receipts" / "hosted"
+TOUR_HOSTED_DIR = ROOT / "evidence" / "receipts" / "tour" / "hosted"
 
 LEGACY_HASH = "0xb3ff2c7b6aa81761e999c2f9011d0bea895fff2fbb408d469e25397a3b8eea3e"
 POST_GUARD_HASHES = [
@@ -270,6 +273,25 @@ def check_hosted_receipts() -> list[str]:
         errors.append("claims.json C9 must be kind measured with receipt evidence/receipts/hosted/hosted-summary.txt")
     if not c10 or c10.get("kind") != "measured" or c10.get("receipt") != "evidence/receipts/hosted/hosted-playwright.txt":
         errors.append("claims.json C10 must be kind measured with receipt evidence/receipts/hosted/hosted-playwright.txt")
+    tour = read_text(TOUR_HOSTED_DIR / "tour-check.txt")
+    if "RESULT: 489 assertions passed, 0 unexpected browser errors, 7 screenshots saved." not in tour:
+        errors.append("tour-check.txt does not show 489 assertions passed with 0 unexpected browser errors and 7 screenshots")
+    for fact in (
+        "hero CTA opens the tour on step 1 (home)",
+        "?tour=1&step=refusal: opens on step 4 (refusal)",
+        "screen-map card ckb: lands on /ckb",
+        "shareable /?demo=ckb: lands on /ckb",
+        "reduced motion: tour opens paused",
+        "Try $12.00 over the $10.00 cap shows the Policy Layer refusal",
+    ):
+        if fact not in tour:
+            errors.append(f"tour-check.txt is missing expected fact: {fact}")
+    shots = sorted((TOUR_HOSTED_DIR / "shots").glob("*.jpg")) if (TOUR_HOSTED_DIR / "shots").is_dir() else []
+    if len(shots) != 7:
+        errors.append(f"evidence/receipts/tour/hosted/shots should hold 7 JPEG shots, found {len(shots)}")
+    c11 = claim(claims, "C11")
+    if not c11 or c11.get("kind") != "measured" or c11.get("receipt") != "evidence/receipts/tour/hosted/tour-check.txt":
+        errors.append("claims.json C11 must be kind measured with receipt evidence/receipts/tour/hosted/tour-check.txt")
     return errors
 
 
@@ -305,7 +327,7 @@ def main() -> int:
     print(
         "OK: recorded evidence is consistent with evidence/claims.json for: "
         + ", ".join(ran)
-        + " (C5 legacy pre-guard, C6 owner-reported external users, C7 post-guard UI live run, C8 verified testnet wallets, C9/C10 hosted receipt files)."
+        + " (C5 legacy pre-guard, C6 owner-reported external users, C7 post-guard UI live run, C8 verified testnet wallets, C9/C10 hosted + C11 tour hosted receipt files)."
     )
     if args.live_runs or args.testnet_pilot or args.live_run_2026_12_19 or not only_one:
         print("Note: recorded local-testnet evidence. These checks validate the committed receipts; they do not re-run fnn or re-execute the UI run.")
