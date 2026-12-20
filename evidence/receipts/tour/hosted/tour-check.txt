@@ -1,5 +1,5 @@
 Kivo Judge Tour + screen map browser check
-Recorded (UTC): 2026-12-20T07:21:07.672Z
+Recorded (UTC): 2026-12-20T07:28:28.102Z
 Target: https://kivo-ashen.vercel.app (resolver MAP 64.29.17.67)
 Playwright Chromium: 159.0.8154.59
 
