@@ -274,14 +274,15 @@ def check_hosted_receipts() -> list[str]:
     if not c10 or c10.get("kind") != "measured" or c10.get("receipt") != "evidence/receipts/hosted/hosted-playwright.txt":
         errors.append("claims.json C10 must be kind measured with receipt evidence/receipts/hosted/hosted-playwright.txt")
     tour = read_text(TOUR_HOSTED_DIR / "tour-check.txt")
-    if "RESULT: 489 assertions passed, 0 unexpected browser errors, 7 screenshots saved." not in tour:
-        errors.append("tour-check.txt does not show 489 assertions passed with 0 unexpected browser errors and 7 screenshots")
+    if "RESULT: 490 assertions passed, 0 unexpected browser errors, 7 screenshots saved." not in tour:
+        errors.append("tour-check.txt does not show 490 assertions passed with 0 unexpected browser errors and 7 screenshots")
     for fact in (
         "hero CTA opens the tour on step 1 (home)",
         "?tour=1&step=refusal: opens on step 4 (refusal)",
         "screen-map card ckb: lands on /ckb",
         "shareable /?demo=ckb: lands on /ckb",
         "reduced motion: tour opens paused",
+        "tour step screenshot image is loaded when the step is shown",
         "Try $12.00 over the $10.00 cap shows the Policy Layer refusal",
     ):
         if fact not in tour:

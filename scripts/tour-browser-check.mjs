@@ -116,6 +116,26 @@ function watch(page, tag) {
 }
 async function shot(page, name) {
   if (!WRITE) return;
+  // Never capture a tour screenshot before its image has loaded and decoded.
+  await page
+    .evaluate(async () => {
+      const imgs = Array.from(document.querySelectorAll('[data-testid="judge-tour"] img'));
+      if (imgs.length === 0) return;
+      await Promise.all(
+        imgs.map(
+          (img) =>
+            new Promise((resolve) => {
+              if (img.complete && img.naturalWidth > 0) return resolve();
+              img.addEventListener('load', resolve, { once: true });
+              img.addEventListener('error', resolve, { once: true });
+              setTimeout(resolve, 8000);
+            }),
+        ),
+      );
+      await Promise.all(imgs.map((img) => (img.decode ? img.decode().catch(() => {}) : Promise.resolve())));
+    })
+    .catch(() => {});
+  await page.waitForTimeout(80);
   mkdirSync(SHOTS_DIR, { recursive: true });
   await page.screenshot({ path: path.join(SHOTS_DIR, name + '.jpg'), type: 'jpeg', quality: 70 });
   shotCount += 1;
@@ -422,6 +442,15 @@ try {
   const refusalTag = await desk.page.evaluate(() => Array.from(document.querySelectorAll('[data-testid="judge-tour"] [data-mode]')).map((el) => el.innerText.trim()));
   assert(refusalTag.includes('Interactive Sandbox'), 'refusal step is labelled Interactive Sandbox');
   assert(urlParts(desk.page).params.get('step') === 'refusal', 'manual step change updates ?step=refusal');
+  await desk.page.waitForFunction(
+    () => {
+      const img = document.querySelector('[data-testid="judge-tour"] img');
+      return Boolean(img && img.complete && img.naturalWidth > 0);
+    },
+    undefined,
+    { timeout: 8000 },
+  );
+  assert(true, 'tour step screenshot image is loaded when the step is shown');
   await shot(desk.page, 'desktop-tour-step-4');
   await desk.page.getByTestId('judge-tour-dot-shop').click();
   assert((await tourStepId(desk.page)) === 'shop', 'dot jumps to step 8 (shop)');

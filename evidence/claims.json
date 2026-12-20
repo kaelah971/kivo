@@ -82,8 +82,8 @@
     },
     {
       "id": "C11",
-      "claim": "Deployed site passes the Judge Tour + screen map check (489 assertions): tour CTA above the fold at 1440x900 and 390x844; 14 cards with required mode labels; ?tour=1 and ?step= open, autoplay, pause/resume, navigate, stop/replay, trap/return focus, close on Esc/backdrop, start paused under reduced motion; all 10 tour actions, all 12 app cards, all 14 /?demo= links and a mobile card open the unlocked demo in fresh contexts; $1.50 sandbox settle and $12.00 403 KEY_TAP_LIMIT still pass; zero console/page errors.",
-      "value": "Hosted tour + screen map check: 489 assertions PASS (all deep links fresh-context)",
+      "claim": "Deployed site passes the Judge Tour + screen map check (490 assertions): tour CTA above the fold at 1440x900 and 390x844; 14 cards with required mode labels; ?tour=1 and ?step= open, autoplay, pause/resume, navigate, stop/replay, trap/return focus, close on Esc/backdrop, start paused under reduced motion; the tour step image loads when shown; all 10 tour actions, all 12 app cards, all 14 /?demo= links and a mobile card open the unlocked demo in fresh contexts; $1.50 sandbox settle and $12.00 403 KEY_TAP_LIMIT still pass; zero console/page errors.",
+      "value": "Hosted tour + screen map check: 490 assertions PASS (all deep links fresh-context)",
       "kind": "measured",
       "receipt": "evidence/receipts/tour/hosted/tour-check.txt",
       "command": "node scripts/tour-browser-check.mjs --base-url https://kivo-ashen.vercel.app"

@@ -99,6 +99,17 @@ export default function JudgeTour({
     setWantPlay(Boolean(autoplay && !prefersReducedMotion()));
   }, [open, initialStepId, autoplay]);
 
+  /* Warm the cache for every step image when the tour opens, so switching
+     steps shows the screenshot immediately even on a slow connection. */
+  useEffect(() => {
+    if (!open) return;
+    for (const step of TOUR_STEPS) {
+      const preload = new Image();
+      preload.decoding = 'async';
+      preload.src = step.image;
+    }
+  }, [open]);
+
   /* Lock page scroll, move focus into the dialog, and restore both on close. */
   useEffect(() => {
     if (!open || !mounted) return;
